@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
-<link rel="stylesheet" href="movil.css?v=1797950197231">
+<link rel="stylesheet" href="movil.css?v=1797952121552">
 <style>html.pre body { visibility: hidden; }</style>
 <script>if (innerHeight > innerWidth) { document.documentElement.classList.add('pre'); window.ESPERA_TOQUE = true; } /* en vertical no se enseña nada hasta que el diseño móvil está listo */</script>
 <title>Kizuna</title>
@@ -384,17 +384,17 @@ window.ES_WEB = true;
 if (/[?&]borrar/.test(location.search)) { localStorage.removeItem('barrabichos-v2'); history.replaceState(null, '', location.pathname); }
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js?v=1797950197231"></script>
-<script src="datos.js?v=1797950197231"></script>
-<script src="criatura.js?v=1797950197231"></script>
-<script src="fondo.js?v=1797950197231"></script>
-<script src="mazmorra.js?v=1797950197231"></script>
-<script src="juego.js?v=1797950197231"></script>
-<script src="ui.js?v=1797950197231"></script>
-<script src="aldea.js?v=1797950197231"></script>
-<script src="misiones.js?v=1797950197231"></script>
-<script src="constelacion.js?v=1797950197231"></script>
-<script src="progreso.js?v=1797950197231"></script>
+<script src="disenos-web.js?v=1797952121552"></script>
+<script src="datos.js?v=1797952121552"></script>
+<script src="criatura.js?v=1797952121552"></script>
+<script src="fondo.js?v=1797952121552"></script>
+<script src="mazmorra.js?v=1797952121552"></script>
+<script src="juego.js?v=1797952121552"></script>
+<script src="ui.js?v=1797952121552"></script>
+<script src="aldea.js?v=1797952121552"></script>
+<script src="misiones.js?v=1797952121552"></script>
+<script src="constelacion.js?v=1797952121552"></script>
+<script src="progreso.js?v=1797952121552"></script>
 <script src="jardin2.js"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
@@ -406,6 +406,6 @@ document.addEventListener('touchstart', (e) => { tocando = true; tocar('mousedow
 document.addEventListener('touchmove', (e) => { if (tocando) { tocar('mousemove', e.touches[0], e); if (e.target.closest && e.target.closest('canvas, .obj')) e.preventDefault(); } }, { passive: false });
 document.addEventListener('touchend', (e) => { tocando = false; const t = e.changedTouches[0]; tocar('mouseup', t, e); }, { passive: true });
 </script>
-<script src="movil.js?v=1797950197231"></script>
+<script src="movil.js?v=1797952121552"></script>
 </body>
 </html>

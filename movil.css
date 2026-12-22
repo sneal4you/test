@@ -172,3 +172,5 @@ body.movil #zonasJ.ver { grid-template-columns: repeat(4, 1fr) !important; width
 body.movil #zonasJ .cartelJ { width: 200px !important; height: 58px !important; padding-top: 12px !important; font-size: 13px !important; }
 body.movil #zonasJ button { padding: 6px 2px 7px !important; font-size: 11px !important; line-height: 1.1 !important; }
 body.movil #zonasJ button img { width: 34px !important; height: 34px !important; }
+#frenteM { display: none; } body.movil #frenteM { display: block; position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; }
+body.movil.inicio #frenteM { display: none; }
