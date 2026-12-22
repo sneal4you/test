@@ -93,14 +93,14 @@ function pEquipo() {
   if (nv < m.max) eq.push(h('div', { class: 'ficha vacia', style: 'flex-direction:column;gap:4px' }, 'Bloqueado', h('button', { onclick: () => { comprarMejora(m); pintarPanel(); } }, `${fmt(costeMejora(m, nv))} oro`)));
   const nido = E.huevos.map((hu) => {
     const c = lienzo(64, 64), t = h('div', { class: 'tenue' });
-    pintarHuevo(c.getContext('2d'), LINEAS[hu.linea].elem, 32, 57, 0, {}); vivos.push(() => (t.textContent = `nace en ${Math.ceil(Math.max(0, hu.t))} s`));
+    pintarHuevo(c.getContext('2d'), LINEAS[hu.linea].elem, 32, 57, 0, {}); vivos.push(() => (t.textContent = `nace en ${textoTiempo(hu.t)}`));
     return h('div', { class: 'ficha', style: 'cursor:default' }, c, h('b', null, 'Huevo'), t);
   });
   return [
     h('div', { class: 'col' },
       h('h3', null, `Equipo (${E.equipo.length}/${hue})`), h('div', { class: 'rejilla' }, eq),
       h('h3', null, `Caja (${E.caja.length}/${MAX_CAJA})`), h('div', { class: 'rejilla' }, E.caja.length ? E.caja.map((id) => ficha(E.cr[id])) : h('span', { class: 'tenue' }, 'Vacía. Los salvajes sueltan huevos de vez en cuando.')),
-      h('h3', null, `Nido (${E.huevos.length}/${MAX_NIDO})`), h('div', { class: 'rejilla' }, nido.length ? nido : h('span', { class: 'tenue' }, 'Sin huevos incubando.'))),
+      h('h3', null, `Nido · ${E.huevos.length} huevo(s) · incubadoras ${huevosCria().length}/${E.incubadoras || 0}`), h('div', { class: 'rejilla' }, nido.length ? nido : h('span', { class: 'tenue' }, 'Sin huevos incubando.'))),
     h('div', { class: 'col fija' }, detalle(E.cr[selId])),
   ];
 }
@@ -309,7 +309,7 @@ function pEquipo() {
   return [
     
     h('div', { class: 'ficha-heroe' },
-      h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, h('div', { class: 'adn', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}\nSalvajes de 0 a 10; criando se juntan los mejores y las mutaciones suman +2.\nMutaciones: ${c.mut || 0}` }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}` + (c.mut ? ` · ✦${c.mut}` : '') + ' ' + '★'.repeat(Math.min(5, Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 8))))), h('div', { class: 'eq2' }, ranura('cristal_n'), ranura('cristal_s'), ranura('cristal_e'), ranura('cristal_o'), ranura('pildora'), ranura('aura')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
+      h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, resonancia(c) ? h('div', { class: 'reson', title: 'Resonancia: 2 del mismo tipo en el equipo +6 % daño, 3 del mismo tipo +15 %' }, `Resonancia +${Math.round(resonancia(c) * 100)} %`) : null, h('div', { class: 'adn', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}\nSalvajes de 0 a 10; criando se juntan los mejores y las mutaciones suman +2.\nMutaciones: ${c.mut || 0}` }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}` + (c.mut ? ` · ✦${c.mut}` : '') + ' ' + '★'.repeat(Math.min(5, Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 8))))), h('div', { class: 'eq2' }, ranura('cristal_n'), ranura('cristal_s'), ranura('cristal_e'), ranura('cristal_o'), ranura('pildora'), ranura('aura')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
       h('div', { class: 'retrato' },
         h('div', { class: 'nombre' }, h('button', { onclick: () => ir(-1) }, '◀'), h('b', { style: `color:${el.claro}` }, nombreDe(c)), h('button', { onclick: () => ir(1) }, '▶')),
         refGiro.lienzo, botonEvo(c),
@@ -528,7 +528,12 @@ function pHab() {
 }
 let cuboModo = 'obj', cuboRunas = [], cuboEl = 'fuego'; const RUNAS_FUSION = 5; // runas que se fusionan en el cubo para sacar 1 del tipo elegido
 // 9 objetos del mismo tipo y grado, los más flojos primero (del grado más bajo que lo permita).
-function grupoSintesis(todos) { const g = {}; for (const x of todos) if (x.r < RAREZAS.length - 1) (g[x.tipo + ':' + x.r] = g[x.tipo + ':' + x.r] || []).push(x); const k = Object.keys(g).filter((q) => g[q].length >= 9).sort((a, b) => +a.split(':')[1] - +b.split(':')[1])[0]; return k ? g[k].sort((p, q) => p.poder - q.poder).slice(0, 9) : null; }
+// Grado máximo que el cubo puede sintetizar según su nivel (como en TBH): nivel 1 hasta Épico, +1 grado cada 5 niveles.
+const gradoMaxCubo = () => Math.min(RAREZAS.length - 1, 3 + Math.floor(((E.cubo && E.cubo.nv) || 1) / 5));
+// Gran éxito: a veces la síntesis da 2 objetos.
+const granExito = () => 0.08 + 0.003 * ((E.cubo && E.cubo.nv) || 1);
+function sintesisUna(cubo, quitar) { cubo.forEach(quitar); const nv = Math.max(...cubo.map((x) => x.nivel)), r = cubo[0].r + 1, tipo = cubo[0].tipo; const it = forzarRareza(nv, r, tipo); aMochila(it); let doble = false; if (Math.random() < granExito()) { aMochila(forzarRareza(nv, r, tipo)); doble = true; } cuboXp(5 + 3 * it.r); return { it, doble }; }
+function grupoSintesis(todos) { const g = {}; for (const x of todos) if (x.r < gradoMaxCubo()) (g[x.tipo + ':' + x.r] = g[x.tipo + ':' + x.r] || []).push(x); const k = Object.keys(g).filter((q) => g[q].length >= 9).sort((a, b) => +a.split(':')[1] - +b.split(':')[1])[0]; return k ? g[k].sort((p, q) => p.poder - q.poder).slice(0, 9) : null; }
 // Romper: el objeto desaparece y da oro (más que venderlo) y a veces polvo estelar.
 const valorRomper = (it) => Math.round(valorVenta(it) * 3);
 function romperObjeto(it) { for (const L of [E.inv, E.arcon]) { const i = L.indexOf(it); if (i >= 0) L.splice(i, 1); } E.oro += Math.round(valorRomper(it) * bonoCubo()); E.materiales.polvo = (E.materiales.polvo || 0) + (Math.random() < 0.35 + 0.1 * it.r ? 1 + Math.floor(it.r / 3) : 0); cuboXp(1); sucio = true; } // romper también da polvo estelar, el material para mejorar objetos
@@ -546,8 +551,9 @@ function pCubo() {
     return [modos,
       h('div', { class: 'cubo' }, h('div', { class: 'rejilla3' }, Array.from({ length: 9 }, (_, i) => { const it = cubo[i]; return it ? h('div', { class: 'obj', style: fondoR(it), onclick: () => { cubo.splice(i, 1); pintarPanel(); } }, iconoObjeto(it)) : h('div', { class: 'obj vacio' }); }))),
       h('div', { class: 'subtabs' }, h('button', { onclick: () => { cubo = grupoSintesis(todos) || []; if (!cubo.length) aviso('No tienes 9 objetos del mismo tipo y grado'); pintarPanel(); } }, 'Rellenar'),
-        h('button', { disabled: cubo.length < 9, onclick: () => { cubo.forEach(quitar); const it = forzarRareza(Math.max(...cubo.map((x) => x.nivel)), cubo[0].r + 1, cubo[0].tipo); cubo = []; cuboXp(5 + 3 * it.r); aMochila(it); aviso(`Síntesis: ${it.nombre}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar')),
-      h('div', { class: 'nota' }, '9 objetos del mismo tipo y del mismo grado (gemas, píldoras o auras, del inventario o del arcón) dan 1 de ese tipo y de grado superior.'),
+        h('button', { disabled: cubo.length < 9, onclick: () => { const { it, doble } = sintesisUna(cubo, quitar); cubo = []; aviso(`Síntesis: ${it.nombre}${doble ? ' · ¡GRAN ÉXITO! x2' : ''}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar'),
+        h('button', { disabled: E.cubo.nv < 6, title: 'Desde el nivel 6 del cubo', onclick: () => { let n = 0, g = 0, mejor = null; for (let k = 0; k < 200; k++) { const t = [...E.inv, ...E.arcon].filter((x) => x.tipo && !x.equipado); const grupo = grupoSintesis(t); if (!grupo) break; const r = sintesisUna(grupo, quitar); n++; if (r.doble) g++; if (!mejor || r.it.r > mejor.r) mejor = r.it; } cubo = []; aviso(n ? `Síntesis por lotes: ${n} (gran éxito ${g})${mejor ? ' · mejor: ' + mejor.nombre : ''}` : 'No hay grupos de 9 para sintetizar', n ? '#ffd36b' : '#ffb070'); pintarPanel(); } }, E.cubo.nv < 6 ? 'Lotes (cubo nv. 6)' : 'Sintetizar todo')),
+      h('div', { class: 'nota' }, `9 objetos del mismo tipo y del mismo grado dan 1 de grado superior. Gran éxito: ${Math.round(granExito() * 100)} % de sacar 2. Grado máximo con este nivel de cubo: ${RAREZAS[gradoMaxCubo()].nombre}.`),
       h('div', { class: 'rejilla inv10' }, todos.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: it.nombre, onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
   }
   const libre = (k) => (E.runas[k] || 0) - cuboRunas.filter((x) => x === k).length;
@@ -703,7 +709,7 @@ function pCria() {
   const lista = (sexo) => h('div', { class: 'rejilla' }, todos.filter((c) => c.sexo === sexo).map((c) => h('div', { class: 'mini-ficha' + ((sexo === 'M' ? criaP : criaM) === c.id ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}\nGenes: ${c.genes.vida}/${c.genes.atq}/${c.genes.def}/${c.genes.vel}`, onclick: () => { if (sexo === 'M') criaP = c.id; else criaM = c.id; pintarPanel(); } }, retrato(formaDe(c)))));
   return [h('div', { class: 'cria' }, hueco(P, '♂ Padre'), hueco(M, '♀ Madre')),
     h('p', { class: 'mini' }, ok ? (() => { const am = ((P.afinidad || 0) + (M.afinidad || 0)) / 200; return `Amistad media ${Math.round(am * 100)} ♥: ${Math.round((0.55 + 0.2 * am) * 100)} % de heredar el mejor gen y ${(2.5 + am).toFixed(1)} % por tirada de mutación (3 tiradas, +2 cada una). Más amistad, mejores crías. Un padre con 20 mutaciones ya no transmite más.`; })() : 'Tienen que ser del mismo tipo y los dos de nivel 10 o más. La cría sale de la especie de uno de los dos.'),
-    h('button', { class: ok ? 'activo' : '', disabled: !ok, onclick: () => { criarConCoste(P, M); pintarPanel(); } }, ok ? `Criar · ${fmt(costeCria(P))} oro y 1 incubadora (tienes ${E.incubadoras || 0})` : `Incubadoras: ${E.incubadoras || 0}`),
+    (() => { const no = ok ? motivoNoCria(P, M) : null, libres = Math.max(0, (E.incubadoras || 0) - huevosCria().length); return h('button', { class: ok && !no ? 'activo' : '', disabled: !ok || !!no, title: no || '', onclick: () => { criarConCoste(P, M); pintarPanel(); } }, ok ? (no || `Criar · ${fmt(costeCria(P))} oro · incubadoras libres ${libres}/${E.incubadoras || 0}`) : `Incubadoras libres: ${libres}/${E.incubadoras || 0}`); })(),
     h('h3', null, 'Machos de ' + ELEMENTOS[S.jardEl].nombre), lista('M'), h('h3', null, 'Hembras de ' + ELEMENTOS[S.jardEl].nombre), lista('H')];
 }
 // Bichodex: nunca dos del mismo tipo seguidos (los especiales al final, también alternados).

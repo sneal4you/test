@@ -267,7 +267,22 @@ function fotogramaAnim2(o, t) {
   return Math.floor(t * 5 + fase) % 4;
 }
 
+// Hojas nuevas del móvil (ChatGPT): 32 fotogramas de 128 por forma, pies a 8 px del borde; tamaños 64/88/112 px.
+const SPR_MOVIL = { ascuo: 1, gotin: 1, brotin: 1, voltin: 1 };
+function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
+  const im = imagenArte(`sprites-movil/${f._linea}.png`); if (!im || !im.naturalWidth) return false;
+  const cel = im.naturalHeight / Math.round(im.naturalHeight / 128), s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * (o.e || 1);
+  let dx = 0; const u = o.u || 0, dir = s < 0 ? -1 : 1;
+  if (o.anim === 'ataque') dx = Math.sin((1 - u / 0.22) * Math.PI) * 5; else if (o.anim === 'hab1' || o.anim === 'hab2') dx = Math.sin((1 - u / 0.45) * Math.PI) * 9;
+  dest.save(); dest.imageSmoothingEnabled = false;
+  if (o.alfa != null) dest.globalAlpha = o.alfa;
+  dest.filter = o.blanco ? 'brightness(0) invert(1)' : 'drop-shadow(0 0 1px #000) saturate(1.1)';
+  dest.translate(Math.round(px + dx * dir), Math.round(py + H * 8 / 128)); if (s < 0) dest.scale(-1, 1);
+  dest.drawImage(im, fr * cel, f._fila * cel, cel, cel, -H / 2, -H, H, H);
+  dest.restore(); return true;
+}
 function pintarSprite(dest, f, px, py, yaw, t, o) {
+  if (window.MOVIL && 'anim' in o && f._linea && SPR_MOVIL[f._linea] && pintarSpriteMovil(dest, f, px, py, yaw, t, o)) return;
   const s = Math.sin(yaw), cs = Math.cos(yaw), as = Math.abs(s), col = cs < 0 && as < 0.6 ? 0 : as < 0.35 ? 0 : as < 0.8 ? 1 : 2, fase = o.fase || 0;
   let sy = 1, salto = Math.round(Math.max(0, Math.sin(t * 2.5 + fase)) * 1) * 0.5;
   // Andar: en vez de fotogramas de paso, la figura quieta avanza a botecitos, como una bola (se aplasta al tocar el suelo).

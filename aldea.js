@@ -74,13 +74,13 @@ function aceptarOferta(o) {
   const mio = E.caja.map((id) => E.cr[id]).find((c) => c.linea === o.pide);
   if (!mio) return aviso('No tienes ese bicho en el jardín');
   E.caja.splice(E.caja.indexOf(mio.id), 1); delete E.cr[mio.id];
-  E.huevos.push({ linea: o.da, t: 60 });
+  E.huevos.push({ linea: o.da, t: tiempoHuevo() });
   A.ofertas = A.ofertas.filter((x) => x !== o); aviso(`Intercambio hecho: recibes un huevo de ${LINEAS[o.da].formas[0].nombre}`, '#8fffb0'); sucio = true;
 }
 function publicarOferta(c) {
   const j = elige(A.jugadores), ids = Object.keys(LINEAS);
   E.caja.splice(E.caja.indexOf(c.id), 1); delete E.cr[c.id];
-  const ln = elige(ids); E.huevos.push({ linea: ln, t: 60 });
+  const ln = elige(ids); E.huevos.push({ linea: ln, t: tiempoHuevo() });
   aviso(`${j.nombre} acepta tu ${formaDe(c).nombre} y te da un huevo de ${LINEAS[ln].formas[0].nombre}`, '#8fffb0'); sucio = true;
 }
 

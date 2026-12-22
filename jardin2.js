@@ -10,7 +10,7 @@ const abrirZona = (k) => { pest = k; if (!panelAbierto) abrirPanel(true); else p
 const ZONAS_J = [['cria', 'criadero', 'Criadero'], ['juego', 'juego', 'Zona de juego'], ['comida', 'comedero', 'Comedero'], ['casa', 'casa', 'Casa']];
 { const z = document.createElement('div'); z.id = 'zonasJ'; z.innerHTML = '<div class="cartelJ"><span></span></div>' + ZONAS_J.map(([k, i, t]) => `<button data-z="${k}"><img src="jardin-movil/zona-${i}.png" alt="">${t}</button>`).join(''); document.body.append(z);
   setInterval(() => { const c = z.querySelector('.cartelJ span'); if (c && S.jardEl) c.textContent = 'Jardín de ' + ELEMENTOS[S.jardEl].nombre; }, 500);
-  z.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; if (k === 'cria') abrirCria(); else abrirZona(k); });
+  z.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; window.panoJ = [...z.querySelectorAll('button')].indexOf(b) / 3; if (k === 'cria') abrirCria(); else abrirZona(k); }); // el panorama se desliza hasta su zona
   setInterval(() => { z.classList.toggle('ver', !!S.verJardin && !panelAbierto && S.fase !== 'nacer' && !(window.tuto && window.tuto.activo)); }, 250); }
 
 // ---------- Comedero ----------
@@ -95,3 +95,20 @@ function pCasa() {
 { const pelotaAntes = pintarPelota; pintarPelota = function () { const im = imagenArte('jardin-movil/pelota.png'); if (!im) return pelotaAntes(); const x = Math.round(pelota.x), y = Math.round(SUELO + 2 - pelota.y);
   g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 5 + Math.min(3, pelota.y / 8), SUELO + 3, 10 - Math.min(6, pelota.y / 6), 2); g.save(); g.imageSmoothingEnabled = true; g.drawImage(im, x - 7, y - 14, 14, 14); g.restore(); }; }
 for (const n of ['nido', 'comedero', 'pelota', 'estrella', 'casa-suelo', 'casa-pared']) imagenArte(`jardin-movil/${n}.png`);
+
+// ---------- liberar Kizuna desde el Criadero (para hacer sitio a las crías) ----------
+let confirmaLiberar = null;
+function liberarKizuna(c) {
+  for (const t in c.eq) if (c.eq[t]) desequipar(c, t);
+  const i = E.caja.indexOf(c.id); if (i < 0) return; E.caja.splice(i, 1); delete E.cr[c.id];
+  const polvo = 2 + Math.floor(c.nivel / 10); E.materiales.polvo = (E.materiales.polvo || 0) + polvo; aviso(`${nombreDe(c)} vuelve a la naturaleza (+${polvo} polvo estelar)`, '#8fffb0'); sucio = true;
+}
+{ const criaAntes = pCria; pCria = function () {
+  const r = criaAntes(), gsum = (c) => c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel;
+  const L = E.caja.map((id) => E.cr[id]).filter((c) => c && elemDe(c) === S.jardEl).sort((a, b) => gsum(a) - gsum(b));
+  r.push(h('h3', null, `Liberar · jardín ${E.caja.length}/${MAX_CAJA}${E.huevos.length ? ` · ${E.huevos.length} huevo(s) en el nido` : ''}`),
+    h('p', { class: 'tenue mini' }, 'Libera a los que no te sirvan para hacer sitio a las crías (dan polvo estelar). Los de peores genes salen primero.'),
+    ...L.map((c) => h('div', { class: 'linea' }, retrato(formaDe(c)), h('div', null, h('b', null, `${nombreDe(c)} ${c.sexo === 'M' ? '♂' : '♀'} · nv. ${c.nivel}`), h('small', { class: 'tenue' }, ` genes ${gsum(c)}${c.mut ? ' · ✦' + c.mut : ''} · ♥ ${Math.floor(c.afinidad || 0)}`)),
+      h('button', { class: confirmaLiberar === c.id ? 'activo' : '', onclick: () => { if (confirmaLiberar === c.id) { confirmaLiberar = null; liberarKizuna(c); } else { confirmaLiberar = c.id; setTimeout(() => { if (confirmaLiberar === c.id) { confirmaLiberar = null; pintarPanel(); } }, 4000); } pintarPanel(); } }, confirmaLiberar === c.id ? '¿Seguro?' : 'Liberar'))));
+  return r;
+}; }

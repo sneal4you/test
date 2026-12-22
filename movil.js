@@ -17,9 +17,9 @@
   }, true);
   pes.addEventListener('click', (e) => { if (document.body.classList.contains('movil') && !panelAbierto) { const b = e.target.closest('button'); if (b && !b.classList.contains('bloq')) abrirPanel(true); } });
 
-  { let x = null, px = 0;
-    fr.addEventListener('touchstart', (e) => { if (vert && (S.verJardin || S.modoLiga)) { x = e.touches[0].clientX; px = panX; } }, { passive: true });
-    fr.addEventListener('touchmove', (e) => { if (x == null) return; panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
+  { let x = null, px = 0, p0 = 0;
+    fr.addEventListener('touchstart', (e) => { if (vert && (S.verJardin || S.modoLiga)) { x = e.touches[0].clientX; px = panX; p0 = window.panoJ || 0; } }, { passive: true });
+    fr.addEventListener('touchmove', (e) => { if (x == null) return; if (S.verJardin) { window.panoJ = Math.max(0, Math.min(1, p0 - (e.touches[0].clientX - x) / window.innerWidth / 1.5)); return; } panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
     fr.addEventListener('touchend', () => { x = null; }, { passive: true }); }
   function colocar() {
     const m = window.innerHeight > window.innerWidth; window.MOVIL = m; document.body.classList.toggle('movil', m);
@@ -55,7 +55,9 @@
   const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM);
   const veloM = document.createElement('div'); veloM.id = 'veloM'; document.body.append(veloM); // con un menú abierto el paisaje se apaga y solo destacan los Kizuna // el fundido al cambiar de fase cubre toda la escena, no solo la franja
   function pintarFondoM() {
-    requestAnimationFrame(pintarFondoM);
+    const panos = {}; let panoV = 0;
+  function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
+  requestAnimationFrame(pintarFondoM);
     veloM.classList.toggle('on', !!(vert && panelAbierto));
     fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 ? Math.min(1, S.fundido).toFixed(2) : '0';
     if (!vert) return;
@@ -65,6 +67,11 @@
     const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     const esc = $('escena');
     if (performance.now() - tCol > 500 && esc) { tCol = performance.now(); if (S.verJardin) try { const d = esc.getContext('2d').getImageData(0, 94, 760, 1).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } colSuelo = `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`; } catch (e) {} }
+    if (S.verJardin) { // jardín panorámico de su tipo (2880x1280, suelo a 900): se desplaza con el dedo de la zona del Criadero a la de la Casa
+      const pm = panoramaJ(S.jardEl);
+      if (pm) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15; const x = -Math.round((ancho - W) * panoV);
+        g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); g.drawImage(pm, x, y0, ancho, 1280 * s); return; }
+    }
     if (S.verJardin) { // el jardín usa el bioma de su tipo (planta → Llanura Esmeralda, fuego → Cráter Escarlata...)
       const zi = typeof TIPO_BIOMA !== 'undefined' ? TIPO_BIOMA.indexOf(S.jardEl) : -1, cj = capasMovil(zi >= 0 ? zi + 1 : 1);
       window.FONDO_FUERA = true; if (!cj) { g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }

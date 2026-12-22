@@ -37,13 +37,20 @@ function cambiarDificultad(k) {
 const MAZMORRAS = {
   oro: { n: 'Fundición de Oro', desc: 'Mucho oro', col: '#ffd36b' },
   rec: { n: 'Santuario de Recursos', desc: 'Polvo, escamas, núcleos y runas', col: '#c8a0ff' },
+  jefe: { n: 'Guarida del Jefe', desc: 'Gasta 1 llave de jefe. Si ganas, capturas al jefe seguro', col: '#ff7a5a' },
 };
+// Llaves de jefe (idea de las Piedras del Alma de TBH): los jefes sueltan fragmentos de alma y con 3 + dificultad se fabrica una llave.
+const fragLlave = () => 3 + (E.dif || 0);
+function fabricarLlave() { const M = E.materiales; if ((M.alma || 0) < fragLlave()) return aviso(`Necesitas ${fragLlave()} fragmentos de alma (los sueltan los jefes)`); M.alma -= fragLlave(); M.llave = (M.llave || 0) + 1; aviso('Has fabricado una llave de jefe', '#ff7a5a'); sucio = true; }
+{ const f = muereEnemigo; muereEnemigo = function (e) { const r = f(e); if (e && e.c && e.c.jefe && !S.duelo && Math.random() < 0.4) { E.materiales.alma = (E.materiales.alma || 0) + 1; } return r; }; }
 const USOS_MAZ = 3;
-E.maz2 = E.maz2 || { dia: '', usos: {}, nv: { oro: 1, rec: 1 }, max: { oro: 1, rec: 1 } };
+E.maz2 = E.maz2 || { dia: '', usos: {}, nv: { oro: 1, rec: 1 }, max: { oro: 1, rec: 1 } }; E.maz2.nv.jefe = E.maz2.nv.jefe || 1; E.maz2.max.jefe = E.maz2.max.jefe || 1;
 const hoyMaz = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().toISOString().slice(0, 10); // DIA_SIM: días de juego en las simulaciones
 const usosMaz = (k) => { if (E.maz2.dia !== hoyMaz()) { E.maz2.dia = hoyMaz(); E.maz2.usos = {}; } return USOS_MAZ - (E.maz2.usos[k] || 0); };
 function entrarMazmorra(k) {
   if (S.duelo || S.fase === 'elegir' || usosMaz(k) <= 0) return;
+  if (k === 'jefe') { if ((E.materiales.llave || 0) < 1) return aviso('No tienes llaves de jefe'); E.materiales.llave--; const ln = elige(zonaDe(Math.min(FIN_DIF, Math.max(0, E.prof - 1))).salvajes), nvj = Math.max(5, nivelProf(E.prof) + 3 + 3 * E.maz2.nv.jefe);
+    return retar({ maz: k, nivelMaz: E.maz2.nv.jefe, nombre: MAZMORRAS[k].n, elo: 0, jefeLinea: ln, equipo: [{ linea: ln, nivel: nvj, genes: { vida: 25, atq: 12, def: 12, vel: 4 } }] }); }
   const nv = E.maz2.nv[k], lineas = zonaDe(Math.min(FIN_DIF, (nv - 1) * 8)).salvajes, niv = 4 + 4 * nv + 50 * (E.dif || 0);
   const j = { maz: k, nivelMaz: nv, nombre: MAZMORRAS[k].n, elo: 0, equipo: [0, 1, 2].map((i) => ({ linea: lineas[i % lineas.length], nivel: niv, genes: { vida: 4 + nv, atq: 4 + nv, def: 4 + nv, vel: 2 + Math.floor(nv / 2) } })) };
   retar(j);
@@ -52,7 +59,8 @@ function entrarMazmorra(k) {
   const j = S.duelo; if (!j || !j.maz) return f(gano);
   S.duelo = null; const k = j.maz, nv = j.nivelMaz; E.maz2.usos[k] = (E.maz2.usos[k] || 0) + 1;
   if (gano) {
-    if (k === 'oro') { const o = Math.round(1500 * Math.pow(nv, 1.7) * (1 + (E.dif || 0))); E.oro += o; aviso(`${MAZMORRAS[k].n} nv ${nv}: +${fmt(o)} oro`, MAZMORRAS[k].col); }
+    if (k === 'jefe') { const ln = j.jefeLinea, tenia = Object.values(E.cr).some((x) => x.linea === ln); if (tenia && Math.random() < 0.5) { const it = forzarRareza(nivelProf(E.prof), Math.min(RAREZAS.length - 1, 2 + Math.floor(nv / 2)), Math.random() < 0.5 ? 'pildora' : 'aura'); aMochila(it); aviso(`Guarida del Jefe: ${it.nombre}`, RAREZAS[it.r].color); } else { const c = crearCriatura(ln, 5); if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.materiales.llave = (E.materiales.llave || 0) + 1; aviso('El jardín está lleno: te devuelvo la llave', '#ff8a7a'); } if (E.cr[c.id]) { aviso(`¡Has capturado a ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); if (E.dex[ln + ':0'] !== 2 && typeof mostrarRegistro === 'function') { S.nace = ln; mostrarRegistro(); } } } }
+    else if (k === 'oro') { const o = Math.round(1500 * Math.pow(nv, 1.7) * (1 + (E.dif || 0))); E.oro += o; aviso(`${MAZMORRAS[k].n} nv ${nv}: +${fmt(o)} oro`, MAZMORRAS[k].col); }
     else { const M = E.materiales; M.polvo = (M.polvo || 0) + 4 + 2 * nv; M.escama = (M.escama || 0) + 1 + Math.floor(nv / 2); M.nucleo = (M.nucleo || 0) + Math.floor(nv / 3); for (let i = 0; i < 1 + Math.floor(nv / 3); i++) darRuna(); aviso(`${MAZMORRAS[k].n} nv ${nv}: materiales y runas`, MAZMORRAS[k].col); }
     if (nv >= E.maz2.max[k]) E.maz2.max[k] = nv + 1;
   } else aviso(`Has perdido en ${MAZMORRAS[k].n} nv ${nv}`, '#ff8a7a');
@@ -67,8 +75,9 @@ let verMaz = false;
   if (!verMaz || !mej('desb_maz')) return [difs, tab, ...mapaAntes()].filter(Boolean);
   return [difs, tab, h('div', { class: 'mazs' }, Object.keys(MAZMORRAS).map((k) => { const M = MAZMORRAS[k], nv = E.maz2.nv[k], u = usosMaz(k);
     return h('div', { class: 'maz', style: `border-color:${M.col}` }, h('b', { style: `color:${M.col}` }, M.n), h('small', { class: 'tenue' }, M.desc + ` · entradas hoy: ${u} / ${USOS_MAZ}`),
+      k === 'jefe' ? h('div', { class: 'fila' }, h('small', null, `Llaves: ${E.materiales.llave || 0} · fragmentos de alma: ${E.materiales.alma || 0} / ${fragLlave()}`), h('button', { disabled: (E.materiales.alma || 0) < fragLlave(), onclick: () => { fabricarLlave(); pintarPanel(); } }, 'Fabricar llave')) : null,
       h('div', { class: 'fila' }, h('button', { disabled: nv <= 1, onclick: () => { E.maz2.nv[k]--; pintarPanel(); } }, '◀'), h('b', null, `Nivel ${nv}`), h('button', { disabled: nv >= E.maz2.max[k], onclick: () => { E.maz2.nv[k]++; pintarPanel(); } }, '▶'),
-        h('button', { class: u > 0 ? 'activo' : '', disabled: u <= 0 || !!S.duelo, onclick: () => entrarMazmorra(k) }, 'Entrar'))); }))].filter(Boolean);
+        (() => { const sinLlave = k === 'jefe' && !(E.materiales.llave > 0); return h('button', { class: u > 0 && !sinLlave ? 'activo' : '', disabled: u <= 0 || !!S.duelo || sinLlave, onclick: () => entrarMazmorra(k) }, sinLlave ? 'Sin llave' : 'Entrar'); })())); }))].filter(Boolean);
 }; }
 // La mazmorra se abre en la constelación del Explorador, justo después del mapa.
 if (!MEJORAS.some((m) => m.id === 'desb_maz')) MEJORAS.push({ id: 'desb_maz', nombre: 'Mazmorras', desc: 'Desbloquea las mazmorras del mapa (oro y recursos)', max: 1 });
