@@ -35,7 +35,7 @@ const TOTAL_MEJORA = {
 // ---------- el cielo: 7 constelaciones ----------
 // Cada rama: [mejora, niveles]. El orden es el camino: lo básico y barato primero.
 const CIELO = [
-  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['mochila', 2], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['desb_cubo', 1], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
+  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['mochila', 2], ['desb_cubo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
   { nombre: 'Fortuna', col: '#ffd36b', b: 70, efs: [['oro_bicho', 3], ['oro_fase', 3], ['codicia', 3], ['oro_jefe', 3], ['oro_acto', 3], ['oro_bicho', 5], ['oro_fase', 5], ['codicia', 5], ['oro_jefe', 5], ['oro_acto', 5], ['codicia', 7]] },
   { nombre: 'Sabio', col: '#8fffb0', b: 70, efs: [['exp_bicho', 3], ['exp_fase', 3], ['sabiduria', 3], ['exp_jefe', 3], ['exp_acto', 3], ['exp_bicho', 5], ['exp_fase', 5], ['sabiduria', 5], ['exp_jefe', 5], ['exp_acto', 5], ['sabiduria', 7]] },
   { nombre: 'Guerrero', col: '#ff7a6a', b: 90, efs: [['fuerza', 3], ['critico', 2], ['reflejos', 2], ['cazador', 3], ['fuerza', 5], ['critico', 3], ['reflejos', 3], ['cazador', 5], ['fuerza', 5], ['critico', 5], ['reflejos', 4], ['cazador', 5], ['fuerza', 7], ['critico', 5]] },

@@ -375,7 +375,7 @@ function pCubo() {
     h('div', { class: 'subtabs' }, h('button', { onclick: () => { rellenar(); pintarPanel(); } }, 'Rellenar automáticamente'), h('button', { disabled: cubo.length < 9, onclick: () => { sintetizar(); pintarPanel(); } }, 'Sintetizar')),
     h('div', { class: 'nota' }, 'Sintetiza 9 objetos del mismo grado para obtener uno de grado superior.'),
     h('div', { class: 'rejilla inv7' }, E.inv.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\nClic: meter en el cubo`,
-      onclick: () => { if (cubo.length < 9 && (r0 == null || it.r === r0) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
+      onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
 }
 // ---------- Mapa por actos ----------
 let actoSel = null; const PERG = new Image(); PERG.src = 'ui/pergamino.png';
@@ -527,6 +527,12 @@ function pHab() {
   ]; // sin la rejilla de dibujos de runas: cuántas tienes se ve en cada fila
 }
 let cuboModo = 'obj', cuboRunas = [], cuboEl = 'fuego';
+// 9 objetos del mismo tipo y grado, los más flojos primero (del grado más bajo que lo permita).
+function grupoSintesis(todos) { const g = {}; for (const x of todos) if (x.r < RAREZAS.length - 1) (g[x.tipo + ':' + x.r] = g[x.tipo + ':' + x.r] || []).push(x); const k = Object.keys(g).filter((q) => g[q].length >= 9).sort((a, b) => +a.split(':')[1] - +b.split(':')[1])[0]; return k ? g[k].sort((p, q) => p.poder - q.poder).slice(0, 9) : null; }
+// Romper: el objeto desaparece y da oro (más que venderlo) y a veces polvo estelar.
+const valorRomper = (it) => Math.round(valorVenta(it) * 3);
+function romperObjeto(it) { for (const L of [E.inv, E.arcon]) { const i = L.indexOf(it); if (i >= 0) L.splice(i, 1); } E.oro += valorRomper(it); if (Math.random() < 0.15 + 0.1 * it.r) E.materiales.polvo = (E.materiales.polvo || 0) + 1; sucio = true; }
+let romperSel = [];
 function pCubo() {
   const modos = h('div', { class: 'actos' }, [['obj', 'Objetos'], ['runa', 'Runas']].map(([k, t]) => h('button', { class: cuboModo === k ? 'activo' : '', onclick: () => { cuboModo = k; pintarPanel(); } }, t)));
   if (cuboModo === 'obj') {
@@ -534,10 +540,10 @@ function pCubo() {
     const quitar = (it) => { for (const L of [E.inv, E.arcon]) { const i = L.indexOf(it); if (i >= 0) L.splice(i, 1); } };
     return [modos,
       h('div', { class: 'cubo' }, h('div', { class: 'rejilla3' }, Array.from({ length: 9 }, (_, i) => { const it = cubo[i]; return it ? h('div', { class: 'obj', style: fondoR(it), onclick: () => { cubo.splice(i, 1); pintarPanel(); } }, iconoObjeto(it)) : h('div', { class: 'obj vacio' }); }))),
-      h('div', { class: 'subtabs' }, h('button', { onclick: () => { for (let r = 0; r < 4; r++) { const l = todos.filter((x) => x.r === r).sort((p, q) => p.poder - q.poder); if (l.length >= 9) { cubo = l.slice(0, 9); break; } } pintarPanel(); } }, 'Rellenar'),
-        h('button', { disabled: cubo.length < 9, onclick: () => { cubo.forEach(quitar); const it = forzarRareza(Math.max(...cubo.map((x) => x.nivel)), cubo[0].r + 1); cubo = []; aMochila(it); aviso(`Síntesis: ${it.nombre}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar')),
-      h('div', { class: 'nota' }, '9 objetos del mismo grado (del inventario o del arcón) dan 1 de grado superior.'),
-      h('div', { class: 'rejilla inv10' }, todos.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: it.nombre, onclick: () => { if (cubo.length < 9 && (r0 == null || it.r === r0) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
+      h('div', { class: 'subtabs' }, h('button', { onclick: () => { cubo = grupoSintesis(todos) || []; if (!cubo.length) aviso('No tienes 9 objetos del mismo tipo y grado'); pintarPanel(); } }, 'Rellenar'),
+        h('button', { disabled: cubo.length < 9, onclick: () => { cubo.forEach(quitar); const it = forzarRareza(Math.max(...cubo.map((x) => x.nivel)), cubo[0].r + 1, cubo[0].tipo); cubo = []; aMochila(it); aviso(`Síntesis: ${it.nombre}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar')),
+      h('div', { class: 'nota' }, '9 objetos del mismo tipo y del mismo grado (del inventario o del arcón) dan 1 de ese tipo y de grado superior.'),
+      h('div', { class: 'rejilla inv10' }, todos.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: it.nombre, onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
   }
   const libre = (k) => (E.runas[k] || 0) - cuboRunas.filter((x) => x === k).length;
   const icono = (k, tam) => { const [el, hk] = k.split(':'), cv = lienzo(tam, tam); pintarRuna(cv.getContext('2d'), tam / 2, tam / 2, tam - 4, el, hk); return cv; };
@@ -988,7 +994,14 @@ let mejSel = null;
 {
   const base = pCubo;
   pCubo = function () {
-    const r = base(); r[0].append(h('button', { class: cuboModo === 'nivel' ? 'activo' : '', onclick: () => { cuboModo = 'nivel'; pintarPanel(); } }, 'Mejorar'));
+    const r = base(); r[0].append(h('button', { class: cuboModo === 'nivel' ? 'activo' : '', onclick: () => { cuboModo = 'nivel'; pintarPanel(); } }, 'Mejorar'), h('button', { class: cuboModo === 'romper' ? 'activo' : '', onclick: () => { cuboModo = 'romper'; romperSel = []; pintarPanel(); } }, 'Romper'));
+    if (cuboModo === 'romper') {
+      const todos = [...E.inv, ...E.arcon]; romperSel = romperSel.filter((x) => todos.includes(x)); const total = romperSel.reduce((a, x) => a + valorRomper(x), 0);
+      return [r[0], h('div', { class: 'nota' }, 'Rompe los objetos que no te sirven: dan más oro que venderlos y a veces polvo estelar. Toca para elegir.'),
+        h('div', { class: 'subtabs' }, h('button', { onclick: () => { romperSel = todos.filter((x) => x.r === 0); pintarPanel(); } }, 'Elegir comunes'), h('button', { onclick: () => { romperSel = []; pintarPanel(); } }, 'Ninguno'),
+          h('button', { class: romperSel.length ? 'activo' : '', disabled: !romperSel.length, onclick: () => { const n = romperSel.length; romperSel.forEach(romperObjeto); romperSel = []; aviso(`${n} objetos rotos: +${fmt(total)} oro`, '#ffd36b'); pintarPanel(); } }, `Romper ${romperSel.length} · +${fmt(total)} oro`)),
+        h('div', { class: 'rejilla inv10' }, todos.map((it) => h('div', { class: 'obj' + (romperSel.includes(it) ? ' sel' : ''), style: fondoR(it), title: `${it.nombre}\nRomper: +${fmt(valorRomper(it))} oro`, onclick: () => { const i = romperSel.indexOf(it); if (i >= 0) romperSel.splice(i, 1); else romperSel.push(it); pintarPanel(); } }, iconoObjeto(it))))];
+    }
     if (cuboModo !== 'nivel') return r;
     const todos = [...Object.values(E.cr).flatMap((c) => Object.values(c.eq || {}).filter(Boolean)), ...E.inv, ...(E.arcon || [])];
     const it = todos.find((x) => x.id === mejSel), M = E.materiales;

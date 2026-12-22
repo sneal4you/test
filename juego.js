@@ -103,9 +103,9 @@ function darExp(c, n) {
 // ---------- objetos ----------
 // Grado máximo que puede caer de cada clase de objeto: sin la constelación, todo cae básico (común).
 const capGrado = (t) => Math.min(9, mej(t === 'pildora' ? 'grado_pildora' : t === 'aura' ? 'grado_aura' : 'grado_gema'));
-function crearObjeto(nivel, suerte, forzado) {
+function crearObjeto(nivel, suerte, forzado, rFija) { // rFija: grado exacto (síntesis y premios), sin el tope de la constelación
   let sabor = null; const tipo = forzado || elige(Object.keys(TIPOS_OBJ)), x = (Math.random() * 100) / (1 + (suerte || 0));
-  const r = Math.min(rarezaMax(), capGrado(tipo), [40, 15, 5, 1, 0.4, 0.15, 0.06, 0.02, 0.007].filter((u) => x < u).length), pres = (5 + nivel * 1.6) * RAREZAS[r].mult, s = {};
+  const r = rFija != null ? rFija : Math.min(rarezaMax(), capGrado(tipo), [40, 15, 5, 1, 0.4, 0.15, 0.06, 0.02, 0.007].filter((u) => x < u).length), pres = (5 + nivel * 1.6) * RAREZAS[r].mult, s = {};
   if (tipo === 'pildora') { const k = elige(['atq', 'vida', 'def', 'vel', 'oro', 'exp']); if (k === 'atq') s.atq = Math.round(pres * 0.6); else if (k === 'vida') s.vida = Math.round(pres * 3); else if (k === 'def') s.def = Math.round(pres * 0.5); else s[k] = Math.round({ vel: 8, oro: 25, exp: 25 }[k] * (1 + r * 0.6)); sabor = { atq: 'de furia', vida: 'de vigor', def: 'de hierro', vel: 'de rapidez', oro: 'de fortuna', exp: 'de saber' }[k]; }
   else if (tipo === 'cristal_n') { s.atq = Math.max(1, Math.round(pres * 0.42)); sabor = 'del Norte'; }
   else if (tipo === 'cristal_s') { s.vida = Math.round(pres * 2.6); sabor = 'del Sur'; }
@@ -155,7 +155,7 @@ function fusionar() {
   }
   aviso('Hacen falta 3 objetos de la misma rareza'); return false;
 }
-function forzarRareza(nivel, r) { for (let i = 0; i < 400; i++) { const it = crearObjeto(nivel, r >= 3 ? 30 : 3); if (it.r === r) return it; } const it = crearObjeto(nivel, 0); if (!it.tpl) it.nombre = it.nombre.replace(TIPOS_OBJ[it.tipo].nombres[it.r], TIPOS_OBJ[it.tipo].nombres[r]); it.r = r; return it; }
+function forzarRareza(nivel, r, tipo) { return crearObjeto(nivel, 0, tipo, Math.min(RAREZAS.length - 1, r)); }
 function vender(it) { const i = E.inv.indexOf(it); if (i < 0) return; E.inv.splice(i, 1); E.oro += valorVenta(it); sucio = true; }
 function comprarMejora(m) {
   const n = mej(m.id); if (n >= m.max) return;

@@ -155,3 +155,12 @@ body.movil .inv10 .obj { width: auto !important; height: auto !important; aspect
 body.movil .subtabs { gap: 8px !important; margin: 0 !important; }
 body.movil .equipo3 { gap: 14px !important; margin: 0 !important; justify-content: center; }
 body.movil .ficha-heroe { margin: 0 !important; }
+/* tarjeta de nuevo registro en la Kizunadex: retrato en el círculo y textos ordenados a su derecha */
+body.movil > .registro { padding: 0 0 0 27% !important; display: flex !important; flex-direction: column; justify-content: center; gap: 2px; box-sizing: border-box; overflow: hidden; }
+body.movil > .registro .reg-cab { position: static !important; padding: 0 !important; font-size: 10px !important; line-height: 1.1 !important; color: #ffd36b !important; letter-spacing: .3px; white-space: nowrap; }
+body.movil > .registro .reg-cuerpo { position: static !important; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center; gap: 6px !important; }
+body.movil > .registro .reg-cuerpo canvas { position: absolute !important; left: 4.2%; top: 50%; transform: translateY(-50%); width: calc(var(--barH) * .58) !important; height: calc(var(--barH) * .58) !important; border-radius: 50%; }
+body.movil > .registro .reg-cuerpo > div { display: flex !important; flex-wrap: nowrap !important; align-items: baseline; gap: 6px !important; min-width: 0; }
+body.movil > .registro .reg-cuerpo small { font-size: 10px !important; color: #c8b890 !important; }
+body.movil > .registro .reg-cuerpo b { font-size: 14px !important; white-space: nowrap; }
+body.movil > .registro .reg-desc { margin: 0 8px 0 0 !important; padding: 0 !important; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
