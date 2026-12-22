@@ -1,0 +1,74 @@
+// Misiones diarias y semanales, evento semanal por tipo y pase de temporada.
+
+E.cuenta = E.cuenta || {};        // contadores totales: kills, fases, runas, duelos, crias, jefes
+E.mis = E.mis || { dia: '', semana: '', diarias: [], semanales: [] };
+E.pase = E.pase || { xp: 0, cobrado: 0, temporada: 1 };
+const contar = (k, n) => { E.cuenta[k] = (E.cuenta[k] || 0) + (n || 1); E.pase.xp += { kills: 1, jefes: 15, fases: 25, runas: 5, duelos: 20, crias: 30 }[k] * (n || 1) || 0; };
+
+// ---------- enganches con el juego ----------
+{ const f = muereEnemigo; muereEnemigo = function (e) { if (!S.duelo) { contar('kills'); if (e.c.jefe) contar('jefes'); if (eventoTipo() === elemDe(e.c) && Math.random() < 0.05) { const d = runaAlAzar(eventoTipo()), k = eventoTipo() + ':' + d.k; E.runas[k] = (E.runas[k] || 0) + 1; aviso('Runa del evento: ' + d.nombre, ELEMENTOS[eventoTipo()].color); } } return f(e); }; }
+{ const f = premioFase; premioFase = function (d) { contar('fases'); return f(d); }; }
+{ const f = subirHabilidad; subirHabilidad = function (c, k) { const a = rangoHab(c, k); f(c, k); if (rangoHab(c, k) > a) contar('runas'); }; }
+{ const f = criar; criar = function (a, b) { const n = E.huevos.length; f(a, b); if (E.huevos.length > n) contar('crias'); }; }
+{ const f = finDuelo; finDuelo = function (g) { if (g) contar('duelos'); return f(g); }; }
+
+// ---------- evento semanal: un tipo protagonista ----------
+const semanaActual = () => Math.floor((Date.now() / 86400000 + 3) / 7);
+const eventoTipo = () => Object.keys(ELEMENTOS)[semanaActual() % 10];
+{ const f = entrarSala; entrarSala = function (cel) {
+  const z = zonaDe(E.prof), orig = z.salvajes, ev = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === eventoTipo());
+  if (Math.random() < 0.35 && ev.length) z.salvajes = ev; const r = f(cel); z.salvajes = orig; return r; }; }
+
+// ---------- misiones ----------
+const MOLDES_MISION = [
+  { k: 'kills', txt: (n) => `Derrota ${n} enemigos`, d: 120, s: 900 },
+  { k: 'jefes', txt: (n) => `Derrota ${n} jefes`, d: 10, s: 80 },
+  { k: 'fases', txt: (n) => `Supera ${n} fases nuevas`, d: 2, s: 10 },
+  { k: 'runas', txt: (n) => `Usa ${n} runas`, d: 3, s: 25 },
+  { k: 'duelos', txt: (n) => `Gana ${n} combates de liga`, d: 3, s: 20 },
+  { k: 'crias', txt: (n) => `Cría ${n} huevos`, d: 1, s: 5 },
+];
+const hoyM = () => new Date().toISOString().slice(0, 10);
+function renovarMisiones() {
+  const M = E.mis, usados = {}, mk = (tipo, i) => { const r = rngSem(hashTxt(tipo + (tipo === 'd' ? hoyM() : semanaActual()) + i)), ok = MOLDES_MISION.filter((q) => !(usados[tipo] || []).includes(q.k) && (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || desbloqueada('jardin'))), m = ok[Math.floor(r() * ok.length)] || MOLDES_MISION[0]; (usados[tipo] = usados[tipo] || []).push(m.k); const meta = tipo === 'd' ? m.d : m.s;
+    return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: 300 + nivelProf(E.prof) * 60, xp: 150 } : { oro: 3000 + nivelProf(E.prof) * 400, runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };
+  const malas = (l) => !l || new Set(l.map((m) => m.k)).size < l.length || l.some((m) => (m.k === 'duelos' && !desbloqueada('aldea')) || (m.k === 'kills' && m.meta > 900));
+  if (malas(M.diarias) && M.diarias && M.diarias.every((m) => !m.hecha)) M.dia = null; if (malas(M.semanales) && M.semanales && M.semanales.every((m) => !m.hecha)) M.semana = null;
+  if (M.dia !== hoyM()) { M.dia = hoyM(); M.diarias = [0, 1, 2].map((i) => mk('d', i)); }
+  if (M.semana !== String(semanaActual())) { M.semana = String(semanaActual()); M.semanales = [0, 1, 2].map((i) => mk('s', i)); }
+}
+renovarMisiones(); setInterval(renovarMisiones, 60000);
+const progreso = (m) => Math.min(m.meta, (E.cuenta[m.k] || 0) - m.base);
+function cobrarMision(m) {
+  if (m.hecha || progreso(m) < m.meta) return; m.hecha = true; const p = m.premio;
+  E.oro += p.oro; E.pase.xp += p.xp || 0; for (let i = 0; i < (p.runas || 0); i++) darRuna(); if (p.mat) E.materiales[p.mat] = (E.materiales[p.mat] || 0) + 1;
+  aviso('Misión completada: +' + fmt(p.oro) + ' oro', '#ffd36b'); sucio = true;
+}
+
+// ---------- pase de temporada ----------
+const XP_NIVEL_PASE = 2000, NIVELES_PASE = 30;
+const nivelPase = () => Math.min(NIVELES_PASE, Math.floor(E.pase.xp / XP_NIVEL_PASE));
+function premioPase(n) { // n de 1 a 30
+  if (n % 10 === 0) return { txt: 'Objeto legendario', dar: () => darObjeto(forzarRareza(nivelProf(E.prof) + 4, 4)) };
+  if (n % 5 === 0) return { txt: 'Piedra de evolución', dar: () => darPiedra() };
+  if (n % 3 === 0) return { txt: 'Incubadora', dar: () => { E.incubadoras = (E.incubadoras || 0) + 1; } };
+  if (n % 2 === 0) return { txt: '2 runas', dar: () => { darRuna(); darRuna(); } };
+  return { txt: (500 * n).toLocaleString('es-ES') + ' oro', dar: () => { E.oro += 500 * n; } };
+}
+
+// ---------- interfaz ----------
+PEST.misiones = 'Misiones';
+{ const f = desbloqueada; desbloqueada = function (k) { return k === 'misiones' ? E.profMax >= 2 : f(k); }; }
+function pMisiones() {
+  const fila = (m) => h('div', { class: 'linea' }, h('div', null, h('b', null, m.txt), medidor(progreso(m) / m.meta, '#ffd36b'), h('small', { class: 'tenue' }, `${fmt(progreso(m))} / ${fmt(m.meta)} · premio ${fmt(m.premio.oro)} oro${m.premio.runas ? ', ' + m.premio.runas + ' runas y un núcleo' : ''}`)),
+    h('button', { class: !m.hecha && progreso(m) >= m.meta ? 'activo' : '', disabled: m.hecha || progreso(m) < m.meta, onclick: () => { cobrarMision(m); pintarPanel(); } }, m.hecha ? 'Hecha' : 'Cobrar'));
+  const np = nivelPase(), ev = eventoTipo();
+  const pase = h('div', { class: 'pase' }, Array.from({ length: NIVELES_PASE }, (_, i) => { const n = i + 1, p = premioPase(n), ok = n <= np, cob = n <= E.pase.cobrado;
+    return h('div', { class: 'paso-pase' + (cob ? ' cobrado' : ok ? ' listo' : ''), title: p.txt, onclick: () => { if (ok && n === E.pase.cobrado + 1) { p.dar(); E.pase.cobrado = n; pintarPanel(); } } }, h('b', null, n), h('small', null, p.txt)); }));
+  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, 'Aparecen más bichos de este tipo y sueltan runas extra de su tipo.')),
+    h('h3', null, 'Misiones diarias'), ...E.mis.diarias.map(fila),
+    h('h3', null, 'Misiones semanales'), ...E.mis.semanales.map(fila),
+    h('h3', null, `Pase de temporada ${E.pase.temporada} · nivel ${np} / ${NIVELES_PASE}`), medidor((E.pase.xp % XP_NIVEL_PASE) / XP_NIVEL_PASE, '#c77dff'),
+    h('small', { class: 'tenue' }, 'Ganas experiencia de pase luchando, superando fases, usando runas, criando y con las misiones. Haz clic en cada premio desbloqueado, en orden.'),
+    pase, h('div', { class: 'nota' }, 'Pase premium: próximamente.')];
+}
