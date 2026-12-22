@@ -139,8 +139,8 @@
       if (!ICONOS_M.has(k)) { b.hidden = true; return; }
       b.classList.remove('arte'); b.classList.add('pm'); b.dataset.k = k;
       b.setAttribute('aria-label', t);
-      if (b.classList.contains('bloq')) { const nv = b.querySelector('.nv-bloq'); b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }), nv || ''); }
-      else b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }));
+      if (b.classList.contains('bloq')) { const nv = b.querySelector('.nv-bloq'); b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil-v2/icono-${k}.png`, className: 'ico-m' }), nv || ''); }
+      else b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil-v2/icono-${k}.png`, className: 'ico-m' }));
       b.style.removeProperty('background');
     });
   }

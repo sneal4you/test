@@ -699,10 +699,10 @@ function pCria() {
   const todos = [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => elemDe(c) === S.jardEl); if (criaP && (!E.cr[criaP] || elemDe(E.cr[criaP]) !== S.jardEl)) criaP = null; if (criaM && (!E.cr[criaM] || elemDe(E.cr[criaM]) !== S.jardEl)) criaM = null; const P = E.cr[criaP], M = E.cr[criaM];
   const tabla = (c) => c ? h('div', { class: 'genes' }, ['vida', 'atq', 'def', 'vel'].map((k) => h('div', null, h('small', null, { vida: 'Vida', atq: 'Daño', def: 'Resist.', vel: 'Veloc.' }[k]), medidor(c.genes[k] / 30, '#7fd4ff'), h('b', null, c.genes[k])))) : h('p', { class: 'tenue' }, 'Elige abajo');
   const hueco = (c, t) => h('div', { class: 'padre' }, h('h3', null, t), c ? retrato(formaDe(c)) : h('div', { class: 'obj vacio', style: 'width:64px;height:64px;margin:auto' }), h('b', null, c ? `${nombreDe(c)} · nv. ${c.nivel}` : '—'), tabla(c));
-  const ok = P && M && P.linea === M.linea && P.nivel >= 10 && M.nivel >= 10;
+  const ok = P && M && elemDe(P) === elemDe(M) && P.nivel >= 10 && M.nivel >= 10;
   const lista = (sexo) => h('div', { class: 'rejilla' }, todos.filter((c) => c.sexo === sexo).map((c) => h('div', { class: 'mini-ficha' + ((sexo === 'M' ? criaP : criaM) === c.id ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}\nGenes: ${c.genes.vida}/${c.genes.atq}/${c.genes.def}/${c.genes.vel}`, onclick: () => { if (sexo === 'M') criaP = c.id; else criaM = c.id; pintarPanel(); } }, retrato(formaDe(c)))));
   return [h('div', { class: 'cria' }, hueco(P, '♂ Padre'), hueco(M, '♀ Madre')),
-    h('p', { class: 'mini' }, ok ? `La cría hereda el mejor gen de cada padre y suele mejorarlo (+1 o +2). Criando una y otra vez se llega al perfecto: 30 en todo.` : 'Tienen que ser de la misma especie y los dos de nivel 10 o más.'),
+    h('p', { class: 'mini' }, ok ? `La cría hereda el mejor gen de cada padre y suele mejorarlo (+1 o +2). Criando una y otra vez se llega al perfecto: 30 en todo.` : 'Tienen que ser del mismo tipo y los dos de nivel 10 o más. La cría sale de la especie de uno de los dos.'),
     h('button', { class: ok ? 'activo' : '', disabled: !ok, onclick: () => { criarConCoste(P, M); pintarPanel(); } }, ok ? `Criar · ${fmt(costeCria(P))} oro y 1 incubadora (tienes ${E.incubadoras || 0})` : `Incubadoras: ${E.incubadoras || 0}`),
     h('h3', null, 'Machos de ' + ELEMENTOS[S.jardEl].nombre), lista('M'), h('h3', null, 'Hembras de ' + ELEMENTOS[S.jardEl].nombre), lista('H')];
 }

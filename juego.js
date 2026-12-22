@@ -507,7 +507,7 @@ let antes = performance.now();
 function cuadro() {
   const ahora = performance.now(), dt = PRUEBA ? 1 / 60 : Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
   for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
-  dibujar();
+  if (TURBO === 1 || (cuadro.n = (cuadro.n || 0) + 1) % 20 === 0) dibujar(); // en las simulaciones casi no se dibuja: nadie lo ve
   if (typeof alCuadro === 'function') alCuadro(dt);
   if (!PRUEBA) requestAnimationFrame(cuadro);
 }
@@ -606,12 +606,12 @@ function evolucionar(c) {
   aviso(`¡${vieja.nombre} evoluciona a ${formaDe(c).nombre}!`); sucio = true;
 }
 function criar(a, b) {
-  if (a.linea !== b.linea) return aviso('Tienen que ser de la misma especie');
+  if (elemDe(a) !== elemDe(b)) return aviso('Tienen que ser del mismo tipo');
   if (a === b) return aviso('Elige dos Kizuna distintos');
   if (a.nivel < 10 || b.nivel < 10) return aviso('Los dos tienen que tener al menos nivel 10');
   if (E.huevos.length >= MAX_NIDO) return aviso('El nido está lleno');
   const genes = {}; for (const k of ['vida', 'atq', 'def', 'vel']) { genes[k] = Math.min(30, Math.max(a.genes[k], b.genes[k]) + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0)); } // la cría hereda el mejor gen de los padres y suele mejorarlo: poco a poco hasta el perfecto (30 en todo)
-  E.huevos.push({ linea: a.linea, t: 120, genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
+  E.huevos.push({ linea: Math.random() < 0.5 ? a.linea : b.linea, t: 120, genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
 // Jardín: escena con los bichos sueltos; acariciarlos sube la afinidad.
 S.verJardin = false; const jard = {}; let fondoJardin = null;

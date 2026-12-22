@@ -115,3 +115,57 @@ let vistaInv = 'equipo';
   }
   r.splice(i, 0, tabs); return r;
 }; }
+
+// ---------- eclosión nueva: el huevo se posa en el terreno y eclosiona ahí (arte y sonidos de efectos-movil / sonidos-movil) ----------
+const SON_EC = {}; // sonidos reales y cortos de la eclosión
+function sonEclosion(n, vol) { if (E.mudo) return; let a = SON_EC[n]; if (!a) { a = SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); a.preload = 'auto'; } const b = a.cloneNode(); b.volume = vol == null ? 0.7 : vol; b.play().catch(() => {}); }
+['tambaleo', 'golpecito-1', 'golpecito-2', 'golpecito-3', 'grieta', 'rotura', 'aparicion'].forEach((n) => { SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); SON_EC[n].preload = 'auto'; });
+const D_HUEVO = 70; // alto del huevo en la escena
+function pintarEclosionNueva(el, x, y, fr, caida, alfaHuevo) {
+  const tira = imagenArte(`efectos-movil/eclosion/${el}.png`), sombra = imagenArte('efectos-movil/eclosion/sombra.png'); if (!tira) return false;
+  const d = D_HUEVO, sz = tira.naturalHeight; g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (sombra) { const s = 1 - Math.min(0.6, caida / 60); g.globalAlpha = 0.8 * s; g.drawImage(sombra, x - d * 0.45 * s, y - d * 0.12, d * 0.9 * s, d * 0.24); g.globalAlpha = 1; }
+  g.globalAlpha = alfaHuevo == null ? 1 : alfaHuevo; g.drawImage(tira, Math.min(11, fr) * sz, 0, sz, sz, x - d / 2, y - d - caida, d, d); g.restore(); return true;
+}
+function pintarCascara(el, x, y, alfa) { const c = imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); if (!c || alfa <= 0) return; g.save(); g.globalAlpha = alfa; g.imageSmoothingEnabled = true; g.drawImage(c, x - D_HUEVO / 2, y - D_HUEVO, D_HUEVO, D_HUEVO); g.restore(); }
+// línea de tiempo (en segundos de escena) del primer nacimiento
+const EC_TIEMPOS = { cae: 1.0, grieta: 3.2, rompe: 7.4, destello: 8.6, sale: 9.2 };
+{ const pasoAntes = nacimientoPaso, dibAntes = dibujarNacimiento;
+  nacimientoPaso = function () {
+    const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return pasoAntes();
+    const t = S.t * VEL_NAC, x = AN / 2, col = ELEMENTOS[el].color, ev = (k, cond, fn) => { if (cond && !nacEv[k]) { nacEv[k] = 1; fn(); } };
+    ev('silencio', t > 0.1, () => { if (typeof musica !== 'undefined' && musica) musica.parar(); });
+    ev('posa', t > EC_TIEMPOS.cae, () => sonEclosion('tambaleo', 0.6));
+    [1.8, 2.6].forEach((m, i) => ev('tam' + i, t > m, () => sonEclosion('tambaleo', 0.5)));
+    [3.4, 4.3, 5.1, 5.8, 6.4].forEach((m, i) => ev('gol' + i, t > m, () => sonEclosion('golpecito-' + (1 + (i % 3)), 0.7)));
+    ev('grieta', t > 6.9, () => sonEclosion('grieta', 0.8));
+    ev('rotura', t > EC_TIEMPOS.rompe, () => { sonEclosion('rotura', 0.85); for (let i = 0; i < 10; i++) S.part.push({ x, y: SUELO - 30, vx: (Math.random() - 0.5) * 60, vy: -25 - Math.random() * 40, t: 1.6, col: i % 2 ? '#f4ecd8' : col, g: 70 }); });
+    ev('aparece', t > EC_TIEMPOS.destello, () => sonEclosion('aparicion', 0.6));
+    ev('registro', t > 12.6, () => { sfx('registro'); mostrarRegistro(); });
+  };
+  dibujarNacimiento = function () {
+    const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return dibAntes();
+    if (!S.nacIni) { S.nacIni = 1; nacEv = {}; }
+    const t = S.t * VEL_NAC, x = AN / 2, y = SUELO, forma = LINEAS[S.nace].formas[0], Tm = EC_TIEMPOS;
+    // caída con un pequeño bote, luego tambaleo, grietas, rotura y destello
+    let caida = 0; if (t < Tm.cae) { const u = t / Tm.cae; caida = 60 * (1 - u * u); } else if (t < Tm.cae + 0.25) caida = 6 * Math.sin(((t - Tm.cae) / 0.25) * Math.PI);
+    const fr = t < Tm.grieta ? Math.floor(((t - Tm.cae) / (Tm.grieta - Tm.cae)) * 3) % 3 : t < Tm.rompe ? 3 + Math.floor(((t - Tm.grieta) / (Tm.rompe - Tm.grieta)) * 4) : t < Tm.destello ? 7 + Math.floor(((t - Tm.rompe) / (Tm.destello - Tm.rompe)) * 2) : 9 + Math.floor(((t - Tm.destello) / 0.8) * 3);
+    if (t > Tm.rompe) pintarCascara(el, x, y, t < 13 ? 1 : Math.max(0, 1 - (t - 13) / 1.5));
+    if (t > Tm.sale) { const u = Math.min(1, (t - Tm.sale) / 1.6), esc = 0.3 + 0.7 * (1 - Math.pow(1 - u, 3)); pintarCriatura(g, forma, x, y, t > 12 ? 0.3 : 0, T, { e: (E.grande ? 1 : 1.3) * esc, blanco: t < Tm.sale + 0.6, anim: t > 12 ? 'festejo' : null }); }
+    if (t < Tm.destello + 0.8) pintarEclosionNueva(el, x, y, Math.max(0, fr), caida);
+  };
+}
+// eclosión rápida de los huevos siguientes (en la escena o en el jardín)
+{ const ecAntes = dibujarEclosion; dibujarEclosion = function () {
+  const e = S.eclosion; if (!e) return; const el = LINEAS[e.linea].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return ecAntes();
+  e.t += 1 / 60; const x = S.verJardin ? 46 : AN / 2, y = SUELO;
+  if (!e.son) e.son = {}; const una = (k, t0, fn) => { if (e.t > t0 && !e.son[k]) { e.son[k] = 1; fn(); } };
+  una('a', 0.05, () => sonEclosion('golpecito-1', 0.6)); una('b', 0.5, () => sonEclosion('golpecito-2', 0.6)); una('c', 0.9, () => sonEclosion('grieta', 0.7)); una('d', 1.3, () => sonEclosion('rotura', 0.75)); una('e', 1.6, () => sonEclosion('aparicion', 0.5));
+  const fr = Math.floor((e.t / 1.9) * 12);
+  if (e.t > 1.3) pintarCascara(el, x, y, e.t < 2.6 ? 1 : Math.max(0, 1 - (e.t - 2.6) / 0.6));
+  if (e.t > 1.6) pintarCriatura(g, e.forma, x, y, 0.3, T, { anim: e.t > 2.2 ? 'festejo' : null, e: Math.min(1.3, 0.4 + (e.t - 1.6) * 1.5) * (E.grande ? 1 : 1) });
+  if (e.t < 1.9) pintarEclosionNueva(el, x, y, fr, 0);
+  if (e.t > 3.2) S.eclosion = null;
+}; }
+// se cargan ya, para que la eclosión nueva esté lista desde el primer fotograma
+for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efectos-movil/eclosion/${el}.png`); imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); } imagenArte('efectos-movil/eclosion/sombra.png');
