@@ -355,7 +355,7 @@ window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__i
 <script src="misiones.js"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
-document.body.style.background = '#0e0c16'; setTimeout(() => {
+document.body.style.background = '#0e0c16'; window.MOVIL = window.innerHeight > window.innerWidth; setTimeout(() => {
   // Ventana flotante tipo vídeo (imagen en imagen): copia la escena a un vídeo.
   const bot = document.getElementById('botones'); if (!bot) return;
   const b = document.createElement('button'); b.textContent = 'Flotar'; b.title = 'Ver la franja flotando sobre otras apps'; bot.prepend(b);
@@ -375,11 +375,12 @@ const raizJ = document.getElementById('raiz'); Object.assign(raizJ.style, { left
 setInterval(() => { if (typeof colocarFila === 'function' && !colocarFila._web) { colocarFila = function () { const f = document.getElementById('filaBotin'); if (f) { f.style.setProperty('position', 'fixed', 'important'); f.style.setProperty('top', '10px', 'important'); f.style.setProperty('bottom', 'auto', 'important'); f.style.setProperty('left', '10px', 'important'); } }; colocarFila._web = 1; } colocarFila(); const fr = document.getElementById('franja'), w = Math.max(raizJ.offsetWidth, fr ? fr.offsetWidth : 0) || 760, hh = raizJ.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh); const vert = window.innerHeight > window.innerWidth, pan = document.getElementById('panel'), lg = document.getElementById('log'), fb = document.getElementById('filaBotin');
   if (vert) {
     const kf = window.innerWidth / 760; raizJ.style.transform = 'none'; Object.assign(raizJ.style, { left: '0', width: '100%' });
-    if (fr) fr.style.zoom = kf; if (lg) lg.style.zoom = kf; const bo = document.getElementById('botones'), hu = document.getElementById('hud'); if (bo) bo.style.zoom = 1.7; if (hu) hu.style.zoom = 1.5;
+    const rec = !S.verJardin && !S.modoLiga; window.MOVIL = true; const esc = document.getElementById('escena'), cap = document.getElementById('capa');
+    if (fr) { fr.style.zoom = rec ? kf * 2 : kf; fr.style.setProperty('width', rec ? '380px' : '760px', 'important'); } [esc, cap].forEach((c) => { if (c) c.style.marginLeft = rec ? '-190px' : '0'; }); if (lg) lg.style.zoom = kf; const bo = document.getElementById('botones'), hu = document.getElementById('hud'); if (bo) bo.style.zoom = 1.7; if (hu) hu.style.zoom = 1.5;
     if (pan) { pan.style.zoom = 1; const vv = pan.querySelector('.ventana') || pan, b = vv.getBoundingClientRect(); const pw = b.width || 1, ph = b.height || 1, libre = window.innerHeight - (fr ? fr.getBoundingClientRect().height : 96 * kf) - (lg ? lg.getBoundingClientRect().height : 0) - 4; pan.style.zoom = Math.min(window.innerWidth / pw, libre / ph); }
     if (fb) { fb.style.setProperty('top', 'auto', 'important'); fb.style.setProperty('bottom', Math.round(((fr ? fr.getBoundingClientRect().height : 60) + 8)) + 'px', 'important'); fb.style.zoom = 0.8; }
   } else {
-    Object.assign(raizJ.style, { left: '50%', width: 'max-content' }); if (fr) fr.style.zoom = ''; if (lg) lg.style.zoom = ''; if (pan) pan.style.zoom = ''; if (fb) fb.style.zoom = '';
+    window.MOVIL = false; Object.assign(raizJ.style, { left: '50%', width: 'max-content' }); if (fr) { fr.style.zoom = ''; fr.style.removeProperty('width'); } ['escena', 'capa'].forEach((i) => { const c = document.getElementById(i); if (c) c.style.marginLeft = '0'; }); if (lg) lg.style.zoom = ''; if (pan) pan.style.zoom = ''; if (fb) fb.style.zoom = '';
     raizJ.style.transform = 'translateX(-50%) scale(' + k + ')';
   } }, 300);
 const tocar = (tipo, t, e) => { const ev = new MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY, button: 0 }); (document.elementFromPoint(t.clientX, t.clientY) || document.body).dispatchEvent(ev); };

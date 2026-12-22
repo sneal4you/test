@@ -850,8 +850,9 @@ function KT() { const z = parseFloat(document.getElementById('franja').style.zoo
 // ---------- Nacimiento del primer Kizuna: escena lenta y detallada ----------
 const NACER_DUR = 17;
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
-function XA(i) { return 210 - Math.max(0, i) * 72; }
-function XE(j) { return AN - 210 + Math.max(0, j) * 72; }
+// En el móvil (vista recortada al centro) el combate va más junto.
+function XA(i) { return window.MOVIL ? 334 - Math.max(0, i) * 50 : 210 - Math.max(0, i) * 72; }
+function XE(j) { return window.MOVIL ? 426 + Math.max(0, j) * 50 : AN - 210 + Math.max(0, j) * 72; }
 let nacEv = {};
 // Sonidos sintetizados (sin archivos): crujido, temblor, brillo y fanfarria de registro.
 const pistasEclosion = new Map();
@@ -928,7 +929,7 @@ function mostrarRegistro() {
   const cu = d.querySelector('.reg-cuerpo'); cu.append(cv); const info = document.createElement('div');
   info.innerHTML = `<small>#${String(num).padStart(3, '0')}</small><b>${f.nombre}</b><span class="tipo" style="background:${ELEMENTOS[L.elem].color}">${ELEMENTOS[L.elem].nombre}</span>`; cu.append(info);
   const hist = (L.historia || f.diseno || '').split(/(?<=\.)\s/)[0]; if (hist) { const p = document.createElement('p'); p.className = 'reg-desc'; p.textContent = hist; d.append(p); }
-  if (E.grande) { document.getElementById('franja').append(d); d.style.setProperty('left', Math.round(AN * 0.75 - d.offsetWidth / 2) + 'px', 'important'); d.style.setProperty('top', Math.round((AL - d.offsetHeight) / 2) + 'px', 'important'); }
+  if (E.grande) { document.getElementById('franja').append(d); d.style.setProperty('left', Math.round((window.MOVIL ? AN / 2 : AN * 0.75) - d.offsetWidth / 2) + 'px', 'important'); d.style.setProperty('top', Math.round((AL - d.offsetHeight) / 2) + 'px', 'important'); }
   else { // franja pequeña: la ficha va a tamaño normal, fuera de la escena reducida, apoyada en la franja
     ipcRenderer.send('extra', 100); setTimeout(() => ipcRenderer.send('extra', 0), 7300);
     const rz = document.getElementById('raiz'), fr = document.getElementById('franja').getBoundingClientRect(), rr = rz.getBoundingClientRect(); rz.append(d); d.classList.add('reg-fuera');
