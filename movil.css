@@ -247,3 +247,11 @@ body.movil.jardin #mClima { visibility: hidden; }
 /* Las zonas del jardín van por debajo de la línea de Flotar/Aventura y su caja no se come los toques */
 body.movil #zonasJ.ver { top: calc(var(--barH, 80px) + var(--u, 0.57) * 150px) !important; pointer-events: none; }
 body.movil #zonasJ.ver button { pointer-events: auto; }
+
+/* Portada y barra de carga */
+#toque { background: #0a0812 url(ui-movil/portada.jpg) center / cover no-repeat !important; justify-content: flex-end !important; gap: 14px !important; padding-bottom: max(7vh, 40px); box-sizing: border-box; }
+#toque .toque-txt { font: 800 18px "Segoe UI"; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000, 0 0 4px #000; animation: none; letter-spacing: .5px; }
+#toque.listo .toque-txt { animation: latir 1.6s ease-in-out infinite; font-size: 20px; color: #ffe9a0; }
+#toque .carga { width: min(70vw, 340px); height: 16px; border-radius: 99px; background: rgba(10, 8, 20, .8); box-shadow: 0 0 0 3px #6a4a1a, 0 0 0 5px #1a0e04, 0 4px 12px rgba(0,0,0,.6); overflow: hidden; }
+#toque .carga i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(#ffe9a0, #e0a030 60%, #b06a10); transition: width .25s ease; }
+#toque.listo .carga { box-shadow: 0 0 0 3px #ffd36b, 0 0 0 5px #1a0e04, 0 0 14px #ffd36b; }

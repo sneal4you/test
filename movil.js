@@ -343,8 +343,14 @@
   window.addEventListener('resize', colocar);
   // Pantalla «Toca para empezar»: el toque desbloquea el sonido y arranca la intro y la música a la vez.
   if (window.ESPERA_TOQUE) {
-    const t = document.createElement('div'); t.id = 'toque'; t.innerHTML = '<div class="toque-logo">Kizuna</div><div class="toque-txt">Toca para empezar</div>'; document.body.append(t);
-    const empezar = () => { if (!window.ESPERA_TOQUE) return; (window.__acs || []).forEach((c) => c.state === 'suspended' && c.resume()); window.ESPERA_TOQUE = false; t.remove(); (window._colaToque || []).splice(0).forEach((f) => f()); };
+    // Portada con barra de carga: se precargan las imágenes del principio y luego se puede tocar para empezar.
+    const t = document.createElement('div'); t.id = 'toque'; t.innerHTML = '<div class="toque-txt">Cargando…</div><div class="carga"><i></i></div>'; document.body.append(t);
+    const LISTA = ['ui-movil/portada.jpg', ...['cielo', 'lejos', 'cerca', 'suelo', 'frente'].map((n) => 'fondos-movil/combate/1-' + n + '.png'), ...['ascuo', 'brotin', 'gotin', 'chispi', 'seti', 'pinzi'].map((n) => 'sprites-movil/' + n + '.png'),
+      ...['boton', 'boton-on', 'menu-marco', 'menu-cabecera', 'fase', 'oro', 'juego-marco', 'notif-fondo', 'pestana-on', 'pestana-bloq', 'casilla'].map((n) => 'ui-movil/' + n + '.png'), 'efectos-movil/fuego/basico.png', 'efectos-movil/agua/basico.png', 'efectos-movil/planta/basico.png'];
+    let hechas = 0, listo = false; const t0 = Date.now(), barra = t.querySelector('.carga i'), txt = t.querySelector('.toque-txt');
+    const avanza = () => { hechas++; barra.style.width = Math.round((hechas / LISTA.length) * 100) + '%'; if (hechas >= LISTA.length) setTimeout(() => { listo = true; t.classList.add('listo'); txt.textContent = 'Toca para empezar'; }, Math.max(0, 1200 - (Date.now() - t0))); };
+    LISTA.forEach((src) => { const im = new Image(); im.onload = im.onerror = avanza; im.src = src; });
+    const empezar = () => { if (!window.ESPERA_TOQUE || !listo) return; (window.__acs || []).forEach((c) => c.state === 'suspended' && c.resume()); window.ESPERA_TOQUE = false; t.remove(); (window._colaToque || []).splice(0).forEach((f) => f()); };
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((ev) => t.addEventListener(ev, empezar));
   }
   colocar(); vestirPestanas(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
