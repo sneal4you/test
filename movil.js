@@ -77,7 +77,7 @@
       if (cj || pm) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15;
         const X = (f) => Math.round(-(ancho - W) / 2 - (panoV - 0.5) * (ancho - W) * f); // cada capa se desplaza según su distancia: el cielo casi nada, el camino entero
         g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-        if (!cj) { g.filter = 'brightness(.68) saturate(.85)'; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s)); else limpiaFrente(); return; }
+        if (!cj) { g.filter = 'brightness(.62) saturate(.85)'; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => { fg.filter = 'brightness(.62) saturate(.85)'; fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s); fg.filter = 'none'; }); else limpiaFrente(); return; }
         for (const [n, im, f] of cj) if (n !== 'frente') g.drawImage(im, X(f), y0, ancho, 1280 * s);
         pintaFrente((fg) => { const fr = cj.find(([n]) => n === 'frente'); fg.drawImage(fr[1], X(fr[2]), y0, ancho, 1280 * s); }); return; }
     }
@@ -94,7 +94,7 @@
     for (const [nombre, im, vel] of capas) {
       const offset = cam * vel * 0.45 * scale;
       if (nombre === 'frente') {
-        pintaFrente((fg) => pintarCapaCombate(fg, im, offset, scale, dpr, W, y0));
+        pintaFrente((fg) => { fg.filter = 'brightness(.6) saturate(.82)'; pintarCapaCombate(fg, im, offset, scale, dpr, W, y0); fg.filter = 'none'; });
       } else {
         g.filter = BRILLO_CAPA[nombre] || 'none'; /* el fondo, más apagado: los Kizuna son los protagonistas */
         pintarCapaCombate(g, im, offset, scale, dpr, W, y0);
@@ -127,7 +127,7 @@
     }
   }
 
-  const BRILLO_CAPA = { cielo: 'brightness(.55) saturate(.75)', lejos: 'brightness(.6) saturate(.8)', cerca: 'brightness(.68) saturate(.85)', suelo: 'brightness(.85)' };
+  const BRILLO_CAPA = { cielo: 'brightness(.55) saturate(.75)', lejos: 'brightness(.6) saturate(.8)', cerca: 'brightness(.62) saturate(.82)', suelo: 'brightness(.6) saturate(.82)' };
   const VEL_COMBATE = { cielo: 0.04, lejos: 0.18, cerca: 0.54, suelo: 1, frente: 1.24 };
   const biomasMovil = new Map();
   function capasMovil(fija) {
