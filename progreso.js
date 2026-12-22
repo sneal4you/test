@@ -255,7 +255,7 @@ const TUTOS = {
     { t: 'Ficha del Kizuna', d: 'Aquí ves su nivel, sus estadísticas, su equipo y sus runas. Lo que sale de los cofres se equipa solo si es mejor.', el: () => $q('#contenido'), boton: 'Siguiente' },
     { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
     { t: 'El jardín', d: 'Toca Jardín para visitar a tus Kizuna.', el: () => $q('#bJardinM'), hecho: () => S.verJardin },
-    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, boton: 'Siguiente' },
+    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, botonTras: 15 },
     { t: '¡A la aventura!', d: 'Toca Aventura para volver al camino.', el: () => $q('#bJardinM'), hecho: () => !S.verJardin },
     { t: '¡Listo!', d: 'Con el oro que ganes se abrirán más menús: el primero, las constelaciones. Te las enseñaré cuando lleguen. ¡Mucha suerte!', boton: '¡Vamos!' },
   ],
@@ -275,11 +275,12 @@ function pintarTutorial() {
   if (!T2.activo) { if (d) d.remove(); if (aro) aro.remove(); return; }
   const L = TUTOS[T2.k], p = L[T2.i]; if (!d) { d = document.createElement('div'); d.id = 'tuto'; document.body.append(d); }
   if (!aro) { aro = document.createElement('div'); aro.id = 'tutoAro'; document.body.append(aro); }
-  if (p.ini) p.ini(T2);
-  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${L.length}</small><span><button class="sec" data-a="saltar">Saltar</button>${p.boton || !window.MOVIL ? ` <button data-a="sig">${p.boton || 'Siguiente'}</button>` : ''}</span></div>`;
-  d.onclick = (e) => { const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return; if (a === 'saltar') return acabarTutorial(); sigTutorial(); };
+  if (p.ini) p.ini(T2); T2.t0 = Date.now();
+  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${L.length}</small><span>${p.boton || !window.MOVIL ? ` <button data-a="sig">${p.boton || 'Siguiente'}</button>` : ''}</span></div>`;
+  d.onclick = (e) => { const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return; sigTutorial(); };
   colocarTutorial();
 }
+// Un paso con botonTras enseña «Siguiente» si pasados esos segundos aún no se ha hecho (para que nunca se quede atascado).
 function sigTutorial() { const T2 = window.tuto; if (T2.i >= TUTOS[T2.k].length - 1) return acabarTutorial(); T2.i++; pintarTutorial(); }
 // Cada cuarto de segundo: el aro sigue a lo señalado, la caja se aparta de ello y el paso avanza si ya se hizo.
 function colocarTutorial() {
@@ -289,4 +290,4 @@ function colocarTutorial() {
   const abajo = r && r.width && r.top + r.height / 2 < H * 0.5; d.classList.toggle('abajo', !!abajo);
 }
 setInterval(() => { const T2 = window.tuto; if (!T2.activo) { if (!E.tutos || !E.tutos.const) { if (E.tutoHecho && E.equipo.length && Date.now() - (T2.fin || 0) > 20000 && S.fase !== 'elegir' && S.fase !== 'nacer' && desbloqueada('mejoras')) empezarTutorial('const'); } return; }
-  const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) sigTutorial(); else colocarTutorial(); }, 250);
+  const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) return sigTutorial(); if (p.botonTras && !p.boton && Date.now() - T2.t0 > p.botonTras * 1000) { const d = document.getElementById('tuto'); if (d && !d.querySelector('[data-a=sig]')) d.querySelector('.tuto-pie span').innerHTML = '<button data-a="sig">Siguiente</button>'; } colocarTutorial(); }, 250);

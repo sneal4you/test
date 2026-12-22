@@ -181,7 +181,8 @@ function chispas(x, y, col, n, v) {
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, k = (0.3 + Math.random() * 0.7) * (v || 40); S.part.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k - 15, t: 0.35 + Math.random() * 0.3, col, g: 90 }); }
 }
 const equipoVivo = () => E.equipo.map((id) => E.cr[id]).filter((c) => c.vida > 0);
-const velMarcha = () => 1 + 0.06 * mej('zancada');
+const arranque = () => Math.max(0, 1 - (E.profMax || 0) / PLANTAS_POR_ZONA) * (E.dif ? 0 : 1); // 1 al empezar el juego y 0 al acabar el primer acto: el principio va más deprisa
+const velMarcha = () => (1 + 0.06 * mej('zancada')) * (1 + 0.6 * arranque());
 const altoDe = (c) => formaDe(c).t * formaDe(c).ry * KE * (c.jefe ? ESC_JEFE : 1);
 
 // ---------- exploración ----------
@@ -248,8 +249,9 @@ function darRuna() {
 }
 function muereEnemigo(e) {
   const c = e.c, vivos = equipoVivo(), bonoOro = vivos.reduce((a, x) => a + st(x).oro, 0), bonoExp = vivos.reduce((a, x) => a + st(x).exp, 0);
-  const oro = Math.round(2.4 * c.nivel * (c.jefe ? 6 : 1) * (1 + (E.dif || 0)) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
-  const exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
+  let oro = Math.round(2.4 * c.nivel * (c.jefe ? 6 : 1) * (1 + (E.dif || 0)) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
+  let exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
+  { const a = arranque(), k = 1 + 4 * a; oro = Math.round(oro * k); exp = Math.round(exp * k); if (a > 0) { const nv = Math.min(...E.equipo.map((id) => E.cr[id].nivel)); exp = Math.max(exp, Math.round((expNec(nv) / 10) * a)); } } // y al principio cada nivel cuesta unos 10 combates // primer acto: x5 que baja a x1
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], exp));
   { const tope = Math.max(...E.equipo.map((id) => E.cr[id].nivel)); E.caja.forEach((id) => { const c = E.cr[id]; darExp(c, Math.round(exp * 0.5 * Math.max(1, (tope - c.nivel) / 3))); }); } // los del jardín crecen a la mitad, y mucho más rápido si van por detrás del equipo (las crías se ponen al día)
@@ -653,7 +655,7 @@ function dibujarJardin() {
   pintarFondo(g, fondoJardin, 0, T, 0, 0);
   const ids = [...E.equipo, ...E.caja];
   ids.forEach((id, i) => {
-    const c = E.cr[id]; let j = jard[id] || (jard[id] = { x: 30 + Math.random() * 420, vx: 0, t: Math.random() * 3, mimo: 0 });
+    const c = E.cr[id]; let j = jard[id] || (jard[id] = { x: 30 + Math.random() * 420, vx: 0, t: Math.random() * 3, mimo: -30 });
     j.t -= 1 / 60; if (j.t <= 0) { j.vx = Math.random() < 0.4 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10); j.t = 1 + Math.random() * 3; }
     j.x = lim(j.x + j.vx / 60, 16, 464); if (j.x <= 16 || j.x >= 464) j.vx = -j.vx; j.mimo -= 1 / 60;
     const y = SUELO + 6 - (i % 3) * 4;
@@ -725,7 +727,7 @@ dibujarJardin = function () {
   E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, NIDO_X() + 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
   const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl);
   ids.forEach((id, i) => {
-    const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: JX0() + 6 + Math.random() * (JX1() - JX0() - 12), vx: 0, t: Math.random() * 3, mimo: 0 });
+    const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: JX0() + 6 + Math.random() * (JX1() - JX0() - 12), vx: 0, t: Math.random() * 3, mimo: -30 }); /* el primer mimo cuenta enseguida */
     if (j.corral != null) { j.x = 26 + j.corral * 38; j.vx = 0; } else if (j.arrastre) { j.vx = 0; } else { j.t -= 1 / 60; if (j.t <= 0) { j.vx = Math.random() < 0.4 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10); j.t = 1 + Math.random() * 3; }
     j.x = lim(j.x + j.vx / 60, JX0(), JX1()); if (j.x <= JX0() || j.x >= JX1()) j.vx = -j.vx; } j.mimo -= 1 / 60;
     const y = SUELO + 6 - (i % 3) * 4;

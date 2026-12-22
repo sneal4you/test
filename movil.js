@@ -5,7 +5,7 @@
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const frenteM = document.createElement('canvas'); frenteM.id = 'frenteM'; document.body.append(frenteM); // la capa más cercana a la cámara, por DELANTE de los Kizuna
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
-  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bJardinM"></button>'; document.body.append(juegoM);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bFlotarM">Flotar</button><button id="bJardinM"></button>'; document.body.append(juegoM);
   window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
   let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
@@ -262,6 +262,23 @@
   }
   window.ajustarMenu = ajustarMenu;
   { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarMenu(); }); }).observe(panel, { childList: true, subtree: true }); }
+
+  // Flotar: el combate en una ventanita de vídeo (imagen en imagen) que se ve encima de otras apps.
+  { const b = $('bFlotarM'), mix = document.createElement('canvas'); mix.width = 640; mix.height = 360; const mx = mix.getContext('2d'); let vid = null, bucle = null;
+    if (!document.pictureInPictureEnabled) b.style.display = 'none';
+    const pinta = () => { // copia lo que se ve del combate: un recorte 16:9 alrededor del suelo, con todas sus capas
+      const W = window.innerWidth, ch = W * 9 / 16, cy = Math.max(0, (geo.sueloY || window.innerHeight * 0.7) - ch * 0.72), kx = mix.width / W;
+      mx.fillStyle = '#0e0c16'; mx.fillRect(0, 0, mix.width, mix.height);
+      for (const c of [fondoM, ...fr.querySelectorAll('canvas'), frenteM]) { const r = c.getBoundingClientRect(); if (!r.width || !c.width) continue; try { mx.drawImage(c, r.left * kx, (r.top - cy) * kx, r.width * kx, r.height * kx); } catch (e) {} }
+    };
+    b.onclick = async () => {
+      try {
+        if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+        pinta(); clearInterval(bucle); bucle = setInterval(pinta, 50);
+        if (!vid) { vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.srcObject = mix.captureStream(20); vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(vid); vid.addEventListener('leavepictureinpicture', () => clearInterval(bucle)); }
+        await vid.play(); await vid.requestPictureInPicture();
+      } catch (err) { clearInterval(bucle); aviso('Este navegador no deja sacar el juego flotando', '#ff8a7a'); }
+    }; }
 
   // Árbol de mejoras: pellizcar con dos dedos acerca o aleja.
   { let d0 = 0, z0 = 1; const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);

@@ -207,3 +207,10 @@ body.movil #juegoM .saltoM { flex-basis: 100%; height: 0; }
 #tutoAro { position: fixed; z-index: 69; pointer-events: none; box-sizing: border-box; border: 3px solid #ffd36b; border-radius: 12px; box-shadow: 0 0 0 4000px rgba(0, 0, 0, .35), 0 0 14px #ffd36b; animation: aroTuto 1s ease-in-out infinite; transition: left .2s, top .2s, width .2s, height .2s; }
 @keyframes aroTuto { 50% { border-color: #fff3c8; box-shadow: 0 0 0 4000px rgba(0, 0, 0, .35), 0 0 24px #ffd36b; } }
 body.movil #tuto.abajo { top: auto; bottom: calc(var(--navH, 80px) + 16px); }
+
+/* Menú recién desbloqueado: su botón late hasta que se entra en él */
+body.movil #pestanas button.nuevo { animation: menuNuevo 0.9s ease-in-out infinite; }
+@keyframes menuNuevo { 50% { transform: translateY(-5px) scale(1.12); filter: drop-shadow(0 0 8px #ffd36b) brightness(1.25); } }
+
+/* Botón Flotar: a la izquierda en la segunda línea, igual que el del jardín */
+body.movil #juegoM #bFlotarM { pointer-events: auto !important; align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 130px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; }
