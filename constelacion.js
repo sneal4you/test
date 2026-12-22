@@ -63,7 +63,7 @@ CIELO.forEach((R, ri) => {
   let padre = 'origen', px = 0, py = 0, lad = null;
   R.efs.forEach(([ef, max], i) => {
     // Cada 4 estrellas: una sigue el camino, otra abre rama a la izquierda, otra continúa esa rama y otra abre rama a la derecha.
-    const t = i % 4, base = t === 2 && lad ? lad : { id: padre, x: px, y: py }, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.22 + [0, -1.0, -0.6, 1.0][t], dist = (t === 0 ? 50 : 40) + (hashTxt(ri + '-' + i) % 12);
+    const t = i % 4, base = t === 2 && lad ? lad : { id: padre, x: px, y: py }, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.22 + [0, -1.0, -0.6, 1.0][t], dist = (t === 0 ? 72 : 62) + (hashTxt(ri + '-' + i) % 14); /* más separadas: los nombres no se pisan */
     const x = base.x + Math.cos(a) * dist, y = base.y + Math.sin(a) * dist, id = `c${ri}-${i}`, lado = t === 0 ? 0 : 1;
     const vk = ef === 'vinculo' ? (R.efs.slice(0, i).some(([e]) => e === 'vinculo') ? 15000 : 60) : 0; // los huecos del equipo tienen precio propio: el 3.º Kizuna llega hacia las 5-10 h
     NODOS.push({ id, ef, x, y, padre: base.id, max, base: vk || Math.round(R.b * Math.pow(2.35, i)), rama: ri });
@@ -116,7 +116,7 @@ let verBonos = false; // la lista de bonos va plegada para que el menú se vea e
   const on = (k) => E[k] !== false && (k !== 'autoHab' || E.autoHab);
   const chips = h('div', { class: 'chips-cielo' },
     oroEnEstrellas() ? h('button', { class: Date.now() < confirmaRecolocar ? 'activo' : '', onclick: () => { if (Date.now() < confirmaRecolocar) { confirmaRecolocar = 0; recolocarEstrellas(); } else { confirmaRecolocar = Date.now() + 4000; aviso('Toca otra vez para apagar todas las estrellas (recuperas el 90 % del oro)', '#ffd36b'); } pintarPanel(); } }, Date.now() < confirmaRecolocar ? '¿Seguro?' : 'Resetear') : null,
-    bonos.length ? h('button', { class: verBonos ? 'activo' : '', onclick: () => { verBonos = !verBonos; pintarPanel(); } }, `Bonos (${bonos.length})`) : null);
+    bonos.length ? h('button', { class: verBonos ? 'activo' : '', onclick: () => { verBonos = !verBonos; pintarPanel(); } }, `Puntos (${bonos.length})`) : null);
   if (window.MOVIL) { // todo dentro del cielo: chips arriba, la estrella elegida abajo y los bonos encima si se piden
     info.classList.add('integrada'); 
     return [h('div', { class: 'cielo-lleno' }, cv, chips, verBonos && bonos.length ? h('div', { class: 'bonos flotan' }, bonos) : null, info)];

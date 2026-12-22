@@ -44,7 +44,7 @@
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     if (!panelAbierto) { document.body.classList.remove('menu-alto'); const c0 = $('contenido'); if (c0 && c0.style.zoom) c0.style.zoom = ''; }
     const alto = panelAbierto && document.body.classList.contains('menu-alto'); /* un menú que no cabe ocupa también el hueco del combate */
-    const panTop = navH, panBot = 4 + (document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0); // con tutorial, el menú acaba encima de su caja document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
+    const panTop = navH, panBot = 4 + (document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0); /* con tutorial, el menú acaba encima de su caja */ document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
     const jt = navH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - jt) + 'px' }); juegoM.classList.remove('marco'); juegoM.style.visibility = panelAbierto ? 'hidden' : ''; document.body.classList.toggle('menu-lleno', !!panelAbierto); /* con un menú abierto no se ve la batalla */
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
     const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');

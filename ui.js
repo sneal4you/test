@@ -848,7 +848,7 @@ function comprarNodo(n) {
 }
 let arbolCam = { x: 0, y: 0 }, nodoArbol = 'origen', arbolZoom = 1.1, arbolAjustar = true, toqueArbol = 0; // se abre con zoom suficiente para leer cada estrella
 pMejoras = function () {
-  const pt = parseFloat(document.body.style.getPropertyValue('--panTop')) || 160, tH = document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0, H = window.MOVIL ? Math.max(320, Math.round((370 * (window.innerHeight - pt - 110 - tH)) / (window.innerWidth - 40))) : 320; // en el móvil el cielo ocupa todo el menú
+  const pt = parseFloat(document.body.style.getPropertyValue('--panTop')) || 160, tH = document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0, cont = $('contenido'), medido = cont && cont.clientHeight > 250 && cont.clientWidth > 100 ? Math.round((370 * (cont.clientHeight - 6)) / cont.clientWidth) : 0, H = window.MOVIL ? Math.max(320, medido || Math.round((370 * (window.innerHeight - pt - 110 - tH)) / (window.innerWidth - 40))) : 320; /* el cielo llena el hueco real del menú */ // en el móvil el cielo ocupa todo el menú
   const cv = lienzo(370, H); cv.className = 'cielo';
   if (arbolAjustar) { arbolAjustar = false; let x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const q of NODOS) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
     arbolCam = { x: 0, y: 0 }; arbolZoom = 1.6; } // se abre con el zoom al máximo sobre el Origen; pellizcando se ve el cielo entero
