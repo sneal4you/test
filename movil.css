@@ -244,3 +244,6 @@ body.movil #tuto.bajo { top: calc(var(--barH, 80px) + 4px); }
 /* Icono del clima junto a la fase */
 body.movil #mClima { width: calc(var(--u) * 46px); height: calc(var(--u) * 46px); align-self: center; image-rendering: pixelated; margin-left: calc(var(--u) * 6px); pointer-events: none; filter: drop-shadow(1px 1px 0 #000); }
 body.movil.jardin #mClima { visibility: hidden; }
+/* Las zonas del jardín van por debajo de la línea de Flotar/Aventura y su caja no se come los toques */
+body.movil #zonasJ.ver { top: calc(var(--barH, 80px) + var(--u, 0.57) * 150px) !important; pointer-events: none; }
+body.movil #zonasJ.ver button { pointer-events: auto; }
