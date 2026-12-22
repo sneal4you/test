@@ -59,7 +59,7 @@ function stats(c) {
     const p = c.hab.p || 0, el = L.elem;
     if (el === 'fuego') atq *= 1 + 0.06 * p; else if (el === 'agua') vida *= 1 + 0.07 * p; else if (el === 'planta') regen += 0.008 * p; else vel += 5 * p;
     atq *= 1 + 0.05 * mej('fuerza'); vida *= 1 + 0.05 * mej('vitalidad'); vel += 3 * mej('reflejos'); def *= 1 + 0.05 * mej('coraza'); crit += mej('critico');
-    const G = c.genes || {}; vida *= 1 + 0.015 * (G.vida || 0); atq *= 1 + 0.015 * (G.atq || 0); def *= 1 + 0.015 * (G.def || 0); vel += 1 * (G.vel || 0);
+    const G = c.genes || {}; vida *= 1 + 0.015 * (G.vida || 0); atq *= 1 + 0.015 * (G.atq || 0); def *= 1 + 0.015 * (G.def || 0); vel += 1 * (G.vel || 0); const N = c.nut || {}; vida *= 1 + 0.01 * (N.vida || 0); atq *= 1 + 0.01 * (N.atq || 0); def *= 1 + 0.01 * (N.def || 0); vel += 0.5 * (N.vel || 0); /* comedero */
     atq *= 1 + 0.002 * (c.afinidad || 0); if (LINEAS[c.linea].especial) { vida *= 1.3; atq *= 1.3; }
   }
   return { vida: Math.round(vida), atq, def, cad: L.base.cad / (1 + vel / 100), crit, regen, oro, exp };
