@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.07, Math.max(0, pr - 8)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.05, Math.max(0, pr - 8)); def *= 0.7; } // las dos primeras fases son de aprendizaje
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, pr - 8)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, pr - 8)); def *= 0.7; } // las dos primeras fases son de aprendizaje
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;

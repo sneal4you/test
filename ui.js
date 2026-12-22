@@ -778,7 +778,7 @@ RAMAS.forEach((R, ri) => {
 E.arbol = E.arbol || {};
 function mejArbol(id) { let t = 0; for (const n of NODOS) if (n.ef === id) t += E.arbol[n.id] || 0; return t; }
 const nivelNodo = (n) => E.arbol[n.id] || 0, abiertoNodo = (n) => !n.padre || nivelNodo(NODOS.find((q) => q.id === n.padre)) > 0;
-const costeNodo = (n) => Math.round(n.base * Math.pow(1.5, nivelNodo(n)));
+const costeNodo = (n) => Math.round(n.base * Math.pow(1.75, nivelNodo(n)));
 function comprarNodo(n) {
   if (!abiertoNodo(n) || nivelNodo(n) >= n.max) return; const c = costeNodo(n); if (E.oro < c) return aviso('No hay oro suficiente');
   E.oro -= c; E.arbol[n.id] = nivelNodo(n) + 1; verStats++; sucio = true; if (n.ef === 'vinculo' && E.caja.length && E.equipo.length < huecosEquipo()) E.equipo.push(E.caja.shift());

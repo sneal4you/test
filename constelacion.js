@@ -62,7 +62,7 @@ CIELO.forEach((R, ri) => {
   R.efs.forEach(([ef, max], i) => {
     const lado = i % 3 === 2 ? (i % 2 ? 1 : -1) : 0, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.32 + lado * 0.75, dist = 44 + (hashTxt(ri + '-' + i) % 14);
     const x = px + Math.cos(a) * dist, y = py + Math.sin(a) * dist, id = `c${ri}-${i}`;
-    NODOS.push({ id, ef, x, y, padre, max, base: Math.round(R.b * Math.pow(1.8, i)), rama: ri });
+    NODOS.push({ id, ef, x, y, padre, max, base: Math.round(R.b * Math.pow(2.1, i)), rama: ri });
     if (lado === 0) { padre = id; px = x; py = y; }
   });
 });
