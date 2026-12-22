@@ -145,7 +145,7 @@ const EC_TIEMPOS = { cae: 1.0, grieta: 3.2, rompe: 7.4, destello: 8.6, sale: 9.2
   dibujarNacimiento = function () {
     const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return dibAntes();
     if (!S.nacIni) { S.nacIni = 1; nacEv = {}; }
-    const t = S.t * VEL_NAC, x = AN / 2, y = SUELO, forma = LINEAS[S.nace].formas[0], Tm = EC_TIEMPOS, col = ELEMENTOS[el].color;
+    const t = S.t * VEL_NAC, x = AN / 2, y = SUELO + 8, forma = LINEAS[S.nace].formas[0], Tm = EC_TIEMPOS, col = ELEMENTOS[el].color; // apoyado en mitad del camino
     let caida = 0; if (t < Tm.cae) { const u = t / Tm.cae; caida = 60 * (1 - u * u); } else if (t < Tm.cae + 0.25) caida = 6 * Math.sin(((t - Tm.cae) / 0.25) * Math.PI);
     const fr = t < Tm.grieta ? Math.floor(((t - Tm.cae) / (Tm.grieta - Tm.cae)) * 3) % 3 : 3 + Math.min(3, Math.floor(((t - Tm.grieta) / (Tm.rompe - Tm.grieta)) * 4));
     efectosHuevo(x, y - D_HUEVO * 0.45 - caida, col, t < Tm.rompe ? Math.max(0, (t - Tm.cae) / (Tm.rompe - Tm.cae)) : 0, t > Tm.rompe ? (t - Tm.rompe) : -1);
@@ -174,7 +174,7 @@ function salidaKizuna(forma, x, y, u, festejo) { const v = Math.min(1, u / 1.4),
 // eclosión rápida de los huevos siguientes (en la escena o en el jardín)
 { const ecAntes = dibujarEclosion; dibujarEclosion = function () {
   const e = S.eclosion; if (!e) return; const el = LINEAS[e.linea].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return ecAntes();
-  e.t += 1 / 60; const x = S.verJardin ? 46 : AN / 2, y = SUELO;
+  e.t += 1 / 60; const x = S.verJardin ? 46 : AN / 2, y = SUELO + 8;
   if (!e.son) e.son = {}; const una = (k, t0, fn) => { if (e.t > t0 && !e.son[k]) { e.son[k] = 1; fn(); } };
   una('a', 0.2, () => sonEclosion('golpecito-1', 0.6)); una('c', 0.9, () => sonEclosion('grieta', 0.6)); una('d', 1.3, () => sonEclosion('rotura', 0.6)); una('e', 1.45, () => sonEclosion('aparicion', 0.5));
   const col = ELEMENTOS[el].color, rompe = 1.3, fr = Math.min(6, Math.floor((e.t / rompe) * 7));

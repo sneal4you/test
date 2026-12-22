@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.025, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.017, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.042, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.03, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.013, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -593,11 +593,14 @@ function darPiedra() {
   const el = elemDe(E.cr[elige(E.equipo)]); E.piedras[el] = (E.piedras[el] || 0) + 1;
   S.cofres.push({ col: ELEMENTOS[el].color, txt: `${PIEDRA} (${ELEMENTOS[el].nombre})`, t: 3 }); if (S.cofres.length > 3) S.cofres.shift(); sucio = true;
 }
-const AFIN_EVO = [0, 20, 45, 75];
+const AFIN_EVO = [0, 10, 25, 40]; // amistad mínima para evolucionar; con más amistad evoluciona antes (ver nivelEvo)
+// Con 60 de amistad evoluciona 1/6 antes (nivel 30 → 25) y con la amistad al máximo, 1/3 antes (30 → 20).
+const nivelEvo = (base, afin) => Math.max(5, Math.round(base * (1 - (afin >= 100 ? 1 / 3 : afin >= 60 ? 1 / 6 : 0))));
 function requisitosEvo(c) {
   const F = LINEAS[c.linea].formas, sig = c.etapa + 1; if (sig >= F.length) return null;
   const el = elemDe(c);
-  return { forma: F[sig], nivel: F[sig].nivel || EVO[sig - 1], afinidad: AFIN_EVO[sig], piedra: 1, okNivel: c.nivel >= (F[sig].nivel || EVO[sig - 1]), okAfin: (c.afinidad || 0) >= AFIN_EVO[sig], okPiedra: (E.piedras[el] || 0) >= 1 };
+  const nv = nivelEvo(F[sig].nivel || EVO[sig - 1], c.afinidad || 0);
+  return { forma: F[sig], nivel: nv, nivelBase: F[sig].nivel || EVO[sig - 1], afinidad: AFIN_EVO[sig], piedra: 1, okNivel: c.nivel >= nv, okAfin: (c.afinidad || 0) >= AFIN_EVO[sig], okPiedra: (E.piedras[el] || 0) >= 1 };
 }
 function evolucionar(c) {
   const q = requisitosEvo(c); if (!q || !q.okNivel || !q.okAfin || !q.okPiedra) return;
@@ -612,8 +615,10 @@ function criar(a, b) {
   if (E.huevos.length >= MAX_NIDO) return aviso('El nido está lleno');
   // Genética al estilo ARK: cada estadística viene de un padre (55 % el mejor); 3 tiradas de mutación del 2,5 % (+2 a una estadística al azar);
   // un padre con 20 mutaciones o más ya no transmite mutaciones nuevas.
-  const genes = {}, ks = ['vida', 'atq', 'def', 'vel']; for (const k of ks) { const hi = Math.max(a.genes[k], b.genes[k]), lo = Math.min(a.genes[k], b.genes[k]); genes[k] = Math.random() < 0.55 ? hi : lo; }
-  let mut = 0; for (let i = 0; i < 3; i++) { const p = Math.random() < 0.5 ? a : b; if ((p.mut || 0) < 20 && Math.random() < 0.025) { genes[elige(ks)] += 2; mut++; } }
+  // la amistad de los padres ayuda: hasta 75 % de heredar el mejor gen y hasta 3,5 % por tirada de mutación
+  const am = ((a.afinidad || 0) + (b.afinidad || 0)) / 200, pMejor = 0.55 + 0.2 * am, pMut = 0.025 + 0.01 * am;
+  const genes = {}, ks = ['vida', 'atq', 'def', 'vel']; for (const k of ks) { const hi = Math.max(a.genes[k], b.genes[k]), lo = Math.min(a.genes[k], b.genes[k]); genes[k] = Math.random() < pMejor ? hi : lo; }
+  let mut = 0; for (let i = 0; i < 3; i++) { const p = Math.random() < 0.5 ? a : b; if ((p.mut || 0) < 20 && Math.random() < pMut) { genes[elige(ks)] += 2; mut++; } }
   genes.mut = (a.mut || 0) + (b.mut || 0) + mut; if (mut) aviso(`¡Mutación! (+${2 * mut} en los genes)`, '#c77dff');
   E.huevos.push({ linea: Math.random() < 0.5 ? a.linea : b.linea, t: 120, genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
@@ -692,7 +697,7 @@ dibujarJardin = function () {
   if (!fondoJardin || fondoJardin._el !== S.jardEl) { const el = S.jardEl, zj = Object.assign({}, ZONAS[0], { nombre: 'Jardín' }); zj._imgs = CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = () => { im.onerror = null; im.src = `fondos/1-${n}.png`; }; im.src = `fondos/jardin-${n}.png`; }; im.src = `fondos/jardin-${el}-${n}.png`; return { im, vel, n }; }); fondoJardin = crearFondo(zj); fondoJardin._el = el; }
   if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); /* en el móvil el fondo es el bioma de su tipo */ else { g.save(); g.translate(240, 96); g.scale(1.35, 1.35); g.translate(-240, -96); pintarFondo(g, fondoJardin, 0, T, 0, 0); g.restore(); }
   // criadero: cercado a la derecha con los huevos
-  const CR = imagenArte('ui/criadero.png'); if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
+  const NI = imagenArte('jardin-movil/nido.png'), CR = imagenArte('ui/criadero.png'); if (NI) g.drawImage(NI, 0, SUELO - 40, 96, 64); /* nido nuevo */ else if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
   for (let x = 4; x <= 88; x += 7) g.fillRect(x, 62, 2, 30); g.fillRect(4, 66, 86, 2); g.fillRect(4, 78, 86, 2); }
   E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
   const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl);

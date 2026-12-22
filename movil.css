@@ -151,3 +151,10 @@ body.movil #bJardinM { align-self: flex-start; height: calc(var(--u) * 52px); mi
 #tuto button { padding: 6px 14px; font: 700 13px "Segoe UI"; color: #ffe9b8; background: none; border: 6px solid transparent; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch; cursor: pointer; } #tuto button.sec { opacity: .75; }
 body:not(.movil) #tuto { bottom: auto; top: 10px; }
 body.movil #panel:not(.con-extra) > .ventana:not(.arcon) { height: var(--altoV) !important; max-height: var(--altoV) !important; min-height: var(--altoV) !important; }
+/* casa: las casillas dejan ver el suelo de madera y la cuadrícula cabe entera */
+body.movil #panel .casa-rejilla { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; width: 100%; box-sizing: border-box; }
+body.movil #panel #contenido .casa-rejilla .celda:not(#bCerrar) { background: rgba(255,255,255,.04) !important; border: 1px dashed rgba(60,30,10,.4) !important; border-image: none !important; min-height: 0 !important; padding: 2px !important; }
+body.movil #panel #contenido .casa-rejilla .celda.llena:not(#bCerrar) { background: transparent !important; border-style: solid !important; border-color: transparent !important; }
+/* en el móvil no se selecciona texto al tocar (en la intro se seleccionaba todo) */
+body.movil, body.movil * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
+body.movil input, body.movil textarea { -webkit-user-select: text !important; user-select: text !important; }

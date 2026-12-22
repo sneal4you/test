@@ -7,15 +7,16 @@ const darAfinidad = (c, n) => { c.afinidad = Math.min(100, (c.afinidad || 0) + n
 const abrirZona = (k) => { pest = k; if (!panelAbierto) abrirPanel(true); else pintarPanel(); };
 
 // ---------- botones de las 4 zonas, sobre la escena del jardín ----------
-const ZONAS_J = [['cria', '🥚', 'Criadero'], ['juego', '🎾', 'Zona de juego'], ['comida', '🍖', 'Comedero'], ['casa', '🏠', 'Casa']];
-{ const z = document.createElement('div'); z.id = 'zonasJ'; z.innerHTML = ZONAS_J.map(([k, i, t]) => `<button data-z="${k}"><span>${i}</span>${t}</button>`).join(''); document.body.append(z);
+const ZONAS_J = [['cria', 'criadero', 'Criadero'], ['juego', 'juego', 'Zona de juego'], ['comida', 'comedero', 'Comedero'], ['casa', 'casa', 'Casa']];
+{ const z = document.createElement('div'); z.id = 'zonasJ'; z.innerHTML = '<div class="cartelJ"><span></span></div>' + ZONAS_J.map(([k, i, t]) => `<button data-z="${k}"><img src="jardin-movil/zona-${i}.png" alt="">${t}</button>`).join(''); document.body.append(z);
+  setInterval(() => { const c = z.querySelector('.cartelJ span'); if (c && S.jardEl) c.textContent = 'Jardín de ' + ELEMENTOS[S.jardEl].nombre; }, 500);
   z.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; if (k === 'cria') abrirCria(); else abrirZona(k); });
   setInterval(() => { z.classList.toggle('ver', !!S.verJardin && !panelAbierto && S.fase !== 'nacer' && !(window.tuto && window.tuto.activo)); }, 250); }
 
 // ---------- Comedero ----------
 const COMIDAS = [
-  { k: 'vida', n: 'Fruta jugosa', i: '🍎', d: '+1 % de vida' }, { k: 'atq', n: 'Carne asada', i: '🍖', d: '+1 % de daño' },
-  { k: 'def', n: 'Nuez de roca', i: '🌰', d: '+1 % de resistencia' }, { k: 'vel', n: 'Baya veloz', i: '🫐', d: '+0,5 de velocidad' },
+  { k: 'vida', n: 'Fruta jugosa', i: 'fruta', d: '+1 % de vida' }, { k: 'atq', n: 'Carne asada', i: 'carne', d: '+1 % de daño' },
+  { k: 'def', n: 'Nuez de roca', i: 'nuez', d: '+1 % de resistencia' }, { k: 'vel', n: 'Baya veloz', i: 'baya', d: '+0,5 de velocidad' },
 ];
 const MAX_NUT = 20, ESPERA_COMIDA = 10 * 60 * 1000;
 const costeComida = (c) => Math.round(400 * Math.pow(1.35, Object.values(c.nut || {}).reduce((a, b) => a + b, 0)) * (1 + c.nivel / 20));
@@ -28,7 +29,7 @@ function pComida() {
     h('div', { class: 'fila', style: 'justify-content:center' }, L.map((x) => h('div', { class: 'mini-ficha' + (x.id === c.id ? ' sel' : ''), title: nombreDe(x), onclick: () => { selComida = x.id; pintarPanel(); } }, retrato(formaDe(x))))),
     h('h3', null, `${nombreDe(c)} · ♥ ${Math.floor(c.afinidad || 0)}`),
     ...COMIDAS.map((f) => { const n = c.nut[f.k] || 0, lleno = n >= MAX_NUT;
-      return h('div', { class: 'linea' }, h('span', { style: 'font-size:26px' }, f.i), h('div', null, h('b', null, f.n), h('small', { class: 'tenue' }, ` ${f.d} · ${n}/${MAX_NUT}`)),
+      return h('div', { class: 'linea' }, h('img', { class: 'ico-j', src: `jardin-movil/comida-${f.i}.png` }), h('div', null, h('b', null, f.n), h('small', { class: 'tenue' }, ` ${f.d} · ${n}/${MAX_NUT}`)),
         h('button', { class: !lleno && !espera && E.oro >= coste ? 'activo' : '', disabled: lleno || espera > 0 || E.oro < coste, onclick: () => { E.oro -= coste; c.nut[f.k] = n + 1; c.comio = Date.now(); darAfinidad(c, 3); verStats++; sucio = true; aviso(`${nombreDe(c)} come ${f.n.toLowerCase()} (${f.d})`, '#8fffb0'); pintarPanel(); } },
           lleno ? 'Al máximo' : espera ? `Espera ${Math.ceil(espera / 60000)} min` : `${fmt(coste)} oro`)); })];
 }
@@ -53,7 +54,7 @@ function premioJuego(k, puntos) {
 function empezarEstrella() {
   const est = { pts: 0, fin: Date.now() + 10000, x: 50, y: 50 };
   juegoActivo = { vista: () => {
-    const caja = h('div', { class: 'minij' }); const s = h('button', { class: 'estrella', style: `left:${est.x}%;top:${est.y}%`, onclick: (e) => { e.stopPropagation(); est.pts++; est.x = 8 + Math.random() * 84; est.y = 8 + Math.random() * 80; pintarPanel(); } }, '⭐');
+    const caja = h('div', { class: 'minij' }); const s = h('img', { class: 'estrella', src: 'jardin-movil/estrella.png', style: `left:${est.x}%;top:${est.y}%`, onclick: (e) => { e.stopPropagation(); est.pts++; est.x = 8 + Math.random() * 84; est.y = 8 + Math.random() * 80; pintarPanel(); } });
     caja.append(s, h('div', { class: 'marcador' }, `${est.pts} · ${Math.max(0, Math.ceil((est.fin - Date.now()) / 1000))} s`)); return caja; } };
   const t = setInterval(() => { if (Date.now() >= est.fin) { clearInterval(t); premioJuego('estrella', est.pts); } else if (pest === 'juego') { est.x = Math.max(4, Math.min(92, est.x + (Math.random() - 0.5) * 18)); est.y = Math.max(4, Math.min(86, est.y + (Math.random() - 0.5) * 18)); pintarPanel(); } }, 450);
   pintarPanel();
@@ -71,9 +72,9 @@ function empezarMemoria() {
 
 // ---------- Casa: modo construcción ----------
 const MUEBLES = [
-  { k: 'cama', n: 'Cama', i: '🛏️', c: 2000, conf: 4 }, { k: 'mesa', n: 'Mesa', i: '🪑', c: 1200, conf: 2 }, { k: 'lampara', n: 'Lámpara', i: '💡', c: 800, conf: 1 },
-  { k: 'alfombra', n: 'Alfombra', i: '🟫', c: 600, conf: 1 }, { k: 'planta', n: 'Planta', i: '🪴', c: 900, conf: 2 }, { k: 'cuadro', n: 'Cuadro', i: '🖼️', c: 1500, conf: 2 },
-  { k: 'estanteria', n: 'Estantería', i: '📚', c: 2500, conf: 3 }, { k: 'cofre', n: 'Baúl', i: '🧰', c: 3000, conf: 3 }, { k: 'chimenea', n: 'Chimenea', i: '🔥', c: 8000, conf: 6 },
+  { k: 'cama', img: 'cama', n: 'Cama', i: '🛏️', c: 2000, conf: 4 }, { k: 'mesa', img: 'mesa', n: 'Mesa', i: '🪑', c: 1200, conf: 2 }, { k: 'lampara', img: 'lampara', n: 'Lámpara', i: '💡', c: 800, conf: 1 },
+  { k: 'alfombra', img: 'alfombra', n: 'Alfombra', i: '🟫', c: 600, conf: 1 }, { k: 'planta', img: 'planta', n: 'Planta', i: '🪴', c: 900, conf: 2 }, { k: 'cuadro', img: 'cuadro', n: 'Cuadro', i: '🖼️', c: 1500, conf: 2 },
+  { k: 'estanteria', img: 'estanteria', n: 'Estantería', i: '📚', c: 2500, conf: 3 }, { k: 'cofre', img: 'baul', n: 'Baúl', i: '🧰', c: 3000, conf: 3 }, { k: 'chimenea', img: 'chimenea', n: 'Chimenea', i: '🔥', c: 8000, conf: 6 },
 ];
 const CASA_N = 6; E.casa = E.casa || { t: {} };
 const confortCasa = () => Math.min(60, Object.values(E.casa.t).reduce((a, k) => a + ((MUEBLES.find((m) => m.k === k) || {}).conf || 0), 0)); // % extra de amistad, máx. 60
@@ -83,8 +84,14 @@ function pCasa() {
   const rejilla = h('div', { class: 'casa-rejilla' }, Array.from({ length: CASA_N * CASA_N }, (_, i) => { const k = E.casa.t[i], mu = k && MUEBLES.find((x) => x.k === k);
     return h('button', { class: 'celda' + (mu ? ' llena' : ''), title: mu ? `${mu.n} · toca para quitarlo (+${fmt(Math.round(mu.c / 2))} oro)` : `Poner ${m.n} (${fmt(m.c)} oro)`, onclick: () => {
       if (mu) { delete E.casa.t[i]; E.oro += Math.round(mu.c / 2); } else { if (E.oro < m.c) return aviso('No hay oro suficiente'); E.oro -= m.c; E.casa.t[i] = m.k; }
-      sucio = true; pintarPanel(); } }, mu ? mu.i : ''); }));
+      sucio = true; pintarPanel(); } }, mu ? h('img', { src: `jardin-movil/mueble-${mu.img}.png` }) : ''); }));
   return [h('p', { class: 'mini' }, `Elige un mueble y toca una casilla para ponerlo; toca un mueble para quitarlo (devuelve la mitad). Confort: +${confortCasa()} % de amistad (máx. 60 %).`),
-    h('div', { class: 'casa-muebles' }, MUEBLES.map((x) => h('button', { class: x.k === muebleSel ? 'activo' : '', title: `${x.n} · ${fmt(x.c)} oro · confort ${x.conf}`, onclick: () => { muebleSel = x.k; pintarPanel(); } }, x.i))),
+    h('div', { class: 'casa-muebles' }, MUEBLES.map((x) => h('button', { class: x.k === muebleSel ? 'activo' : '', title: `${x.n} · ${fmt(x.c)} oro · confort ${x.conf}`, onclick: () => { muebleSel = x.k; pintarPanel(); } }, h('img', { src: `jardin-movil/mueble-${x.img}.png` })))),
     h('div', { class: 'tenue mini', style: 'text-align:center' }, `${m.n} · ${fmt(m.c)} oro · confort +${m.conf}`), rejilla];
 }
+
+// ---------- adornos nuevos de la escena del jardín: comedero y pelota ----------
+{ const platoAntes = pintarPlato; pintarPlato = function (x, lleno) { const im = imagenArte('jardin-movil/comedero.png'); if (!im) return platoAntes(x, lleno); if (x !== PLATOS[1]) return; g.save(); g.imageSmoothingEnabled = true; g.drawImage(im, x - 40, SUELO + 4 - 47, 80, 47); g.restore(); }; }
+{ const pelotaAntes = pintarPelota; pintarPelota = function () { const im = imagenArte('jardin-movil/pelota.png'); if (!im) return pelotaAntes(); const x = Math.round(pelota.x), y = Math.round(SUELO + 2 - pelota.y);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 5 + Math.min(3, pelota.y / 8), SUELO + 3, 10 - Math.min(6, pelota.y / 6), 2); g.save(); g.imageSmoothingEnabled = true; g.drawImage(im, x - 7, y - 14, 14, 14); g.restore(); }; }
+for (const n of ['nido', 'comedero', 'pelota', 'estrella', 'casa-suelo', 'casa-pared']) imagenArte(`jardin-movil/${n}.png`);

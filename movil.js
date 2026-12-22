@@ -29,7 +29,7 @@
       if (m) { document.body.append(pes); document.body.append(elegir); vestirPestanas(); }
       else { const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.append(pes); fr.append(elegir); fr.style.transform = ''; if (E.equipo.length) pintarPanel(); }
     }
-    if (!m) { // horizontal: la franja de siempre, escalada para que quepa
+    if (!m) { window.FONDO_FUERA = false; // horizontal: la franja de siempre (con su fondo), escalada para que quepa
       const w = raiz.offsetWidth || 760, hh = raiz.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh);
       Object.assign(raiz.style, { left: '50%', right: 'auto', width: 'max-content', transformOrigin: 'bottom center', transform: 'translateX(-50%) scale(' + k + ')' });
       return;
@@ -72,7 +72,7 @@
       g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); for (const [, cv] of cache.l) for (let x = (W - w / 2) / 2 - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w + 0.5, cache.h / dpr);
       return;
     }
-    const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = false; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
+    const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = true; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; } // mientras carga el bioma: fondo oscuro, nunca la franja vieja
     window.FONDO_FUERA = true;
     // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
     const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), cam = S.cam || 0;
@@ -110,6 +110,7 @@
     return l.every(([, im]) => im.complete && im.naturalWidth) ? l : null;
   }
   requestAnimationFrame(pintarFondoM);
+  setTimeout(() => { for (let z = 1; z <= 10; z++) capasMovil(z); }, 0); // los 10 biomas empiezan a cargar ya
 
   // Botón jardín / aventura en la zona del juego (el jardín es el de tu primer Kizuna; se cambia de tipo desde el propio jardín).
   setInterval(() => { const b = $('bJardinM'); if (!b) return; const ver = mej('desb_jardin') > 0 || S.verJardin || (window.tuto && window.tuto.activo); b.style.display = ver && S.fase !== 'elegir' && S.fase !== 'nacer' ? '' : 'none'; b.textContent = S.verJardin ? '⚔ Aventura' : '🌿 Jardín'; }, 300);
