@@ -708,7 +708,7 @@ function pintarEscudo(x, y, rad) {
   for (let i = 0; i < 6; i++) { const a0 = T * 0.8 + (i * Math.PI) / 3, a1 = a0 + Math.PI / 3 - 0.18; g.beginPath(); g.moveTo(x + Math.cos(a0) * rad, y + Math.sin(a0) * rad * 0.95); g.lineTo(x + Math.cos(a1) * rad, y + Math.sin(a1) * rad * 0.95); g.stroke(); }
   g.globalAlpha = 0.1; g.fillStyle = '#a8e8ff'; g.beginPath(); g.arc(x, y, rad * 0.95, 0, 7); g.fill(); g.restore();
 }
-for (const id in E.cr) if (!E.cr[id].sexo) E.cr[id].sexo = Math.random() < 0.5 ? 'M' : 'H';
+for (const id in E.cr) if (!E.cr[id].sexo || E.cr[id].sexo === 'F') E.cr[id].sexo = E.cr[id].sexo === 'F' ? 'H' : Math.random() < 0.5 ? 'M' : 'H'; /* 'F' de pruebas viejas pasa a 'H' */
 const _crear = crearCriatura;
 crearCriatura = function (l, n) { const c = _crear(l, n); c.sexo = Math.random() < 0.5 ? 'M' : 'H'; return c; };
 const _criar = criar;
@@ -795,7 +795,7 @@ function abrirCria() { pest = 'cria'; if (!panelAbierto) abrirPanel(true); else 
 const ahoraCria = () => window.DIA_SIM != null ? T * 1000 : Date.now();
 const huevosCria = () => E.huevos.filter((h) => h.genes);
 function motivoNoCria(a, b) {
-  const m = a.sexo === 'F' ? a : b, p = a.sexo === 'F' ? b : a, ahora = ahoraCria();
+  const m = a.sexo === 'H' ? a : b, p = a.sexo === 'H' ? b : a, ahora = ahoraCria();
   if (huevosCria().length >= (E.incubadoras || 0)) return (E.incubadoras || 0) ? `Todas tus incubadoras están ocupadas (${E.incubadoras})` : 'Necesitas una incubadora (las sueltan los enemigos o se fabrican en el cubo)';
   if (huevosCria().filter((h) => LINEAS[h.linea].elem === elemDe(a)).length >= 5) return 'Ya hay 5 huevos de este tipo incubándose';
   if ((m.criaHasta || 0) > ahora) return `${nombreDe(m)} descansa: podrá criar en ${textoTiempo((m.criaHasta - ahora) / 1000)}`;
@@ -806,7 +806,7 @@ function motivoNoCria(a, b) {
 function criarConCoste(a, b) {
   const no = motivoNoCria(a, b); if (no) return aviso(no);
   const antes = E.huevos.length; criar(a, b);
-  if (E.huevos.length > antes) { const m = a.sexo === 'F' ? a : b, p = a.sexo === 'F' ? b : a; E.oro -= costeCria(a); m.criaHasta = ahoraCria() + 24 * 3600 * 1000; p.criaHasta = ahoraCria() + 3600 * 1000; criaP = criaM = null; }
+  if (E.huevos.length > antes) { const m = a.sexo === 'H' ? a : b, p = a.sexo === 'H' ? b : a; E.oro -= costeCria(a); m.criaHasta = ahoraCria() + 24 * 3600 * 1000; p.criaHasta = ahoraCria() + 3600 * 1000; criaP = criaM = null; }
 }
 
 // Cada bicho lleva como máximo 4 habilidades activas. Sin elegir, usa las 4 de más rango.
