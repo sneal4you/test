@@ -388,7 +388,7 @@ function pCubo() {
     h('div', { class: 'subtabs' }, h('button', { onclick: () => { rellenar(); pintarPanel(); } }, 'Rellenar automáticamente'), h('button', { disabled: cubo.length < 9, onclick: () => { sintetizar(); pintarPanel(); } }, 'Sintetizar')),
     h('div', { class: 'nota' }, 'Sintetiza 9 objetos del mismo grado para obtener uno de grado superior.'),
     h('div', { class: 'rejilla inv7' }, E.inv.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\nClic: meter en el cubo`,
-      onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
+      onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < gradoMaxCubo()) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
 }
 // ---------- Mapa por actos ----------
 let actoSel = null; const PERG = new Image(); PERG.src = 'ui/pergamino.png';
@@ -567,7 +567,7 @@ function pCubo() {
         h('button', { disabled: cubo.length < 9, onclick: () => { const { it, doble } = sintesisUna(cubo, quitar); cubo = []; aviso(`Síntesis: ${it.nombre}${doble ? ' · ¡GRAN ÉXITO! x2' : ''}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar'),
         h('button', { disabled: E.cubo.nv < 6, title: 'Desde el nivel 6 del cubo', onclick: () => { let n = 0, g = 0, mejor = null; for (let k = 0; k < 200; k++) { const t = [...E.inv, ...E.arcon].filter((x) => x.tipo && !x.equipado); const grupo = grupoSintesis(t); if (!grupo) break; const r = sintesisUna(grupo, quitar); n++; if (r.doble) g++; if (!mejor || r.it.r > mejor.r) mejor = r.it; } cubo = []; aviso(n ? `Síntesis por lotes: ${n} (gran éxito ${g})${mejor ? ' · mejor: ' + mejor.nombre : ''}` : 'No hay grupos de 9 para sintetizar', n ? '#ffd36b' : '#ffb070'); pintarPanel(); } }, E.cubo.nv < 6 ? 'Lotes (cubo nv. 6)' : 'Sintetizar todo')),
       h('div', { class: 'nota' }, `9 objetos del mismo tipo y del mismo grado dan 1 de grado superior. Gran éxito: ${Math.round(granExito() * 100)} % de sacar 2. Grado máximo con este nivel de cubo: ${RAREZAS[gradoMaxCubo()].nombre}.`),
-      h('div', { class: 'rejilla inv10' }, todos.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: it.nombre, onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
+      h('div', { class: 'rejilla inv10' }, todos.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: it.nombre, onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < gradoMaxCubo()) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
   }
   const libre = (k) => (E.runas[k] || 0) - cuboRunas.filter((x) => x === k).length;
   const icono = (k, tam) => { const [el, hk] = k.split(':'), cv = lienzo(tam, tam); pintarRuna(cv.getContext('2d'), tam / 2, tam / 2, tam - 4, el, hk); return cv; };

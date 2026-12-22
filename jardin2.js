@@ -53,10 +53,10 @@ function premioJuego(k, puntos) {
 }
 function empezarEstrella() {
   const est = { pts: 0, fin: Date.now() + 10000, x: 50, y: 50 };
-  juegoActivo = { vista: () => {
+  const yo = juegoActivo = { vista: () => {
     const caja = h('div', { class: 'minij' }); const s = h('img', { class: 'estrella', src: 'jardin-movil/estrella.png', style: `left:${est.x}%;top:${est.y}%`, onclick: (e) => { e.stopPropagation(); est.pts++; est.x = 8 + Math.random() * 84; est.y = 8 + Math.random() * 80; pintarPanel(); } });
     caja.append(s, h('div', { class: 'marcador' }, `${est.pts} · ${Math.max(0, Math.ceil((est.fin - Date.now()) / 1000))} s`)); return caja; } };
-  const t = setInterval(() => { if (Date.now() >= est.fin) { clearInterval(t); premioJuego('estrella', est.pts); } else if (pest === 'juego') { est.x = Math.max(4, Math.min(92, est.x + (Math.random() - 0.5) * 18)); est.y = Math.max(4, Math.min(86, est.y + (Math.random() - 0.5) * 18)); pintarPanel(); } }, 450);
+  const t = setInterval(() => { if (Date.now() >= est.fin) { clearInterval(t); if (juegoActivo === yo) premioJuego('estrella', est.pts); else { E.minij.estrella = Date.now(); } } else if (pest === 'juego') { est.x = Math.max(4, Math.min(92, est.x + (Math.random() - 0.5) * 18)); est.y = Math.max(4, Math.min(86, est.y + (Math.random() - 0.5) * 18)); pintarPanel(); } }, 450);
   pintarPanel();
 }
 function empezarMemoria() {

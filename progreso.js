@@ -49,13 +49,13 @@ const hoyMaz = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().
 const usosMaz = (k) => { if (E.maz2.dia !== hoyMaz()) { E.maz2.dia = hoyMaz(); E.maz2.usos = {}; } return k === 'jefe' ? 99 : USOS_MAZ - (E.maz2.usos[k] || 0); }; // la Guarida no tiene límite diario: la limita la llave
 function entrarMazmorra(k) {
   if (S.duelo || S.fase === 'elegir' || usosMaz(k) <= 0) return;
-  if (k === 'jefe') { if ((E.materiales.llave || 0) < 1) return aviso('No tienes llaves de jefe'); E.materiales.llave--; const ln = elige(zonaDe(Math.min(FIN_DIF, Math.max(0, E.prof - 1))).salvajes), nvj = Math.max(5, nivelProf(E.prof) + 3 + 3 * E.maz2.nv.jefe);
+  if (k === 'jefe') { if ((E.materiales.llave || 0) < 1) return aviso('No tienes llaves de jefe'); E.materiales.llave--; E.llaveEnUso = 1; /* si se cierra la app en pleno duelo, se devuelve al volver */ const ln = elige(zonaDe(Math.min(FIN_DIF, Math.max(0, E.prof - 1))).salvajes), nvj = Math.max(5, nivelProf(E.prof) + 3 + 3 * E.maz2.nv.jefe);
     return retar({ maz: k, nivelMaz: E.maz2.nv.jefe, nombre: MAZMORRAS[k].n, elo: 0, jefeLinea: ln, equipo: [{ linea: ln, nivel: nvj, genes: { vida: 25, atq: 12, def: 12, vel: 4 } }] }); }
   const nv = E.maz2.nv[k], lineas = zonaDe(Math.min(FIN_DIF, (nv - 1) * 8)).salvajes, niv = 4 + 4 * nv + 50 * (E.dif || 0);
   const j = { maz: k, nivelMaz: nv, nombre: MAZMORRAS[k].n, elo: 0, equipo: [0, 1, 2].map((i) => ({ linea: lineas[i % lineas.length], nivel: niv, genes: { vida: 4 + nv, atq: 4 + nv, def: 4 + nv, vel: 2 + Math.floor(nv / 2) } })) };
   retar(j);
 }
-{ const f = finDuelo; finDuelo = function (gano) {
+{ const f = finDuelo; finDuelo = function (gano) { E.llaveEnUso = 0;
   const j = S.duelo; if (!j || !j.maz) return f(gano);
   S.duelo = null; const k = j.maz, nv = j.nivelMaz; E.maz2.usos[k] = (E.maz2.usos[k] || 0) + 1;
   if (gano) {

@@ -67,7 +67,7 @@ function stats(c) {
 }
 // Resonancia (idea de TBH): si en el equipo hay varios Kizuna del mismo tipo, ganan daño y vida.
 function resonancia(c) { if (!E.equipo || !E.equipo.includes(c.id)) return 0; const el = elemDe(c), n = E.equipo.filter((id) => E.cr[id] && elemDe(E.cr[id]) === el).length; return n >= 3 ? 0.15 : n === 2 ? 0.06 : 0; }
-function st(c) { if (c._v !== verStats) { c._s = stats(c); c._v = verStats; } return c._s; }
+function st(c) { const v = verStats + '|' + E.equipo.join(); if (c._v !== v) { c._s = stats(c); c._v = v; } return c._s; } /* la resonancia depende de quién va en el equipo */
 function crearCriatura(lineaId, nivel) {
   const c = { id: E.sig++, linea: lineaId, nivel: nivel || 1, exp: 0, vida: 0, pts: 0, hab: { h1: 0, h2: 0, p: 0 }, eq: Object.fromEntries(Object.keys(TIPOS_OBJ).map((k) => [k, null])) };
   c.genes = genesAlAzar(); c.afinidad = 0; c.etapa = etapaDe(c);
@@ -413,7 +413,7 @@ function dibujarProp() {
 // Efectos nuevos del móvil: efectos-movil/<tipo>/<runa>.png, tiras de 8 fotogramas de 192 (cada runa con su animación).
 const FX_TIPOS_M = { fuego: 1, agua: 1, planta: 1, rayo: 1, tierra: 1, aire: 1, fisico: 1, psiquico: 1, sagrado: 1, oscuro: 1 }; S.fxM = [];
 function fxMovil(el, k) { if (!window.MOVIL || !FX_TIPOS_M[el]) return null; const im = imagenArte(`efectos-movil/${el}/${k}.png`); return im && im.naturalWidth ? im : null; }
-function efectoM(el, k, x, y, zona, esc) { S.fxM.push({ el, k, x, y, zona, t0: T, dur: zona ? 0.75 : 0.5, esc: esc || 1 }); }
+function efectoM(el, k, x, y, zona, esc) { if (S.fxM.length > 60) S.fxM = S.fxM.filter((f) => T - f.t0 < f.dur).slice(-60); S.fxM.push({ el, k, x, y, zona, t0: T, dur: zona ? 0.75 : 0.5, esc: esc || 1 }); }
 function dibujarFxM() {
   S.fxM = S.fxM.filter((f) => T - f.t0 < f.dur);
   for (const f of S.fxM) { const im = fxMovil(f.el, f.k); if (!im) continue; const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)), c = im.naturalHeight, fr = Math.min(n - 1, Math.floor((T - f.t0) / f.dur * n)), d = (f.zona ? 190 : 96) * f.esc;
@@ -516,6 +516,7 @@ function sinConexion() {
 }
 function arrancar() {
   if (!E.equipo.length) { S.fase = 'elegir'; return; }
+  if (E.llaveEnUso) { E.materiales.llave = (E.materiales.llave || 0) + 1; E.llaveEnUso = 0; } /* duelo de la Guarida cortado al cerrar */
   fondo = crearFondo(zonaDe(E.prof)); sinConexion();
   E.equipo.forEach((id) => { const c = E.cr[id]; if (c.vida <= 0) c.vida = st(c).vida; });
   if (!E.maz) return nuevaPlanta(E.prof);
@@ -523,6 +524,7 @@ function arrancar() {
   if (cel.hecho) siguiente(); else entrarSala(cel);
 }
 let antes = performance.now();
+{ let oculto = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { oculto = Date.now(); return; } if (!oculto) return; const s = (Date.now() - oculto) / 1000; oculto = 0; if (s > 1) E.huevos.forEach((h) => { h.t -= s; }); }); } /* los huevos cuentan tiempo real aunque la app esté minimizada */
 function cuadro() {
   const ahora = performance.now(), dt = PRUEBA ? 1 / 60 : Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
   for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
