@@ -105,3 +105,4 @@ body.movil #elegir h2 { display: block !important; max-width: none !important; w
 body.movil #elegir .huevo { flex-direction: row !important; gap: 16px; width: 74vw; padding: 10px 16px !important; box-sizing: border-box; background: none !important; border: 12px solid transparent !important; border-image: url(ui-movil/recuadro.png) 24 fill / 12px stretch !important; border-radius: 0 !important; }
 body.movil #elegir .huevo canvas { width: 128px !important; height: 128px !important; min-height: 128px; margin: -4px 0 !important; image-rendering: auto; }
 body.movil #elegir .huevo b { font-size: 20px !important; }
+body.movil #bSonido { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; padding: 0; font-size: 18px; line-height: 1; background: rgba(16,14,26,.8); border: 2px solid #c9a24a; }

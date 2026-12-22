@@ -179,6 +179,15 @@
   // Al cambiar de pestaña o abrir el menú, se empieza por arriba (si no, se queda el desplazamiento de la anterior y no se ve la cabecera).
   { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) panel.scrollTop = 0; pv = pest; ab = panelAbierto; } }, 100); }
 
+  // Botón de sonido: la música arranca dentro del toque (lo que el navegador siempre permite) o se silencia.
+  const bSon = document.createElement('button'); bSon.id = 'bSonido'; barra.append(bSon);
+  const pintarSon = () => { bSon.textContent = E.mudo ? '🔇' : '🔊'; };
+  bSon.onclick = () => { E.mudo = !E.mudo; const acs = window.__acs || [];
+    if (E.mudo) acs.forEach((c) => c.state === 'running' && c.suspend());
+    else { acs.forEach((c) => c.state === 'suspended' && c.resume()); if (typeof musicaIntro === 'function' && (!musica || musica.parado)) { musica = null; musicaIntro(); } }
+    pintarSon(); };
+  pintarSon(); setInterval(() => { if (E.mudo) (window.__acs || []).forEach((c) => c.state === 'running' && c.suspend()); }, 1000);
+
   // Arcón y jardín: al abrirse se ven debajo del menú; se desplaza la hoja hasta ellos.
   new MutationObserver((ms) => { if (!vert) return; for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('arcon')) setTimeout(() => n.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }).observe(panel, { childList: true });
 

@@ -76,7 +76,7 @@ if (!MEJORAS.some((m) => m.id === 'desb_maz')) MEJORAS.push({ id: 'desb_maz', no
 // ---------- música de fondo: la melodía de la intro sigue sonando en bucle durante el juego ----------
 // (en el móvil no puede sonar hasta el primer toque; por eso espera a que haya habido uno)
 { let tocado = false; ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.addEventListener(t, () => { tocado = true; }, { capture: true, passive: true }));
-  setInterval(() => { if (!tocado || S.fase === 'nacer' || S.eclosion) return; if (!musica || musica.parado) { musica = null; musicaIntro(); } }, 3000); }
+  setInterval(() => { if (!tocado || E.mudo || S.fase === 'nacer' || S.eclosion) return; if (!musica || musica.parado) { musica = null; musicaIntro(); } }, 3000); }
 
 // ---------- almacenes: runas y materiales tienen tope; se amplían (caro) en la constelación ----------
 const capRunas = () => mej('alm_runas') > 0 ? 40 + 30 * (mej('alm_runas') - 1) : 20;            // total de runas
