@@ -691,7 +691,7 @@ function pintarBrujula(g, x, y, r, ang, t) {
 }
 function contraste(hex) { const n = parseInt(hex.slice(1), 16); return '#' + (0xffffff - n).toString(16).padStart(6, '0'); }
 function pintarAura(c, r) {
-  const ia = imagenArte(`efectos/aura-${c.eq.aura.r}.png`) || imagenArte(`efectos/aura-${Math.min(4, c.eq.aura.r)}.png`); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 80; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 6, d, d); return; }
+  const ia = (window.MOVIL && imagenArte(`efectos-movil/auras/${c.eq.aura.r}.png`)) || imagenArte(`efectos/aura-${c.eq.aura.r}.png`) || imagenArte(`efectos/aura-${Math.min(4, c.eq.aura.r)}.png`); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 80; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 6, d, d); return; }
   const hh = [29, 45, 60][Math.min(2, etapaDe(c))], an = hh * 0.42, base = contraste(ELEMENTOS[elemDe(c)].color), rar = RAREZAS[c.eq.aura.r].color;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (let capa = 0; capa < 3; capa++) {
@@ -753,7 +753,7 @@ function dibujarOnda(o) {
 }
 
 function pintarAuraOscura(c, r) {
-  const ia = imagenArte('efectos/aura-jefe.png'); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 96; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 8, d, d); if (Math.random() < 0.3) S.part.push({ x: r.x + (Math.random() - 0.5) * 40, y: SUELO - Math.random() * 50, vx: 0, vy: -50, t: 0.4, col: '#ff3a6a', g: 0 }); return; }
+  const ia = (window.MOVIL && imagenArte('efectos-movil/auras/jefe.png')) || imagenArte('efectos/aura-jefe.png'); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 96; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 8, d, d); if (Math.random() < 0.3) S.part.push({ x: r.x + (Math.random() - 0.5) * 40, y: SUELO - Math.random() * 50, vx: 0, vy: -50, t: 0.4, col: '#ff3a6a', g: 0 }); return; }
   const hh = 46, an = hh * 0.45;
   g.save();
   for (let capa = 0; capa < 3; capa++) {

@@ -52,85 +52,99 @@
   }
 
   // Fondo de pantalla completa: el cielo y las montañas de la zona en grande detrás de la franja, y el suelo continuado debajo.
-  let colSuelo = '#2a2a20', tCol = 0;
   const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM);
   const veloM = document.createElement('div'); veloM.id = 'veloM'; document.body.append(veloM); // con un menú abierto el paisaje se apaga y solo destacan los Kizuna // el fundido al cambiar de fase cubre toda la escena, no solo la franja
-  function pintarFondoM() {
-    const panos = {}; let panoV = 0; const capasJard = {};
+  const panos = {}, capasJard = {};
+  let panoV = 0;
   // Jardín por capas (de lejos a cerca): cielo, fondo lejano, fondo cercano, camino de los Kizuna y, delante de ellos, el suelo más cercano.
-  const PROF_J = [['cielo', 0.12], ['lejos', 0.35], ['medio', 0.65], ['suelo', 1], ['frente', 1]];
+  const PROF_J = [['cielo', 0.6], ['lejos', 0.8], ['medio', 0.92], ['suelo', 1], ['frente', 1]];
   function capasJ(el) { const k = el || 'planta'; let l = capasJard[k]; if (!l) l = capasJard[k] = PROF_J.map(([n, f]) => { const im = new Image(); im.src = `jardin-movil/panorama/${k}/${n}.png`; return [n, im, f]; }); return l.every(([, im]) => im.complete && im.naturalWidth) ? l : null; }
-  function pintaFrente(pinta) { const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1); if (frenteM.width !== Math.round(W * dpr) || frenteM.height !== Math.round(H * dpr)) { frenteM.width = Math.round(W * dpr); frenteM.height = Math.round(H * dpr); frenteM.style.width = W + 'px'; frenteM.style.height = H + 'px'; } const fg = frenteM.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.imageSmoothingEnabled = true; pinta(fg); }
+  function pintaFrente(pinta) { const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1); if (frenteM.width !== Math.round(W * dpr) || frenteM.height !== Math.round(H * dpr)) { frenteM.width = Math.round(W * dpr); frenteM.height = Math.round(H * dpr); frenteM.style.width = W + 'px'; frenteM.style.height = H + 'px'; } const fg = frenteM.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.imageSmoothingEnabled = false; pinta(fg); }
   function limpiaFrente() { if (frenteM.width) frenteM.getContext('2d').clearRect(0, 0, frenteM.width, frenteM.height); }
+  const frentes = {}; function frenteJ(el) { const k = el || 'planta'; let im = frentes[k]; if (!im) { im = frentes[k] = new Image(); im.src = `jardin-movil/panorama/${k}/frente.png`; } return im.complete && im.naturalWidth ? im : null; }
   function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
-  requestAnimationFrame(pintarFondoM);
+  function pintarFondoM() {
+    requestAnimationFrame(pintarFondoM);
     veloM.classList.toggle('on', !!(vert && panelAbierto));
     fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 ? Math.min(1, S.fundido).toFixed(2) : '0';
     if (!vert) { limpiaFrente(); return; }
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = Math.min(3, window.devicePixelRatio || 1); // a la resolución real de la pantalla, para que no se vea estirado
     if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
-    const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    const esc = $('escena');
-    if (performance.now() - tCol > 500 && esc) { tCol = performance.now(); if (S.verJardin) try { const d = esc.getContext('2d').getImageData(0, 94, 760, 1).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } colSuelo = `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`; } catch (e) {} }
+    const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
     if (S.verJardin) { // jardín panorámico de su tipo (2880x1280, suelo a 900): se desplaza con el dedo de la zona del Criadero a la de la Casa
-      const cj = capasJ(S.jardEl), pm = cj ? null : panoramaJ(S.jardEl);
+      const cj = window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj ? null : panoramaJ(S.jardEl); /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
       if (cj || pm) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15;
         const X = (f) => Math.round(-(ancho - W) / 2 - (panoV - 0.5) * (ancho - W) * f); // cada capa se desplaza según su distancia: el cielo casi nada, el camino entero
         g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-        if (!cj) { g.drawImage(pm, X(1), y0, ancho, 1280 * s); limpiaFrente(); return; }
+        if (!cj) { g.drawImage(pm, X(1), y0, ancho, 1280 * s); const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s)); else limpiaFrente(); return; }
         for (const [n, im, f] of cj) if (n !== 'frente') g.drawImage(im, X(f), y0, ancho, 1280 * s);
         pintaFrente((fg) => { const fr = cj.find(([n]) => n === 'frente'); fg.drawImage(fr[1], X(fr[2]), y0, ancho, 1280 * s); }); return; }
     }
-    if (S.verJardin) { // el jardín usa el bioma de su tipo (planta → Llanura Esmeralda, fuego → Cráter Escarlata...)
-      const zi = typeof TIPO_BIOMA !== 'undefined' ? TIPO_BIOMA.indexOf(S.jardEl) : -1, cj = capasMovil(zi >= 0 ? zi + 1 : 1);
-      window.FONDO_FUERA = true; if (!cj) { g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
-      const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), cache = capasListas(cj, s, dpr), w = 2 * cache.w / dpr;
-      g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); for (const [, cv] of cache.l) for (let x = (W - w / 2) / 2 - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w + 0.5, cache.h / dpr);
-      return;
-    }
-    const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = true; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; } // mientras carga el bioma: fondo oscuro, nunca la franja vieja
+    const zi = S.verJardin && typeof TIPO_BIOMA !== 'undefined' ? TIPO_BIOMA.indexOf(S.jardEl) : -1;
+    const capas = capasMovil(S.verJardin ? zi + 1 || 1 : 0);
     window.FONDO_FUERA = true;
-    // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
-    const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), cam = S.cam || 0;
-    const cache = capasListas(capas, s, dpr), w = 2 * cache.w / dpr; // periodo: original + espejo
-    g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-    let delante = null;
-    for (const [n, cv, vel] of cache.l) {
-      let off = ((cam * vel * 0.45) * s) % w; if (off < 0) off += w;
-      if (n === 'frente') { delante = [cv, off]; continue; }
-      for (let x = (W - w / 2) / 2 - off - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w + 0.5, cache.h / dpr);
+    g.fillStyle = '#0e0a16';
+    g.fillRect(0, 0, W, H);
+    if (!capas) { limpiaFrente(); return; }
+
+    const scale = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380);
+    const y0 = geo.sueloY - 900 * scale;
+    const cam = S.verJardin ? 0 : S.cam || 0;
+    for (const [nombre, im, vel] of capas) {
+      const offset = cam * vel * 0.45 * scale;
+      if (nombre === 'frente') {
+        pintaFrente((fg) => pintarCapaCombate(fg, im, offset, scale, dpr, W, y0));
+      } else {
+        pintarCapaCombate(g, im, offset, scale, dpr, W, y0);
+      }
     }
-    if (delante) pintaFrente((fg) => { const [cv, off] = delante; for (let x = (W - w / 2) / 2 - off - w; x < W; x += w) fg.drawImage(cv, Math.round(x * dpr) / dpr, y0, w + 0.5, cache.h / dpr); }); else limpiaFrente();
-    // Viñeta y luz sobre el suelo: el fondo se oscurece por arriba y por los lados y los Kizuna quedan iluminados.
-    const vg = g.createRadialGradient(W / 2, geo.sueloY - 30 * geo.u, 40 * geo.u, W / 2, geo.sueloY - 30 * geo.u, Math.max(W, H) * 0.75);
-    vg.addColorStop(0, 'rgba(255,240,210,0.10)'); vg.addColorStop(0.35, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,6,18,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   }
-  // Capas ya escaladas y con su efecto, guardadas por zona y tamaño: las lejanas desenfocadas y apagadas (profundidad), el suelo nítido.
-  const EFECTO = { cielo: 'blur(2px) saturate(.7) brightness(.72)', lejos: 'blur(1.6px) saturate(.75) brightness(.76)', medio: 'blur(1px) saturate(.85) brightness(.82)', cerca: 'saturate(.92) brightness(.9)', suelo: 'none', frente: 'none' };
-  let cacheCapas = null;
-  function capasListas(capas, s, dpr) {
-    const w = Math.ceil(720 * s * dpr), h = Math.ceil(1280 * s * dpr);
-    if (cacheCapas && cacheCapas.capas === capas && cacheCapas.w === w && cacheCapas.h === h) return cacheCapas;
-    // Dos planos: el paisaje (cielo, lejos, medio y cerca juntos, tal como el cuadro original, algo desenfocado) y el suelo con lo de delante.
-    // Las capas lejanas de ChatGPT traen recortes con zonas estiradas: separadas dejarían rastro al desplazarse.
-    // Cada plano se repite en espejo (original + volteado): los bordes encajan siempre y no se nota el corte entre una copia y la siguiente.
-    const espejo = (pinta) => { const c = document.createElement('canvas'); c.width = 2 * w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; pinta(x); x.save(); x.translate(2 * w, 0); x.scale(-1, 1); pinta(x); x.restore(); return c; };
-    const pl = espejo((x) => { for (const [n, im] of capas) if (n !== 'suelo' && n !== 'frente') x.drawImage(im, 0, 0, w, h); });
-    const pf = document.createElement('canvas'); pf.width = 2 * w; pf.height = h; const pxf = pf.getContext('2d'); pxf.filter = `blur(${(2.6 * dpr).toFixed(1)}px) saturate(.8) brightness(.8)`;
-    for (const dx of [-2 * w, 0, 2 * w]) pxf.drawImage(pl, dx, 0); /* tres copias: el desenfoque no deja costuras al repetir */
-    const l = [['paisaje', pf, 0.12]].concat(capas.filter(([n]) => n === 'suelo' || n === 'frente').map(([n, im, vel]) => [n, espejo((x) => x.drawImage(im, 0, 0, w, h)), vel]));
-    return (cacheCapas = { capas, w, h, l });
+
+  // Cada plano tiene su propia velocidad. El espejo une los bordes sin inventar
+  // píxeles en pantalla y se alinea a píxeles físicos para evitar líneas entre copias.
+  function pintarCapaCombate(ctx, im, offset, scale, dpr, viewport, y0) {
+    const ancho = im.naturalWidth * scale;
+    const origen = (viewport - ancho) / 2 - (offset % (2 * ancho));
+    const primero = Math.floor(-origen / ancho);
+    const alto = Math.round(im.naturalHeight * scale * dpr) / dpr;
+    const arriba = Math.round(y0 * dpr) / dpr;
+    for (let i = primero; ; i++) {
+      const izquierda = Math.round((origen + i * ancho) * dpr) / dpr;
+      if (izquierda >= viewport) break;
+      const derecha = Math.round((origen + (i + 1) * ancho) * dpr) / dpr;
+      if (i % 2 === 0) {
+        ctx.drawImage(im, izquierda, arriba, derecha - izquierda, alto);
+      } else {
+        ctx.save();
+        ctx.translate(derecha, arriba);
+        ctx.scale(-1, 1);
+        ctx.drawImage(im, 0, 0, derecha - izquierda, alto);
+        ctx.restore();
+      }
+    }
   }
-  const VEL = { cielo: 0, lejos: 0.06, medio: 0.16, cerca: 0.34, suelo: 1, frente: 1.5 }, imgsMovil = {};
+
+  const VEL_COMBATE = { cielo: 0.04, lejos: 0.18, cerca: 0.54, suelo: 1, frente: 1.24 };
+  const biomasMovil = new Map();
   function capasMovil(fija) {
     if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
-    const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona), n = i < 0 ? 1 : (i % 10) + 1; let l = imgsMovil[n];
-    if (!l) l = imgsMovil[n] = Object.keys(VEL).map((c) => { const im = new Image(); im.src = `fondos-movil/${n}-${c}.png`; return [c, im, VEL[c]]; });
-    return l.every(([, im]) => im.complete && im.naturalWidth) ? l : null;
+    const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona);
+    const n = i < 0 ? 1 : (i % 10) + 1;
+    let capas = biomasMovil.get(n);
+    if (!capas) {
+      capas = Object.entries(VEL_COMBATE).map(([nombre, velocidad]) => {
+        const im = new Image();
+        im.src = `fondos-movil/combate/${n}-${nombre}.png`;
+        return [nombre, im, velocidad];
+      });
+    }
+    biomasMovil.delete(n);
+    biomasMovil.set(n, capas);
+    if (biomasMovil.size > 2) biomasMovil.delete(biomasMovil.keys().next().value);
+    return capas.every(([, im]) => im.complete && im.naturalWidth) ? capas : null;
   }
   requestAnimationFrame(pintarFondoM);
-  setTimeout(() => { for (let z = 1; z <= 10; z++) capasMovil(z); }, 0); // los 10 biomas empiezan a cargar ya
 
   // Botón jardín / aventura en la zona del juego (el jardín es el de tu primer Kizuna; se cambia de tipo desde el propio jardín).
   setInterval(() => { const b = $('bJardinM'); if (!b) return; const ver = mej('desb_jardin') > 0 || S.verJardin || (window.tuto && window.tuto.activo); b.style.display = ver && S.fase !== 'elegir' && S.fase !== 'nacer' ? '' : 'none'; b.textContent = S.verJardin ? '⚔ Aventura' : '🌿 Jardín'; }, 300);
@@ -178,7 +192,7 @@
     cofresM.querySelectorAll('.cm').forEach((x) => x.remove());
     for (const r of rs) {
       const d = document.createElement('div'); d.className = 'cm' + (r === cofreNuevo.r && Date.now() < cofreNuevo.hasta ? ' nuevo' : ''); d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
-      const im = document.createElement('img'); im.src = 'iconos/cofre-' + r + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
+      const im = document.createElement('img'); im.src = 'iconos-movil/cofres/' + r + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
       const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
       d.onclick = () => { // abre todos los cofres de ese grado a la vez; cada objeto sale con su animación, en abanico
         if (Date.now() < bloqC) return; const mios = (E.cofresP || []).filter((o) => o.r === r); if (!mios.length) return;

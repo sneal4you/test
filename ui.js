@@ -20,6 +20,19 @@ function hojaIcono(hoja, col, fila, tam) {
   return h('span', { class: 'icono', style: `width:${tam}px;height:${tam}px;background:url(iconos/${hoja}.png) -${col * tam}px -${fila * tam}px/${c * tam}px ${f * tam}px` });
 }
 function iconoObjeto(it) {
+  if (window.MOVIL) {
+    const carpetas = { cristal_n: 'gemas/norte', cristal_s: 'gemas/sur', cristal_e: 'gemas/este', cristal_o: 'gemas/oeste', pildora: 'pildoras', aura: 'auras' };
+    const carpeta = carpetas[it.tipo];
+    if (carpeta && Number.isInteger(it.r) && it.r >= 0 && it.r < RAREZAS.length) {
+      const im = h('img', { class: 'icono objeto-movil', width: 32, height: 32, alt: '', draggable: 'false' });
+      im.onerror = () => im.replaceWith(iconoObjetoClasico(it));
+      im.src = `iconos-movil/${carpeta}/${it.r}.png`;
+      return im;
+    }
+  }
+  return iconoObjetoClasico(it);
+}
+function iconoObjetoClasico(it) {
   const DIR = { cristal_n: 'norte', cristal_s: 'sur', cristal_e: 'este', cristal_o: 'oeste' }, ruta0 = DIR[it.tipo] ? `iconos/gemas/${DIR[it.tipo]}-` : `iconos/${it.tipo}-`, ruta = imagenArte(ruta0 + it.r + '.png') ? ruta0 + it.r + '.png' : ruta0 + Math.min(4, it.r) + '.png', ia = imagenArte(ruta);
   if (ia) { const s = h('span', { class: 'icono', style: `width:32px;height:32px;background:url(${ruta}) center/contain no-repeat;image-rendering:auto` }); return s; }
   if (it.tipo.startsWith('cristal')) {
