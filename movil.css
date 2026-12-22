@@ -256,3 +256,22 @@ body.movil #zonasJ.ver button { pointer-events: auto; }
 #toque .carga i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(#ffe9a0, #e0a030 60%, #b06a10); transition: width .25s ease; }
 #toque.listo .carga { box-shadow: 0 0 0 3px #ffd36b, 0 0 0 5px #1a0e04, 0 0 14px #ffd36b; }
 /* Portada a pantalla completa */
+
+/* ===== Barra de menús arriba (debajo de los cofres) y menús a pantalla completa ===== */
+body.movil #pestanas { top: var(--barH) !important; bottom: auto !important; }
+body.movil #log { bottom: 10px !important; }
+body.movil.menu-lleno #fondoM, body.movil.menu-lleno #frenteM, body.movil.menu-lleno #franja, body.movil.menu-lleno #veloM, body.movil.menu-lleno #log, body.movil.menu-lleno #zonasJ { visibility: hidden !important; }
+body.movil.menu-lleno { background: #0e0c16 !important; }
+/* el tutorial va debajo de la línea de Flotar / Jardín */
+body.movil #tuto, body.movil #tuto:not(.abajo) { top: calc(var(--barH, 80px) + var(--navH, 80px) + var(--u, .57) * 150px); }
+body.movil.menu-lleno #tuto { top: auto; bottom: 10px; }
+
+/* Constelaciones a pantalla completa: el cielo ocupa el menú y todo va encima */
+body.movil .cielo-lleno { position: relative; height: 100%; }
+body.movil .cielo-lleno canvas.cielo { width: 100%; height: auto; border-radius: 6px; }
+body.movil .cielo-lleno .chips-cielo { position: absolute; top: 6px; right: 6px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 70%; }
+body.movil #panel .cielo-lleno .chips-cielo button { padding: 2px 8px !important; font-size: 11px !important; min-height: 0 !important; border-width: 4px !important; }
+body.movil .cielo-lleno .info-estrella.integrada { position: absolute; left: 6px; right: 6px; bottom: 6px; margin: 0 !important; padding: 6px 10px !important; background: rgba(12, 10, 26, .82) !important; border: 2px solid #4a4a7a !important; border-image: none !important; border-radius: 8px; backdrop-filter: blur(2px); }
+body.movil .cielo-lleno .info-estrella.integrada .ie-desc { font-size: 12px; } body.movil .cielo-lleno .info-estrella.integrada button { padding: 3px 8px !important; }
+body.movil .cielo-lleno .bonos.flotan { position: absolute; top: 40px; right: 6px; left: 30%; max-height: 55%; overflow: auto; background: rgba(12, 10, 26, .9); border: 2px solid #4a4a7a; border-radius: 8px; padding: 6px; font-size: 11px; }
+body.movil .cielo-lleno canvas.cielo { aspect-ratio: auto !important; }

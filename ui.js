@@ -64,7 +64,7 @@ function abrirPanel(b) {
 }
 let pestVista = null; // la última pestaña que se vio abierta
 function pintarPanel() {
-  if (pest === 'mejoras' && pestVista !== 'mejoras' && typeof arbolCam !== 'undefined') { arbolCam = { x: 0, y: 0 }; arbolZoom = 1.6; nodoArbol = 'origen'; } /* las constelaciones se abren con zoom en el Origen */
+  if (pest === 'mejoras' && pestVista !== 'mejoras' && typeof arbolCam !== 'undefined') { arbolAjustar = true; nodoArbol = 'origen'; } /* las constelaciones se abren viendo el cielo entero */
   pestVista = panelAbierto ? pest : null; if (panelAbierto && E.desb && E.desb[pest] === 2) E.desb[pest] = 3;
   sucio = false; refGiro = refMapa = null; vivos = [];
   const cont = $('contenido'), sc = cont.scrollTop;
@@ -816,10 +816,13 @@ function comprarNodo(n) {
   if (!abiertoNodo(n) || nivelNodo(n) >= n.max) return; const c = costeNodo(n); if (E.oro < c) return aviso('No hay oro suficiente');
   E.oro -= c; E.arbol[n.id] = nivelNodo(n) + 1; verStats++; sucio = true; if (n.ef === 'vinculo' && E.caja.length && E.equipo.length < huecosEquipo()) E.equipo.push(E.caja.shift());
 }
-let arbolCam = { x: 0, y: 0 }, nodoArbol = 'origen', arbolZoom = 1.1; // se abre con zoom suficiente para leer cada estrella
+let arbolCam = { x: 0, y: 0 }, nodoArbol = 'origen', arbolZoom = 1.1, arbolAjustar = true, toqueArbol = 0; // se abre con zoom suficiente para leer cada estrella
 pMejoras = function () {
-  const cv = lienzo(370, 320); cv.className = 'cielo';
-  const W = 370, H = 320, aPant = (n) => [W / 2 + (n.x - arbolCam.x) * arbolZoom, H / 2 + (n.y - arbolCam.y) * arbolZoom];
+  const pt = parseFloat(document.body.style.getPropertyValue('--panTop')) || 160, H = window.MOVIL ? Math.max(320, Math.round((370 * (window.innerHeight - pt - 110)) / (window.innerWidth - 40))) : 320; // en el móvil el cielo ocupa todo el menú
+  const cv = lienzo(370, H); cv.className = 'cielo';
+  if (arbolAjustar) { arbolAjustar = false; let x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const q of NODOS) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    arbolCam = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; arbolZoom = lim(Math.min(370 / (x1 - x0 + 60), H / (y1 - y0 + 60)), 0.2, 1.6); } // el cielo entero a la vista
+  const W = 370, aPant = (n) => [W / 2 + (n.x - arbolCam.x) * arbolZoom, H / 2 + (n.y - arbolCam.y) * arbolZoom];
   const pinta = () => {
     const g = cv.getContext('2d'), r = rngSem(77);
     const gr = g.createRadialGradient(W / 2 - arbolCam.x, H / 2 - arbolCam.y, 10, W / 2 - arbolCam.x, H / 2 - arbolCam.y, 420); gr.addColorStop(0, '#1c1f44'); gr.addColorStop(1, '#05060f'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -827,7 +830,7 @@ pMejoras = function () {
     for (const n of NODOS) if (n.padre) { const p = NODOS.find((q) => q.id === n.padre), [x1, y1] = aPant(p), [x2, y2] = aPant(n), on = nivelNodo(n) > 0; g.strokeStyle = on ? RAMAS[n.rama].col + 'cc' : abiertoNodo(n) ? 'rgba(180,190,255,.35)' : 'rgba(120,130,170,.12)'; g.lineWidth = on ? 1.4 : 0.7; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
     for (const n of NODOS) {
       const [x, y] = aPant(n); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
-      const lv = nivelNodo(n), ab = abiertoNodo(n), col = n.rama < 0 ? '#ffffff' : RAMAS[n.rama].col, z = arbolZoom, rad = (n.rama < 0 ? 7 : 4 + Math.min(4, lv * 0.9)) * Math.max(0.6, Math.min(1.3, z));
+      const lv = nivelNodo(n), ab = abiertoNodo(n), col = n.rama < 0 ? '#ffffff' : RAMAS[n.rama].col, z = arbolZoom, rad = (n.rama < 0 ? 7 : 4 + Math.min(4, lv * 0.9)) * Math.max(0.95, Math.min(1.3, z)); /* con el cielo entero a la vista las estrellas siguen viéndose */
       const pul = 0.75 + 0.25 * Math.sin(Date.now() / 350 + x), gr = rad * (lv ? 6 : 4.5); const gl = g.createRadialGradient(x, y, 0, x, y, gr); gl.addColorStop(0, lv ? col : ab ? 'rgba(220,230,255,' + 0.75 * pul + ')' : 'rgba(90,100,140,.15)'); gl.addColorStop(0.35, lv ? col + '66' : ab ? 'rgba(200,215,255,' + 0.25 * pul + ')' : 'rgba(0,0,0,0)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, gr, 0, 7); g.fill();
       if (ab && !lv) { g.strokeStyle = 'rgba(255,230,160,' + (0.55 + 0.35 * Math.sin(Date.now() / 300)) + ')'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, rad + 3, 0, 7); g.stroke(); }
       g.fillStyle = lv ? '#ffffff' : ab ? '#e8eeff' : '#4a5070'; g.beginPath();
@@ -847,9 +850,9 @@ pMejoras = function () {
   let arr = null, mov = false;
   cv.onmousedown = (e) => { arr = { x: e.clientX, y: e.clientY, cx: arbolCam.x, cy: arbolCam.y }; mov = false; };
   cv.onmousemove = (e) => { if (!arr) return; const dx = e.clientX - arr.x, dy = e.clientY - arr.y; if (Math.hypot(dx, dy) > 3) mov = true; arbolCam.x = lim(arr.cx - dx / arbolZoom, -800, 800); arbolCam.y = lim(arr.cy - dy / arbolZoom, -800, 800); pinta(); };
-  cv.onwheel = (e) => { e.preventDefault(); arbolZoom = lim(arbolZoom * (e.deltaY > 0 ? 0.88 : 1.14), 0.35, 1.6); pinta(); };
+  cv.onwheel = (e) => { e.preventDefault(); arbolZoom = lim(arbolZoom * (e.deltaY > 0 ? 0.88 : 1.14), 0.2, 1.6); pinta(); };
   cv.onmouseleave = () => (arr = null);
-  cv.onmouseup = (e) => { const fue = mov; arr = null; if (fue) return; const b = cv.getBoundingClientRect(), x = ((e.clientX - b.left) * W) / b.width, y = ((e.clientY - b.top) * H) / b.height; const n = NODOS.find((q) => { const [qx, qy] = aPant(q); return Math.hypot(qx - x, qy - y) < 11; }); if (n) { nodoArbol = n.id; pintarPanel(); } };
+  cv.onmouseup = (e) => { const fue = mov; arr = null; if (fue) return; const b = cv.getBoundingClientRect(), x = ((e.clientX - b.left) * W) / b.width, y = ((e.clientY - b.top) * H) / b.height; const n = NODOS.find((q) => { const [qx, qy] = aPant(q); return Math.hypot(qx - x, qy - y) < 11; }); if (n) { if (n.id === nodoArbol && Date.now() - toqueArbol < 450 && abiertoNodo(n) && nivelNodo(n) < n.max && E.oro >= costeNodo(n)) comprarNodo(n); /* doble toque: sube la estrella */ toqueArbol = Date.now(); nodoArbol = n.id; pintarPanel(); } };
   const n = NODOS.find((q) => q.id === nodoArbol), m = MEJORAS.find((x) => x.id === n.ef), lv = nivelNodo(n), tope = lv >= n.max, ab = abiertoNodo(n), coste = costeNodo(n);
   const info = h('div', { class: 'info-estrella' }, h('b', null, n.rama < 0 ? 'Origen' : `${m.nombre}`), h('div', { class: 'tenue' }, n.rama < 0 ? 'El inicio del árbol: +8 % de oro' : `${m.desc} por nivel · rama ${RAMAS[n.rama].nombre}`), h('div', null, `Nivel ${lv} / ${n.max}`),
     !ab ? h('div', { class: 'tenue' }, 'Mejora antes la runa anterior') : h('button', { class: 'activo', disabled: tope || E.oro < coste, onclick: () => { comprarNodo(n); pintarPanel(); } }, tope ? 'Completa' : `Mejorar · ${fmt(coste)} oro`));

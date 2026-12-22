@@ -274,7 +274,7 @@ const TUTOS = {
   hab: tutoMenu('hab', 'Habilidades', 'Las runas que sueltan los enemigos enseñan habilidades. Cada Kizuna usa hasta 4 a la vez y las lanza solo.'),
   jardin: [
     { t: '¡Nuevo: el Jardín!', d: 'Tus Kizuna tienen un jardín. Toca Jardín para visitarlo.', el: () => $q('#bJardinM') || $q('#bJardin'), hecho: () => S.verJardin },
-    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, botonTras: 15 },
+    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, botonTras: 15, permitir: '#franja, #escena, #capa, #fondoM, #frenteM, #juegoM' },
     { t: 'Las zonas del jardín', d: 'En el Comedero, la Zona de juego y la Casa sube la amistad; en el Criadero crías Kizuna con mejores genes.', el: () => $q('#zonasJ'), boton: 'Entendido' },
     { t: '¡A la aventura!', d: 'Toca Aventura para volver al camino.', el: () => $q('#bJardinM') || $q('#bJardin'), hecho: () => !S.verJardin },
   ],
@@ -291,6 +291,17 @@ const TUTOS = {
   cubo: tutoMenu('cubo', 'Cubo', 'Junta 9 objetos del mismo tipo y grado y sintetízalos en uno mejor. También rompe lo que no te sirva para sacar polvo estelar.'),
   aldea: tutoMenu('aldea', 'Aldea', 'Habla con otros jugadores, únete a un gremio, compite en la Liga y cambia Kizuna.'),
 };
+// Tutorial guiado: mientras está activo solo se puede tocar lo que señala el aro (y la caja del tutorial). Nada se salta.
+['pointerdown', 'mousedown', 'touchstart', 'click', 'pointerup', 'mouseup', 'touchend', 'contextmenu'].forEach((ev) => document.addEventListener(ev, (e) => {
+  const T2 = window.tuto; if (!T2 || !T2.activo || window.ESPERA_TOQUE) return;
+  const p = TUTOS[T2.k] && TUTOS[T2.k][T2.i]; if (!p) return; const t = e.target; if (!t || !t.closest) return;
+  if (t.closest('#tuto')) return;
+  const el = p.el && p.hecho ? p.el() : null; if (el && (el === t || el.contains(t))) return;
+  if (p.permitir && t.closest(p.permitir)) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+}, { capture: true, passive: false }));
+// En el tutorial de inicio el equipo no puede caer: todo sale siempre igual.
+setInterval(() => { const T2 = window.tuto; if (T2 && T2.activo && T2.k === 'inicio' && typeof E !== 'undefined') E.equipo.forEach((id) => { const c = E.cr[id]; if (c && c.vida < st(c).vida * 0.7) c.vida = st(c).vida; }); }, 200);
 const ORDEN_TUTOS = ['dex', 'mejoras', 'misiones', 'hab', 'jardin', 'mapa', 'arcon', 'maz', 'cubo', 'aldea'];
 window.tuto = { activo: false, i: 0, k: 'inicio' };
 function empezarTutorial(k = 'inicio') { if (k === 'inicio' ? E.tutoHecho : (E.tutos || {})[k]) return; window.tuto = { activo: true, i: 0, k }; setTimeout(pintarTutorial, k === 'inicio' ? 1500 : 300); }
@@ -312,7 +323,7 @@ function colocarTutorial() {
   const T2 = window.tuto, d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); if (!T2.activo || !d || !aro) return;
   const p = TUTOS[T2.k][T2.i], el = p.el && p.el(), r = el && el.getBoundingClientRect(), H = window.innerHeight;
   if (r && r.width) { const m = 6; Object.assign(aro.style, { display: 'block', left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px' }); } else aro.style.display = 'none';
-  const bh = d.offsetHeight || 90, tapa = r && r.width && r.top < bh + 4; d.style.top = tapa ? Math.round(r.bottom + 10) + 'px' : ''; if (tapa && r.bottom + 10 + bh > H - 60) d.style.top = Math.max(4, Math.round(r.top - bh - 10)) + 'px'; // arriba, donde los cofres; si eso tapa lo señalado, se baja
+  const bh = d.offsetHeight || 90, tapa = r && r.width && r.top < bh + 4; d.style.top = tapa ? Math.round(r.bottom + 10) + 'px' : ''; d.style.bottom = tapa ? 'auto' : ''; if (tapa && r.bottom + 10 + bh > H - 60) d.style.top = Math.max(4, Math.round(r.top - bh - 10)) + 'px'; // arriba, donde los cofres; si eso tapa lo señalado, se baja
 }
 setInterval(() => { const T2 = window.tuto; if (!T2.activo) {
     if (!E.tutoHecho || !E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 8000) return;

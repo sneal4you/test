@@ -36,16 +36,16 @@
       return;
     }
     document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 380 : RECORTE_AN; if (!ancha) panX = 190; const x0 = ancha ? panX : RECORTE_X;
-    // De arriba abajo (en unidades de una pantalla de 720 de ancho): notificaciones 140, menú, juego 380 y barra de menús 140.
+    // De arriba abajo (en unidades de una pantalla de 720 de ancho): cofres 140, barra de menús 140 y el juego hasta abajo. Un menú abierto ocupa todo lo de debajo de la barra de menús.
     const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u), juegoH = Math.round(380 * u);
     document.body.style.setProperty('--barH', barH + 'px'); document.body.style.setProperty('--navH', navH + 'px'); document.body.style.setProperty('--u', u);
-    const sueloY = H - navH - Math.round(110 * u), top = Math.round(sueloY - 81 * k);
+    const sueloY = H - Math.round(130 * u), top = Math.round(sueloY - 81 * k);
     geo = { top, h, k, x0, u, sueloY }; { const f = $('filaBotin'); if (f) { ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); f.style.setProperty('zoom', (barH * 0.8 / 74).toFixed(3), 'important'); } } $('log').style.setProperty('width', 'auto', 'important');
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     if (!panelAbierto) { document.body.classList.remove('menu-alto'); const c0 = $('contenido'); if (c0 && c0.style.zoom) c0.style.zoom = ''; }
     const alto = panelAbierto && document.body.classList.contains('menu-alto'); /* un menú que no cabe ocupa también el hueco del combate */
-    const panTop = barH, panBot = alto ? navH + 4 : navH + Math.min(juegoH, Math.floor((H - barH - navH) * .44)); document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
-    const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto); juegoM.style.visibility = alto ? 'hidden' : '';
+    const panTop = barH + navH, panBot = 4; document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
+    const jt = barH + navH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - jt) + 'px' }); juegoM.classList.remove('marco'); juegoM.style.visibility = panelAbierto ? 'hidden' : ''; document.body.classList.toggle('menu-lleno', !!panelAbierto); /* con un menú abierto no se ve la batalla */
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
     const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
     document.body.style.setProperty('--altoV', Math.floor(hueco / kp) + 'px'); // alto exacto del marco del menú (sin zoom)
@@ -334,7 +334,7 @@
   // Árbol de mejoras: pellizcar con dos dedos acerca o aleja.
   { let d0 = 0, z0 = 1; const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('canvas.cielo')) { d0 = dist(e); z0 = arbolZoom; } }, { passive: true });
-    document.addEventListener('touchmove', (e) => { if (d0 && e.touches.length === 2) { arbolZoom = Math.max(0.35, Math.min(1.6, z0 * dist(e) / d0)); e.preventDefault(); } }, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (d0 && e.touches.length === 2) { arbolZoom = Math.max(0.2, Math.min(1.6, z0 * dist(e) / d0)); e.preventDefault(); } }, { passive: false });
     document.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true }); }
 
   // Las pestañas existen aunque el menú esté cerrado; se rehacen al subir de nivel.
