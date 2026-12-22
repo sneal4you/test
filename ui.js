@@ -585,8 +585,9 @@ function dibujarActo(cv, a) {
   const g = cv.getContext('2d'), ns = nodosActo(a), hasta = E.profMax - a * PLANTAS_POR_ZONA, aqui = Math.min(PLANTAS_POR_ZONA - 1, Math.max(0, (E.prof >= a * PLANTAS_POR_ZONA && E.prof < (a + 1) * PLANTAS_POR_ZONA ? E.prof - a * PLANTAS_POR_ZONA : Math.min(hasta, PLANTAS_POR_ZONA - 1))));
   const top = mapaTop != null ? Math.max(0, Math.min(340, mapaTop)) : Math.max(0, Math.min(600 - 260, ns[aqui][1] - 150)); cv._top = top;
   g.clearRect(0, 0, 300, 260); g.save(); g.translate(0, -top);
-  const MA = imagenArte(`ui/acto-${a + 1}.png`); if (MA) g.drawImage(MA, 0, 0, 300, 600); else if (PERG.complete && PERG.naturalWidth) { g.drawImage(PERG, 0, 0, 300, 300); g.drawImage(PERG, 0, 300, 300, 300); } else { g.fillStyle = '#e6d2a2'; g.fillRect(0, 0, 300, 600); }
-  g.fillStyle = ZONAS[a].cielo[1] + '40'; g.fillRect(0, 0, 300, 600);
+  const mapaMovil = window.MOVIL && imagenArte(`ui-movil/acto-${a + 1}.png`);
+  const MA = mapaMovil || imagenArte(`ui/acto-${a + 1}.png`); if (MA) g.drawImage(MA, 0, 0, 300, 600); else if (PERG.complete && PERG.naturalWidth) { g.drawImage(PERG, 0, 0, 300, 300); g.drawImage(PERG, 0, 300, 300, 300); } else { g.fillStyle = '#e6d2a2'; g.fillRect(0, 0, 300, 600); }
+  if (!mapaMovil) { g.fillStyle = ZONAS[a].cielo[1] + '40'; g.fillRect(0, 0, 300, 600); }
   // pueblo de salida
   const p0 = ns[0]; g.fillStyle = '#8a5a3a'; [[-26, 8], [-14, 14], [16, 10], [28, 4]].forEach(([dx, dy]) => { g.fillRect(p0[0] + dx - 5, p0[1] + dy - 5, 10, 8); g.fillStyle = '#b8402a'; g.beginPath(); g.moveTo(p0[0] + dx - 7, p0[1] + dy - 5); g.lineTo(p0[0] + dx, p0[1] + dy - 11); g.lineTo(p0[0] + dx + 7, p0[1] + dy - 5); g.fill(); g.fillStyle = '#8a5a3a'; });
   const vis = ns.filter((_, j) => j <= hasta);
@@ -594,7 +595,7 @@ function dibujarActo(cv, a) {
   vis.forEach((n, j) => { const d = a * PLANTAS_POR_ZONA + j;
     g.fillStyle = '#3a2410'; g.beginPath(); g.arc(n[0], n[1], 9, 0, 7); g.fill();
     g.fillStyle = d === E.prof ? '#ffd36b' : d < E.profMax ? '#6fd06a' : '#fff6e0'; g.beginPath(); g.arc(n[0], n[1], 6.5, 0, 7); g.fill(); if (d < E.profMax && d !== E.prof) { g.strokeStyle = '#1a3a12'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(n[0] - 3, n[1]); g.lineTo(n[0] - 1, n[1] + 2.5); g.lineTo(n[0] + 3.5, n[1] - 2.5); g.stroke(); }
-    g.font = 'bold 10px Segoe UI'; g.fillStyle = '#3a2410'; g.fillText(`${a + 1}-${j + 1}`, n[0] + 11, n[1] + 4); });
+    g.font = 'bold 10px Segoe UI'; g.fillStyle = '#3a2410'; if (mapaMovil) { g.strokeStyle = '#211627'; g.lineWidth = 3; g.strokeText(`${a + 1}-${j + 1}`, n[0] + 11, n[1] + 4); g.fillStyle = '#fff0c8'; } g.fillText(`${a + 1}-${j + 1}`, n[0] + 11, n[1] + 4); });
   g.restore(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 4; g.strokeRect(2, 2, 296, 256);
 }
 const _pMapa = pMapa;
@@ -722,7 +723,7 @@ pDex = function () {
     cards.push(h('div', { class: 'dexc' + (li % 2 ? ' par' : '') + (v === 2 ? '' : v ? ' visto' : ' sombra'), title: v ? f.nombre : '???', onclick: () => { if (v) { dexSel = L.id; pintarPanel(); } } },
       h('span', { class: 'num' }, '#' + String(n).padStart(3, '0')), retrato(f), h('b', null, v ? f.nombre : '???'), h('span', { class: 'tipo', style: `background:${ELEMENTOS[L.elem].color}` }, ELEMENTOS[L.elem].nombre)));
   }));
-  return [h('div', { class: 'dex-cab' }, h('b', null, 'Bichodex'), h('span', null, `Vistos ${vistos} · Conseguidos ${tengo} · Total ${n}`)), h('div', { class: 'dex4' }, cards)];
+  return [h('div', { class: 'dex-cab' }, h('b', null, 'Kizunadex'), h('span', null, `Vistos ${vistos} · Conseguidos ${tengo} · Total ${n}`)), h('div', { class: 'dex4' }, cards)];
 };
 // ---------- Mejoras estilo constelaciones (cielo estrellado, estrellas unidas por líneas) ----------
 const CONSTELACIONES = [
@@ -818,7 +819,7 @@ pMejoras = function () {
   const n = NODOS.find((q) => q.id === nodoArbol), m = MEJORAS.find((x) => x.id === n.ef), lv = nivelNodo(n), tope = lv >= n.max, ab = abiertoNodo(n), coste = costeNodo(n);
   const info = h('div', { class: 'info-estrella' }, h('b', null, n.rama < 0 ? 'Origen' : `${m.nombre}`), h('div', { class: 'tenue' }, n.rama < 0 ? 'El inicio del árbol: +8 % de oro' : `${m.desc} por nivel · rama ${RAMAS[n.rama].nombre}`), h('div', null, `Nivel ${lv} / ${n.max}`),
     !ab ? h('div', { class: 'tenue' }, 'Mejora antes la runa anterior') : h('button', { class: 'activo', disabled: tope || E.oro < coste, onclick: () => { comprarNodo(n); pintarPanel(); } }, tope ? 'Completa' : `Mejorar · ${fmt(coste)} oro`));
-  return [h('div', { class: 'cab-const' }, h('b', null, 'Árbol de runas'), h('small', { class: 'tenue' }, 'Arrastra para moverte · rueda para acercar o alejar')), cv, info];
+  return [h('div', { class: 'cab-const' }, h('b', null, 'Árbol de runas'), h('small', { class: 'tenue' }, window.MOVIL ? 'Arrastra para moverte · pellizca para acercar o alejar' : 'Arrastra para moverte · rueda para acercar o alejar')), cv, info];
 };
 
 const _pDexLista = pDex;

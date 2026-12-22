@@ -1,7 +1,7 @@
 // Versión móvil en vertical. De arriba abajo: notificaciones, menú abierto, juego y barra de menús. Arte en ui-movil/ y fondos-movil/.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const RECORTE_X = 225, RECORTE_AN = 310; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
+  const RECORTE_X = 210, RECORTE_AN = 340; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
   const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mBotones"></span><span id="mOro"></span>'; document.body.append(juegoM);
@@ -70,14 +70,14 @@
     const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = false; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
     window.FONDO_FUERA = true;
     // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
-    const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = geo.sueloY - 900 * s, w = 720 * s, cam = S.cam || 0, t = typeof T !== 'undefined' ? T : 0;
+    const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = geo.sueloY - 900 * s, w = 720 * s, cam = S.cam || 0;
     g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
     for (const [n, im, vel] of capas) {
-      let off = ((cam * vel * 0.45 + (n === 'cielo' ? t * 1.5 : 0)) * s) % w; if (off < 0) off += w;
+      let off = ((cam * vel * 0.45) * s) % w; if (off < 0) off += w;
       for (let x = (W - w) / 2 - off - w; x < W; x += w) g.drawImage(im, Math.round(x), Math.round(y0), Math.ceil(w) + 1, Math.round(1280 * s));
     }
   }
-  const VEL = { cielo: 0, lejos: 0.14, medio: 0.34, cerca: 0.68, suelo: 1, frente: 1.5 }, imgsMovil = {};
+  const VEL = { cielo: 0, lejos: 0, medio: 0.34, cerca: 0.68, suelo: 1, frente: 1.5 }, imgsMovil = {};
   function capasMovil(fija) {
     if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
     const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona), n = i < 0 ? 1 : (i % 10) + 1; let l = imgsMovil[n];
@@ -120,6 +120,15 @@
   }
   new MutationObserver(vestirPestanas).observe(pes, { childList: true });
 
+  // Arcón y jardín: al abrirse se ven debajo del menú; se desplaza la hoja hasta ellos.
+  new MutationObserver((ms) => { if (!vert) return; for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('arcon')) setTimeout(() => n.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }).observe(panel, { childList: true });
+
+  // Árbol de mejoras: pellizcar con dos dedos acerca o aleja.
+  { let d0 = 0, z0 = 1; const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('canvas.cielo')) { d0 = dist(e); z0 = arbolZoom; } }, { passive: true });
+    document.addEventListener('touchmove', (e) => { if (d0 && e.touches.length === 2) { arbolZoom = Math.max(0.35, Math.min(1.6, z0 * dist(e) / d0)); e.preventDefault(); } }, { passive: false });
+    document.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true }); }
+
   // Las pestañas existen aunque el menú esté cerrado; se rehacen al subir de nivel.
   let nivVisto = -1;
   setInterval(() => { colocar(); pintarBarra(); if (vert && !panelAbierto && typeof nivelMax === 'function' && nivelMax() !== nivVisto) { nivVisto = nivelMax(); try { pintarPanel(); } catch (e) {} } }, 250);
@@ -131,3 +140,4 @@
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
+

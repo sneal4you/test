@@ -393,7 +393,7 @@ function dibujarEnte(c, r, jug) {
   if (r.escudo > 0 && !muerto) { const hh = [29, 45, 60][Math.min(2, etapaDe(c))]; pintarEscudo(r.x, SUELO - hh * 0.5, hh * 0.62); }
   pintarCriatura(g, f, r.x, SUELO, r.yaw, T, { anim, u: r.tAnim, fase: (c.id || r.n) * 1.3, blanco, flashTiempo: r.flash, koTiempo: jug ? undefined : r.ko, aparece: !jug && r.entra > 0.05 ? Math.min(1, (1 - r.entra) / 0.6) : undefined, esc, k: KE, alfa: muerto ? (jug ? 0.6 : Math.max(0, 1 - r.ko * 1.6)) : 1 });
   if (!muerto) {
-    const y = Math.max(8, Math.round(SUELO - (E.grande ? [29, 45, 60][etapaDe(c)] : 66) - 12)), w = c.jefe ? 40 : 30;
+    const y = window.MOVIL && f._img && f._img.naturalWidth ? Math.max(2, Math.round(SUELO - 64 * escMovil(f) * topeForma(f) - 6)) : Math.max(8, Math.round(SUELO - (E.grande ? [29, 45, 60][etapaDe(c)] : 66) - 12)), w = c.jefe ? 40 : 30;
     barra(Math.round(r.x - w / 2), y, w, c.vida / st(c).vida, jug ? '#5fe06a' : '#ff5a5a');
     go.font = 'bold 20px "Segoe UI"'; go.textAlign = 'center'; go.lineWidth = 3; go.strokeStyle = '#1a1420'; go.fillStyle = jug ? '#eaffea' : '#ffe3df';
     
@@ -851,8 +851,8 @@ function KT() { const z = parseFloat(document.getElementById('franja').style.zoo
 const NACER_DUR = 17;
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
 // En el móvil (vista recortada al centro) el combate va más junto.
-function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 40 : 210 - Math.max(0, i) * 72; }
-function XE(j) { return window.MOVIL ? 410 + Math.max(0, j) * 40 : AN - 210 + Math.max(0, j) * 72; }
+function XA(i) { return window.MOVIL ? 348 - Math.max(0, i) * 52 : 210 - Math.max(0, i) * 72; }
+function XE(j) { return window.MOVIL ? 412 + Math.max(0, j) * 52 : AN - 210 + Math.max(0, j) * 72; }
 let nacEv = {};
 // Sonidos sintetizados (sin archivos): crujido, temblor, brillo y fanfarria de registro.
 const pistasEclosion = new Map();

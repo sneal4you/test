@@ -289,7 +289,7 @@ function pintarSprite(dest, f, px, py, yaw, t, o) {
   if (extendida && !bote) { salto = 0; sy = 1; dx = 0; }
   let e = (o.e || (pequeno || (typeof E !== 'undefined' && E.grande) ? 1 : 1.3));
   // Franja pequeña: en la escena todos los Kizuna miden lo mismo de alto para que se vean bien.
-  if (!pequeno && !o.e && 'anim' in o && typeof E !== 'undefined' && !E.grande && typeof cajaForma === 'function') { const b = cajaAnim(f) || cajaForma(f); if (b) e = 1.4; }
+  if (!pequeno && !o.e && 'anim' in o && typeof E !== 'undefined' && !E.grande && typeof cajaForma === 'function') { const b = cajaAnim(f) || cajaForma(f); if (b) e = window.MOVIL ? escMovil(f) : 1.4; }
   const W = 64 * e * sx, H = 64 * e * sy;
   dest.save(); dest.imageSmoothingEnabled = cel > 64; dest.imageSmoothingQuality = 'high';
   if (o.alfa != null) dest.globalAlpha = o.alfa;
@@ -349,3 +349,7 @@ function cajaAnim(f) {
   for (let y = 0; y < cel; y++) for (let k = 0; k < cel; k++) if (d[(y * cel + k) * 4 + 3] > 20) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   return (f._cajaA = x1 >= x0 ? { img: im, cel, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null);
 }
+
+// Móvil: la franja es más baja que el dibujo a 1,4; se reduce lo justo para que quepa la barra de vida encima sin tocar al Kizuna.
+function topeForma(f) { const b = typeof cajaForma === 'function' && f._img && f._img.naturalWidth ? cajaForma(f) : null; return b ? 1 - (b.y - f._fila * b.cel) / b.cel : 0.8; }
+function escMovil(f) { return Math.min(1.4, (81 - 13) / (64 * topeForma(f))); }
