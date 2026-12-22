@@ -150,3 +150,4 @@ body.movil #bJardinM { align-self: flex-start; height: calc(var(--u) * 52px); mi
 #tuto b { display: block; color: #ffd36b; font-size: 16px; margin-bottom: 4px; } #tuto .tuto-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; } #tuto small { color: #a8a0c0; }
 #tuto button { padding: 6px 14px; font: 700 13px "Segoe UI"; color: #ffe9b8; background: none; border: 6px solid transparent; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch; cursor: pointer; } #tuto button.sec { opacity: .75; }
 body:not(.movil) #tuto { bottom: auto; top: 10px; }
+body.movil #panel:not(.con-extra) > .ventana:not(.arcon) { height: var(--altoV) !important; max-height: var(--altoV) !important; min-height: var(--altoV) !important; }

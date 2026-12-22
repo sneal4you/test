@@ -45,7 +45,7 @@
     const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto);
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
     const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
-    if (v) v.style.height = extra ? '' : Math.floor(hueco / kp) + 'px';
+    document.body.style.setProperty('--altoV', Math.floor(hueco / kp) + 'px'); // alto exacto del marco del menú (sin zoom)
     panel.classList.toggle('con-extra', !!extra);
     if (Math.abs(kp - (parseFloat(document.body.style.getPropertyValue('--kp')) || 0)) > 0.005) document.body.style.setProperty('--kp', kp.toFixed(3));
   }

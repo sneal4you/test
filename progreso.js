@@ -202,6 +202,9 @@ function capturarJefe(c) {
 // huevos nuevos cargados desde el principio (sin huevo antiguo de reserva)
 for (const el of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${el}.png`);
 
+// ---------- evoluciones repartidas por la partida: 3 formas → nivel 12 y 30; 2 formas → nivel 18 ----------
+for (const L of Object.values(LINEAS)) { const n = L.formas.length; L.formas.forEach((f, i) => { if (i) f.nivel = n >= 3 ? [0, 12, 30][i] : 18; }); }
+
 // ---------- especies por dificultad y acto (orden de la Kizunadex) y tipo de cada bioma ----------
 // Normal: Kizuna 1-25 · Difícil: 26-50 · Infernal: 51-75 · Hardcore: 76-100 (número de la Kizunadex de su primera forma).
 // Dentro de cada dificultad, las primeras especies salen en el acto 1 y las últimas en el 10.
