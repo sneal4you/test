@@ -1,7 +1,7 @@
 // Versión móvil en vertical. De arriba abajo: notificaciones, menú abierto, juego y barra de menús. Arte en ui-movil/ y fondos-movil/.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const RECORTE_X = 270, RECORTE_AN = 220; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
+  const RECORTE_X = 225, RECORTE_AN = 310; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
   const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mBotones"></span><span id="mOro"></span>'; document.body.append(juegoM);
@@ -56,7 +56,7 @@
     requestAnimationFrame(pintarFondoM);
     if (!vert) return;
     const W = window.innerWidth, H = window.innerHeight;
-    if (fondoM.width !== W || fondoM.height !== H) { fondoM.width = W; fondoM.height = H; }
+    if (fondoM.width !== W || fondoM.height !== H) { fondoM.width = W; fondoM.height = H; fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
     const g = fondoM.getContext('2d'); g.imageSmoothingEnabled = false;
     const esc = $('escena');
     if (performance.now() - tCol > 500 && esc) { tCol = performance.now(); if (S.verJardin) try { const d = esc.getContext('2d').getImageData(0, 94, 760, 1).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } colSuelo = `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`; } catch (e) {} }
@@ -128,6 +128,6 @@
 
   // Pantalla completa y vertical al primer toque (en Android).
   const completa = () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen && !matchMedia('(display-mode: fullscreen)').matches) d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }).catch(() => {}); };
-  document.addEventListener('touchend', completa, { passive: true });
+  // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

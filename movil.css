@@ -7,7 +7,7 @@ body.movil #franja { position: fixed !important; left: 0; top: 0; margin: 0 !imp
 }
 body.movil #escena, body.movil #capa { margin: 0 !important; }
 body.movil #hud, body.movil #oroFranja, body.movil #infoArriba, body.movil #bMover, body.movil #bSalir, body.movil #bMenu, body.movil #botones { display: none !important; }
-body.movil #log { position: fixed !important; left: calc(var(--barH) + 4px); right: 8px; top: calc(var(--barH) - 30px) !important; bottom: auto !important; max-width: none !important; height: 26px !important; margin: 0 !important; z-index: 10; overflow: hidden; pointer-events: none; display: flex; justify-content: center; zoom: 1 !important; }
+body.movil #log { position: fixed !important; left: calc(var(--barH) + 4px) !important; right: calc(var(--barH) + 4px) !important; right: 8px; top: calc(var(--barH) - 30px) !important; bottom: auto !important; max-width: none !important; height: 26px !important; margin: 0 !important; z-index: 10; overflow: hidden; pointer-events: none; display: flex; justify-content: center; zoom: 1 !important; }
 body.movil #logTxt { flex: none !important; width: 100%; justify-content: flex-start; }
 body.movil #log .linea-log { position: static !important; transform: none !important; left: auto !important; right: auto !important; }
 body.movil #logTxt .linea-log { font-size: 13px !important; padding: 3px 10px !important; border-radius: 8px; max-width: 92vw !important; }
@@ -115,3 +115,12 @@ body.movil #pestanas button.pm { flex: 0 1 calc(var(--u) * 76px); min-width: 0; 
 body.movil #pestanas button.pm .ico-m { width: 77%; height: auto; aspect-ratio: 1; object-fit: contain; }
 body.movil #pestanas button.pm.bloq .ico-m { width: 57%; }
 body.movil #mZona, body.movil #mOro { line-height: calc(var(--u) * 52px); }
+
+body.movil #panel button:not(.activo):not(:disabled):not(.obj):not(.huevo) { color: #ffe9b8; }
+body.movil #panel button#bCerrar { color: transparent; }
+body.movil:has(> .registro) #log { visibility: hidden; }
+body.movil:has(#barraM.con-cofre) > .registro {
+  width: auto !important; left: calc(var(--barH) + 10px) !important; right: 6px !important;
+}
+body.movil #logTxt { justify-content: center !important; } body.movil #log { justify-content: center !important; top: calc(var(--barH) * .5 - 15px) !important; }
+body.movil #filaBotin .puntos { display: none !important; } body.movil #filaBotin .botin { justify-content: center !important; align-items: center !important; } body.movil #filaBotin .botin canvas { margin: 0 !important; width: 56px !important; height: 48px !important; }
