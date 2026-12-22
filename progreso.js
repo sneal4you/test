@@ -256,7 +256,7 @@ const TUTOS = {
   inicio: [
     { t: '¡Ha nacido tu primer Kizuna!', d: 'Lucha solo contra los Kizuna salvajes. Mira cómo gana su primer combate.', ini: (T2) => { T2.p0 = E.prof; }, hecho: (T2) => E.prof > T2.p0 || S.fase === 'festejo' },
     { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada. Al final del acto te espera el jefe.', el: () => $q('#mBarra'), boton: 'Entendido' },
-    { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) darObjeto(forzarRareza(nivelProf(E.prof), 1)); T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
+    { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) { window.cofreTuto = 1; darObjeto(forzarRareza(nivelProf(E.prof), 1)); window.cofreTuto = 0; } T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
     { t: 'Tu Kizuna', d: 'Toca este botón para ver a tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
     { t: 'Ficha del Kizuna', d: 'Aquí ves su nivel, sus estadísticas y su equipo. Lo que sale de los cofres se equipa solo si es mejor.', el: () => $q('#contenido'), boton: 'Entendido' },
     { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
@@ -312,7 +312,7 @@ function colocarTutorial() {
   const T2 = window.tuto, d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); if (!T2.activo || !d || !aro) return;
   const p = TUTOS[T2.k][T2.i], el = p.el && p.el(), r = el && el.getBoundingClientRect(), H = window.innerHeight;
   if (r && r.width) { const m = 6; Object.assign(aro.style, { display: 'block', left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px' }); } else aro.style.display = 'none';
-  const abajo = r && r.width && r.top + r.height / 2 < H * 0.5; d.classList.toggle('abajo', !!abajo);
+  const bh = d.offsetHeight || 90, tapa = r && r.width && r.top < bh + 4; d.style.top = tapa ? Math.round(r.bottom + 10) + 'px' : ''; if (tapa && r.bottom + 10 + bh > H - 60) d.style.top = Math.max(4, Math.round(r.top - bh - 10)) + 'px'; // arriba, donde los cofres; si eso tapa lo señalado, se baja
 }
 setInterval(() => { const T2 = window.tuto; if (!T2.activo) {
     if (!E.tutoHecho || !E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 8000) return;

@@ -235,3 +235,8 @@ body.movil #panel .ficha-heroe .dato small { color: #c8a878 !important; font-siz
 body.movil #panel .ficha-heroe .dato b { font-size: 15px !important; }
 body.movil #panel .ficha-heroe .dato:nth-child(1) b { color: #ff7a6a !important; } body.movil #panel .ficha-heroe .dato:nth-child(2) b { color: #7ee07a !important; }
 body.movil #panel .ficha-heroe .dato:nth-child(3) b { color: #7ab8ff !important; } body.movil #panel .ficha-heroe .dato:nth-child(4) b { color: #ffd84a !important; }
+
+/* Tutorial arriba, en la franja de los cofres; si tapa lo que señala, justo debajo de la franja */
+body.movil #tuto, body.movil #tuto:not(.abajo) { top: 4px; bottom: auto; width: min(96vw, 440px); padding: 8px 12px 6px; border-width: 12px; font-size: 13px; line-height: 1.35; }
+body.movil #tuto b { font-size: 14px; margin-bottom: 2px; } body.movil #tuto .tuto-pie { margin-top: 4px; }
+body.movil #tuto.bajo { top: calc(var(--barH, 80px) + 4px); }
