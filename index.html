@@ -344,26 +344,29 @@
 window.ES_WEB = true;
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js"></script>
-<script src="datos.js"></script>
-<script src="criatura.js"></script>
-<script src="fondo.js"></script>
-<script src="mazmorra.js"></script>
-<script src="juego.js"></script>
-<script src="ui.js"></script>
-<script src="aldea.js"></script>
-<script src="misiones.js"></script>
+<script src="disenos-web.js?v=1797904928461"></script>
+<script src="datos.js?v=1797904928461"></script>
+<script src="criatura.js?v=1797904928461"></script>
+<script src="fondo.js?v=1797904928461"></script>
+<script src="mazmorra.js?v=1797904928461"></script>
+<script src="juego.js?v=1797904928461"></script>
+<script src="ui.js?v=1797904928461"></script>
+<script src="aldea.js?v=1797904928461"></script>
+<script src="misiones.js?v=1797904928461"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
-document.body.style.background = '#0e0c16'; window.MOVIL = window.innerHeight > window.innerWidth; setTimeout(() => {
+document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); wk.onmessage = () => { if (document.hidden && typeof actualizar === 'function') { try { const ahora = performance.now(), dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; actualizar(dt); dibujar(); if (typeof alCuadro === 'function') alCuadro(dt); } catch (e) {} } }; } window.MOVIL = window.innerHeight > window.innerWidth; setTimeout(() => {
   // Ventana flotante tipo vídeo (imagen en imagen): copia la escena a un vídeo.
   const bot = document.getElementById('botones'); if (!bot) return;
   const b = document.createElement('button'); b.textContent = 'Flotar'; b.title = 'Ver la franja flotando sobre otras apps'; bot.prepend(b);
-  const mix = document.createElement('canvas'); mix.width = 760; mix.height = 96; const mx = mix.getContext('2d'); let vid = null, bucle = null;
+  const mix = document.createElement('canvas'); mix.width = 380; mix.height = 160; const mx = mix.getContext('2d'); let vid = null, bucle = null;
   b.onclick = async () => {
     try {
       if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; } if (vid && vid.webkitPresentationMode === 'picture-in-picture') { vid.webkitSetPresentationMode('inline'); return; }
-      const pinta = () => { const e = document.getElementById('escena'), c = document.getElementById('capa'); mx.clearRect(0, 0, 760, 96); if (e) mx.drawImage(e, 0, 0, 760, 96); if (c) mx.drawImage(c, 0, 0, 760, 96); };
+      const pinta = () => { const e = document.getElementById('escena'), c = document.getElementById('capa'); mx.imageSmoothingEnabled = false; mx.fillStyle = '#120e1c'; mx.fillRect(0, 0, 380, 160);
+        const x0 = S.verJardin || S.modoLiga ? 0 : 190, an = S.verJardin || S.modoLiga ? 760 : 380, alto = Math.round(96 * 380 / an), y0 = 160 - alto;
+        if (e) mx.drawImage(e, x0, 0, an, 96, 0, y0, 380, alto); if (c) mx.drawImage(c, x0 * c.width / 760, 0, an * c.width / 760, c.height, 0, y0, 380, alto);
+        mx.fillStyle = '#ffd36b'; mx.font = 'bold 22px Segoe UI, sans-serif'; mx.textBaseline = 'middle'; mx.textAlign = 'left'; const z = document.getElementById('hZona'), o = document.getElementById('hOro'); mx.fillText((z && z.textContent) || '', 12, y0 / 2); mx.textAlign = 'right'; mx.fillText(((o && o.textContent) || '') + ' oro', 368, y0 / 2); };
       pinta(); clearInterval(bucle); bucle = setInterval(pinta, 50);
       if (!vid) { vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.srcObject = mix.captureStream(20); vid.style.cssText = 'position:fixed;left:0;bottom:0;width:76px;height:10px;opacity:0.01;pointer-events:none'; document.body.append(vid); vid.addEventListener('leavepictureinpicture', () => clearInterval(bucle)); }
       await vid.play(); if (vid.requestPictureInPicture && document.pictureInPictureEnabled) await vid.requestPictureInPicture(); else if (vid.webkitSupportsPresentationMode && vid.webkitSupportsPresentationMode('picture-in-picture')) vid.webkitSetPresentationMode('picture-in-picture'); else throw new Error('sin PiP');
