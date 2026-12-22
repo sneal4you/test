@@ -15,12 +15,13 @@ const NUEVAS = [
   ['desb_cubo', 'Cubo', 'Desbloquea el cubo (síntesis y mejora de objetos)'], ['desb_aldea', 'Aldea', 'Desbloquea la aldea'],
   ['desb_jardin', 'Jardín', 'Desbloquea el jardín: jugar, dar de comer y criar'], ['desb_arcon', 'Arcón', 'Desbloquea el arcón'],
   ['auto_runas', 'Runas automáticas', 'Las runas se usan solas'], ['auto_cofres', 'Cofres automáticos', 'Los cofres se abren solos'],
-  ['descanso', 'Descanso', '+15 % de lo que se gana sin jugar'], ['desb_maz', 'Mazmorras', 'Desbloquea las mazmorras del mapa (oro y recursos)'],
+  ['descanso', 'Descanso', '+15 % de lo que se gana sin jugar'], ['alm_runas', 'Arcón de runas', 'Guarda más runas (20 → 40, y +30 por nivel)'], ['alm_mat', 'Arcón de materiales', 'Guarda más materiales, piedras e incubadoras'], ['desb_maz', 'Mazmorras', 'Desbloquea las mazmorras del mapa (oro y recursos)'],
 ];
 for (const [id, nombre, desc] of NUEVAS) if (!MEJORAS.some((m) => m.id === id)) MEJORAS.push({ id, nombre, desc, max: 99 });
 { const v = MEJORAS.find((m) => m.id === 'vinculo'); if (v) v.desc = 'Desbloquea un hueco más en el equipo (2.º y 3.er Kizuna)'; }
 // Total que da una mejora con n niveles (para la lista de bonos).
 const TOTAL_MEJORA = {
+  alm_runas: (n) => `${n ? 40 + 30 * (n - 1) : 20} runas`, alm_mat: (n) => `${n ? 60 + 60 * (n - 1) : 30} de cada material`,
   fuerza: (n) => `+${5 * n} % de daño`, vitalidad: (n) => `+${5 * n} % de vida`, coraza: (n) => `+${5 * n} % de resistencia`, reflejos: (n) => `+${3 * n} % de cadencia`,
   critico: (n) => `+${n} % de crítico`, cazador: (n) => `+${5 * n} % de daño a jefes`, curacion: (n) => `+${6 * n} % a las curaciones`, escudos: (n) => `+${6 * n} % a las protecciones`,
   codicia: (n) => `+${8 * n} % de oro`, sabiduria: (n) => `+${8 * n} % de exp`, oro_bicho: (n) => `+${15 * n} % de oro por bicho`, oro_jefe: (n) => `+${20 * n} % de oro por jefe`,
@@ -35,12 +36,12 @@ const TOTAL_MEJORA = {
 // ---------- el cielo: 7 constelaciones ----------
 // Cada rama: [mejora, niveles]. El orden es el camino: lo básico y barato primero.
 const CIELO = [
-  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['mochila', 2], ['desb_cubo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_maz', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
+  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['alm_runas', 1], ['mochila', 2], ['alm_mat', 1], ['desb_cubo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_maz', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
   { nombre: 'Fortuna', col: '#ffd36b', b: 70, efs: [['oro_bicho', 3], ['oro_fase', 3], ['codicia', 3], ['oro_jefe', 3], ['oro_acto', 3], ['oro_bicho', 5], ['oro_fase', 5], ['codicia', 5], ['oro_jefe', 5], ['oro_acto', 5], ['codicia', 7]] },
   { nombre: 'Sabio', col: '#8fffb0', b: 70, efs: [['exp_bicho', 3], ['exp_fase', 3], ['sabiduria', 3], ['exp_jefe', 3], ['exp_acto', 3], ['exp_bicho', 5], ['exp_fase', 5], ['sabiduria', 5], ['exp_jefe', 5], ['exp_acto', 5], ['sabiduria', 7]] },
   { nombre: 'Guerrero', col: '#ff7a6a', b: 90, efs: [['fuerza', 3], ['critico', 2], ['reflejos', 2], ['cazador', 3], ['fuerza', 5], ['critico', 3], ['reflejos', 3], ['cazador', 5], ['fuerza', 5], ['critico', 5], ['reflejos', 4], ['cazador', 5], ['fuerza', 7], ['critico', 5]] },
   { nombre: 'Guardián', col: '#7fd4ff', b: 90, efs: [['vitalidad', 3], ['coraza', 3], ['curacion', 3], ['escudos', 3], ['vitalidad', 5], ['coraza', 5], ['curacion', 5], ['escudos', 5], ['vitalidad', 7], ['coraza', 7], ['curacion', 6], ['escudos', 6]] },
-  { nombre: 'Tesoro', col: '#ff9ad8', b: 110, efs: [['botin', 3], ['grado_gema', 1], ['grado_pildora', 1], ['grado_aura', 1], ['runico', 3], ['grado_gema', 2], ['grado_pildora', 2], ['grado_aura', 2], ['auto_cofres', 1], ['botin', 5], ['grado_gema', 3], ['grado_pildora', 3], ['grado_aura', 3], ['runico', 5], ['piedra', 5], ['grado_gema', 3], ['grado_pildora', 3], ['grado_aura', 3], ['forja', 5]] },
+  { nombre: 'Tesoro', col: '#ff9ad8', b: 110, efs: [['botin', 3], ['grado_gema', 1], ['grado_pildora', 1], ['grado_aura', 1], ['runico', 3], ['grado_gema', 2], ['grado_pildora', 2], ['grado_aura', 2], ['auto_cofres', 1], ['botin', 5], ['grado_gema', 3], ['grado_pildora', 3], ['grado_aura', 3], ['runico', 5], ['piedra', 5], ['grado_gema', 3], ['grado_pildora', 3], ['grado_aura', 3], ['forja', 5], ['alm_runas', 9], ['alm_mat', 9]] },
   { nombre: 'Vínculo', col: '#c8a0ff', b: 100, efs: [['afinidad', 3], ['zancada', 3], ['auto_runas', 1], ['descanso', 3], ['afinidad', 4], ['zancada', 5], ['descanso', 5], ['afinidad', 3], ['descanso', 7]] },
 ];
 // Antes de rehacer el árbol: lo gastado en el árbol antiguo se devuelve en oro y se regalan los desbloqueos que ya se tenían.

@@ -77,3 +77,41 @@ if (!MEJORAS.some((m) => m.id === 'desb_maz')) MEJORAS.push({ id: 'desb_maz', no
 // (en el móvil no puede sonar hasta el primer toque; por eso espera a que haya habido uno)
 { let tocado = false; ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.addEventListener(t, () => { tocado = true; }, { capture: true, passive: true }));
   setInterval(() => { if (!tocado || S.fase === 'nacer' || S.eclosion) return; if (!musica || musica.parado) { musica = null; musicaIntro(); } }, 3000); }
+
+// ---------- almacenes: runas y materiales tienen tope; se amplían (caro) en la constelación ----------
+const capRunas = () => mej('alm_runas') > 0 ? 40 + 30 * (mej('alm_runas') - 1) : 20;            // total de runas
+const capMat = () => mej('alm_mat') > 0 ? 60 + 60 * (mej('alm_mat') - 1) : 30;                   // de cada material
+const capPiedras = () => 3 + 3 * mej('alm_mat');                                                  // de cada tipo de piedra
+const capIncub = () => 2 + mej('alm_mat');
+if (!E.almV) { // partidas que ya existían: se regala el almacén justo para lo que ya tienen
+  E.almV = 1; E.mejoras = E.mejoras || {}; const tr = Object.values(E.runas).reduce((a, b) => a + b, 0), tm = Math.max(0, ...Object.values(E.materiales || {}));
+  if (tr > 20) E.mejoras.alm_runas = Math.max(E.mejoras.alm_runas || 0, 1 + Math.ceil(Math.max(0, tr - 40) / 30));
+  if (tm > 30) E.mejoras.alm_mat = Math.max(E.mejoras.alm_mat || 0, 1 + Math.ceil(Math.max(0, tm - 60) / 60));
+}
+{ let avisado = 0; setInterval(() => { // lo que no cabe se convierte en oro
+  let oro = 0; const tot = Object.values(E.runas).reduce((a, b) => a + b, 0); let sobra = tot - capRunas();
+  if (sobra > 0) for (const k of Object.keys(E.runas).sort((a, b) => E.runas[b] - E.runas[a])) { while (sobra > 0 && E.runas[k] > 0) { E.runas[k]--; sobra--; oro += 50 * nivelProf(E.prof); } }
+  for (const k in E.materiales) { const x = E.materiales[k] - capMat(); if (x > 0) { E.materiales[k] -= x; oro += x * 20 * nivelProf(E.prof); } }
+  for (const k in E.piedras) { const x = E.piedras[k] - capPiedras(); if (x > 0) { E.piedras[k] -= x; oro += x * 200 * nivelProf(E.prof); } }
+  { const x = (E.incubadoras || 0) - capIncub(); if (x > 0) { E.incubadoras -= x; oro += x * 300 * nivelProf(E.prof); } }
+  if (oro) { E.oro += oro; if (Date.now() > avisado) { avisado = Date.now() + 20000; aviso(`Almacén lleno: lo que no cabe se vende (+${fmt(oro)} oro). Amplíalo en la constelación.`, '#ffb070'); } }
+}, 1000); }
+
+// ---------- inventario con tres vistas: equipo, runas y materiales (todo lo que tienes, a la vista) ----------
+let vistaInv = 'equipo';
+{ const eqAntes = pEquipo; pEquipo = function () {
+  const r = eqAntes(); const i = r.findIndex((n) => n && n.querySelector && (n.classList.contains('inv10') || n.querySelector('.inv10'))); if (i < 0) return r;
+  const tabs = h('div', { class: 'subtabs vistas-inv' }, [['equipo', 'Equipo'], ['runas', `Runas ${Object.values(E.runas).reduce((a, b) => a + b, 0)}/${capRunas()}`], ['mat', 'Materiales']].map(([k, t]) => h('button', { class: vistaInv === k ? 'activo' : '', onclick: () => { vistaInv = k; pintarPanel(); } }, t)));
+  const casilla2 = (src, n, titulo, fallback) => { const d = h('div', { class: 'obj especial', title: titulo }); if (src) { const im = new Image(); im.src = src; im.onerror = () => { im.replaceWith(fallback ? fallback() : ''); }; d.append(im); } else if (fallback) d.append(fallback()); d.append(h('b', { class: 'cnt' }, fmt(n))); return d; };
+  if (vistaInv === 'runas') {
+    const ks = Object.keys(E.runas).filter((k) => E.runas[k] > 0).sort();
+    r[i] = h('div', { class: 'rejilla inv10' }, ks.length ? ks.map((k) => { const [el, hk] = k.split(':'), d = (HABS[el] || []).find((x) => x.k === hk); return casilla2(`iconos/runas/${el}-${hk}.png`, E.runas[k], `${d ? d.nombre : k}\n${ELEMENTOS[el].nombre} · tienes ${E.runas[k]}`, () => { const c = lienzo(40, 40); pintarRuna(c.getContext('2d'), 20, 20, 36, el, hk); return c; }); }) : [h('p', { class: 'tenue mini' }, 'No tienes runas. Caen de los enemigos y de los jefes.')]);
+  } else if (vistaInv === 'mat') {
+    const M = E.materiales, l = [];
+    for (const k of Object.keys(MATERIALES)) l.push(casilla2(`iconos/materiales/${k}.png`, M[k] || 0, `${MATERIALES[k].nombre}\nTienes ${M[k] || 0} de ${capMat()}`));
+    l.push(casilla2('iconos/incubadora.png', E.incubadoras || 0, `Incubadora\nPara criar en el jardín · tienes ${E.incubadoras || 0} de ${capIncub()}`));
+    for (const el of Object.keys(ELEMENTOS)) l.push(casilla2(`iconos/piedras/${el}.png`, E.piedras[el] || 0, `Piedra de evolución de ${ELEMENTOS[el].nombre}\nTienes ${E.piedras[el] || 0} de ${capPiedras()}`));
+    r[i] = h('div', { class: 'rejilla inv10' }, l);
+  }
+  r.splice(i, 0, tabs); return r;
+}; }

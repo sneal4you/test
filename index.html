@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
-<link rel="stylesheet" href="movil.css?v=1797944124415">
+<link rel="stylesheet" href="movil.css?v=1797944320472">
 <style>html.pre body { visibility: hidden; }</style>
 <script>if (innerHeight > innerWidth) document.documentElement.classList.add('pre'); /* en vertical no se enseña nada hasta que el diseño móvil está listo */</script>
 <title>Kizuna</title>
@@ -341,6 +341,7 @@
   .lista-hab.compacta .tier { min-height: 34px !important; padding: 2px 8px !important; } .lista-hab.compacta b { font-size: 13px !important; } .lista-hab.compacta small { font-size: 11px !important; } .lista-hab.compacta .mas { width: 30px !important; height: 28px !important; font-size: 18px !important; } .lista-hab.compacta { gap: 3px !important; }
   .mazs { display: flex; flex-direction: column; gap: 8px; } .maz { padding: 8px; border: 2px solid; border-radius: 6px; background: rgba(20,16,30,.7); } .maz b { display: block; font-size: 14px; } .maz .fila { margin: 6px 0 0; justify-content: center; } .difs button { font-weight: 800; }
   .huevo canvas { image-rendering: auto !important; } /* huevos en alta resolución: reducidos con suavizado */
+  .obj.especial { position: relative; } .obj.especial img, .obj.especial canvas { width: 80%; height: 80%; image-rendering: pixelated; } .obj.especial .cnt { position: absolute; right: 2px; bottom: 1px; font: 800 10px 'Segoe UI'; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
   .adn { font-size: 9px; color: #8fffb0; font-weight: 700; } 
   .cubo-nv { padding: 6px 8px; margin-bottom: 6px; background: rgba(40,30,60,.6); border: 1px solid #6a4f9a; border-radius: 6px; } .cubo-nv b { color: #e0c8ff; }
   .obj .nvo { position: absolute; left: 2px; bottom: 1px; font: 800 9px 'Segoe UI'; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; pointer-events: none; line-height: 1; } .obj .nvo.alto { color: #ff4a4a; } /* rojo: pide más nivel que el Kizuna elegido */
@@ -369,17 +370,17 @@ window.ES_WEB = true;
 if (/[?&]borrar/.test(location.search)) { localStorage.removeItem('barrabichos-v2'); history.replaceState(null, '', location.pathname); }
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js?v=1797944124415"></script>
-<script src="datos.js?v=1797944124415"></script>
-<script src="criatura.js?v=1797944124415"></script>
-<script src="fondo.js?v=1797944124415"></script>
-<script src="mazmorra.js?v=1797944124415"></script>
-<script src="juego.js?v=1797944124415"></script>
-<script src="ui.js?v=1797944124415"></script>
-<script src="aldea.js?v=1797944124415"></script>
-<script src="misiones.js?v=1797944124415"></script>
-<script src="constelacion.js?v=1797944124415"></script>
-<script src="progreso.js?v=1797944124415"></script>
+<script src="disenos-web.js?v=1797944320472"></script>
+<script src="datos.js?v=1797944320472"></script>
+<script src="criatura.js?v=1797944320472"></script>
+<script src="fondo.js?v=1797944320472"></script>
+<script src="mazmorra.js?v=1797944320472"></script>
+<script src="juego.js?v=1797944320472"></script>
+<script src="ui.js?v=1797944320472"></script>
+<script src="aldea.js?v=1797944320472"></script>
+<script src="misiones.js?v=1797944320472"></script>
+<script src="constelacion.js?v=1797944320472"></script>
+<script src="progreso.js?v=1797944320472"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
 document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); wk.onmessage = () => { if (document.hidden && typeof actualizar === 'function') { try { const ahora = performance.now(), dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; actualizar(dt); dibujar(); if (typeof alCuadro === 'function') alCuadro(dt); } catch (e) {} } }; } window.MOVIL = window.innerHeight > window.innerWidth; /* el botón Flotar (imagen en imagen) se quitó: el juego sigue avanzando en segundo plano con el Worker */ 
@@ -390,6 +391,6 @@ document.addEventListener('touchstart', (e) => { tocando = true; tocar('mousedow
 document.addEventListener('touchmove', (e) => { if (tocando) { tocar('mousemove', e.touches[0], e); if (e.target.closest && e.target.closest('canvas, .obj')) e.preventDefault(); } }, { passive: false });
 document.addEventListener('touchend', (e) => { tocando = false; const t = e.changedTouches[0]; tocar('mouseup', t, e); }, { passive: true });
 </script>
-<script src="movil.js?v=1797944124415"></script>
+<script src="movil.js?v=1797944320472"></script>
 </body>
 </html>
