@@ -295,3 +295,7 @@ body.movil #mBarra.jefe-activo .relleno { background: linear-gradient(#ff9a7a, #
 body.movil #mBarra.jefe-activo i.actual { background: #ff4a4a; width: calc(var(--u) * 30px); height: calc(var(--u) * 30px); border-radius: 4px; box-shadow: 0 0 0 2px #2a0408, 0 0 14px #ff4a4a; }
 @keyframes barraJefe { 50% { box-shadow: 0 0 0 3px #ff8a6a, 0 0 24px #ff2a2a, inset 0 1px 3px #000; } }
 body.movil #zonasJ.ver { top: calc(var(--navH, 80px) + var(--u, 0.57) * 175px) !important; }
+body.movil:not(.menu-lleno) #tuto, body.movil:not(.menu-lleno) #tuto:not(.abajo) { top: calc(var(--navH, 80px) + var(--u, .57) * 172px); } /* debajo de la línea de cofres y Jardín */
+body.movil.menu-lleno.con-tuto #panel { bottom: var(--tutoH, 120px) !important; }
+body.movil .cielo-lleno { height: auto !important; }
+body.movil.menu-lleno #bSonido { visibility: hidden; }

@@ -194,7 +194,7 @@ function pMapa() {
       h('h3', null, nombrePlanta(E.prof)), h('p', { class: 'tenue' }, `Salvajes de nivel ${nivelProf(E.prof)}. El grupo explora solo; el jefe guarda la salida a la planta siguiente.`),
       h('h3', null, 'Viajar'), h('div', { class: 'fila' }, h('button', { onclick: () => mover(-1) }, '◀'), etiqueta, h('button', { onclick: () => mover(1) }, '▶'), h('button', { onclick: () => { nuevaPlanta(destino); pintarPanel(); } }, 'Ir')),
       h('div', { class: 'fila' }, conmutador('Repetir esta planta', 'repetir')),
-      h('div', { class: 'fila' }, conmutador('Repartir habilidades solo', 'autoHab'), conmutador('Mapa en la franja', 'verMapa')),
+      h('div', { class: 'fila' }, conmutador('Mapa en la franja', 'verMapa')),
       h('h3', null, 'Leyenda'), h('div', { class: 'mini tenue', style: 'line-height:1.7' }, 'Cruz: tu grupo · Verde: entrada · Amarillo: cofre · Azul: fuente · Rojo: jefe')),
   ];
 }
@@ -286,8 +286,7 @@ function pFusion() {
     h('div', { class: 'fila' }, RAREZAS.slice(0, 4).map((r, i) => h('div', { class: 'obj', style: `background:${tono(r.color, 0.5)};border-color:${tono(r.color, 0.3)};width:96px;height:52px;flex-direction:column` },
       h('b', null, E.inv.filter((x) => x.r === i).length), h('small', null, r.nombre)))),
     h('div', { class: 'fila' }, h('button', { onclick: () => { fusionar(); pintarPanel(); } }, 'Fusionar'),
-      h('button', { onclick: () => { E.inv.filter((x) => x.r === 0).forEach(vender); pintarPanel(); } }, 'Vender comunes'),
-      h('button', { class: E.autoEq ? 'activo' : '', onclick: () => { E.autoEq = !E.autoEq; pintarPanel(); } }, `Auto-equipar: ${E.autoEq ? 'sí' : 'no'}`))];
+      h('button', { onclick: () => { E.inv.filter((x) => x.r === 0).forEach(vender); pintarPanel(); } }, 'Vender comunes'))];
 }
 
 // Habilidades: solo suben con runas.
@@ -374,8 +373,7 @@ function pFusion() {
       E.inv.map((it) => h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\n${textoStats(it.s)}\nClic derecho: vender (${fmt(valorVenta(it))})`, oncontextmenu: () => { vender(it); pintarPanel(); } }, iconoObjeto(it))),
       Array.from({ length: Math.max(0, Math.max(35, huecosMochila()) - E.inv.length) }, () => h('div', { class: 'obj vacio' }))),
     h('div', { class: 'subtabs' }, h('button', { onclick: () => { pest = 'cubo'; pintarPanel(); } }, 'Ir al cubo'),
-      h('button', { onclick: () => { E.inv.filter((x) => x.r === 0).forEach(vender); pintarPanel(); } }, 'Vender blancos'),
-      h('button', { class: E.autoEq ? 'activo' : '', onclick: () => { E.autoEq = !E.autoEq; pintarPanel(); } }, 'Auto-equipar'))];
+      h('button', { onclick: () => { E.inv.filter((x) => x.r === 0).forEach(vender); pintarPanel(); } }, 'Vender blancos'))];
 }
 
 // ---------- Cubo de síntesis ----------
@@ -818,10 +816,10 @@ function comprarNodo(n) {
 }
 let arbolCam = { x: 0, y: 0 }, nodoArbol = 'origen', arbolZoom = 1.1, arbolAjustar = true, toqueArbol = 0; // se abre con zoom suficiente para leer cada estrella
 pMejoras = function () {
-  const pt = parseFloat(document.body.style.getPropertyValue('--panTop')) || 160, H = window.MOVIL ? Math.max(320, Math.round((370 * (window.innerHeight - pt - 110)) / (window.innerWidth - 40))) : 320; // en el móvil el cielo ocupa todo el menú
+  const pt = parseFloat(document.body.style.getPropertyValue('--panTop')) || 160, tH = document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0, H = window.MOVIL ? Math.max(320, Math.round((370 * (window.innerHeight - pt - 110 - tH)) / (window.innerWidth - 40))) : 320; // en el móvil el cielo ocupa todo el menú
   const cv = lienzo(370, H); cv.className = 'cielo';
   if (arbolAjustar) { arbolAjustar = false; let x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const q of NODOS) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
-    arbolCam = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; arbolZoom = lim(Math.min(370 / (x1 - x0 + 60), H / (y1 - y0 + 60)), 0.2, 1.6); } // el cielo entero a la vista
+    arbolCam = { x: 0, y: 0 }; arbolZoom = 1.6; } // se abre con el zoom al máximo sobre el Origen; pellizcando se ve el cielo entero
   const W = 370, aPant = (n) => [W / 2 + (n.x - arbolCam.x) * arbolZoom, H / 2 + (n.y - arbolCam.y) * arbolZoom];
   const pinta = () => {
     const g = cv.getContext('2d'), r = rngSem(77);

@@ -113,8 +113,9 @@ let verBonos = false; // la lista de bonos va plegada para que el menú se vea e
   const autos = [['auto_runas', 'autoHab', 'Usar runas solo'], ['auto_cofres', 'autoCofres', 'Abrir cofres solo']].filter(([id]) => mej(id) > 0);
   const bonos = [...new Set(NODOS.map((q) => q.ef))].filter((id) => mej(id) > 0).map((id) => { const mm = MEJORAS.find((x) => x.id === id), t = TOTAL_MEJORA[id]; return h('div', { class: 'bono' }, h('span', null, mm ? mm.nombre : id), h('b', null, t ? t(mej(id)) : '✓')); });
   const on = (k) => E[k] !== false && (k !== 'autoHab' || E.autoHab);
+  if (n.rama < 0) info.append(h('button', { class: E.autoEq ? 'activo' : '', onclick: () => { E.autoEq = !E.autoEq; pintarPanel(); } }, `Equipar solo lo mejor: ${E.autoEq ? 'sí' : 'no'}`)); // el Origen guarda los automáticos de siempre
+  { const au = autos.find(([id]) => id === n.ef); if (au) { const [, k, t] = au; info.append(h('button', { class: on(k) ? 'activo' : '', onclick: () => { E[k] = !on(k); pintarPanel(); } }, `${t}: ${on(k) ? 'sí' : 'no'}`)); } } // el automático se enciende y apaga en su propia estrella
   const chips = h('div', { class: 'chips-cielo' },
-    autos.map(([, k, t]) => h('button', { class: on(k) ? 'activo' : '', onclick: () => { E[k] = !on(k); pintarPanel(); } }, `${t}: ${on(k) ? 'sí' : 'no'}`)),
     oroEnEstrellas() ? h('button', { class: Date.now() < confirmaRecolocar ? 'activo' : '', onclick: () => { if (Date.now() < confirmaRecolocar) { confirmaRecolocar = 0; recolocarEstrellas(); } else { confirmaRecolocar = Date.now() + 4000; aviso('Toca otra vez para apagar todas las estrellas (recuperas el 90 % del oro)', '#ffd36b'); } pintarPanel(); } }, Date.now() < confirmaRecolocar ? '¿Seguro?' : 'Recolocar') : null,
     bonos.length ? h('button', { class: verBonos ? 'activo' : '', onclick: () => { verBonos = !verBonos; pintarPanel(); } }, `Bonos (${bonos.length})`) : null);
   if (window.MOVIL) { // todo dentro del cielo: chips arriba, la estrella elegida abajo y los bonos encima si se piden

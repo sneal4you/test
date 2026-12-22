@@ -529,7 +529,8 @@ let antes = performance.now();
 { let oculto = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { oculto = Date.now(); return; } if (!oculto) return; const s = (Date.now() - oculto) / 1000; oculto = 0; if (s > 1) E.huevos.forEach((h) => { h.t -= s; }); }); } /* los huevos cuentan tiempo real aunque la app esté minimizada */
 function cuadro() {
   const ahora = performance.now(), dt = PRUEBA ? 1 / 60 : Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
-  for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
+  const pausaTuto = window.tuto && window.tuto.activo && window.MOVIL && (panelAbierto || S.verJardin); // en un tutorial, el combate espera mientras no lo miras
+  if (!pausaTuto) for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
   if (TURBO === 1 || (cuadro.n = (cuadro.n || 0) + 1) % 20 === 0) dibujar(); // en las simulaciones casi no se dibuja: nadie lo ve
   if (typeof alCuadro === 'function') alCuadro(dt);
   if (!PRUEBA) requestAnimationFrame(cuadro);
