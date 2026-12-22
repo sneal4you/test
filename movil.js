@@ -5,7 +5,7 @@
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const frenteM = document.createElement('canvas'); frenteM.id = 'frenteM'; document.body.append(frenteM); // la capa más cercana a la cámara, por DELANTE de los Kizuna
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
-  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><img id="mClima" alt=""><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bFlotarM">Flotar</button><button id="bJardinM"></button>'; document.body.append(juegoM);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><img id="mClima" alt=""><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bJardinM"></button>'; document.body.append(juegoM);
   window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
   let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
@@ -38,14 +38,14 @@
     document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 380 : RECORTE_AN; if (!ancha) panX = 190; const x0 = ancha ? panX : RECORTE_X;
     // De arriba abajo (en unidades de una pantalla de 720 de ancho): cofres 140, barra de menús 140 y el juego hasta abajo. Un menú abierto ocupa todo lo de debajo de la barra de menús.
     const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u), juegoH = Math.round(380 * u);
-    document.body.style.setProperty('--barH', barH + 'px'); document.body.style.setProperty('--navH', navH + 'px'); document.body.style.setProperty('--u', u);
+    document.body.style.setProperty('--barH', '0px'); document.body.style.setProperty('--navH', navH + 'px'); /* sin franja de cofres: la barra de menús va arriba del todo */ document.body.style.setProperty('--u', u);
     const sueloY = H - Math.round(130 * u), top = Math.round(sueloY - 81 * k);
     geo = { top, h, k, x0, u, sueloY }; { const f = $('filaBotin'); if (f) { ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); f.style.setProperty('zoom', (barH * 0.8 / 74).toFixed(3), 'important'); } } $('log').style.setProperty('width', 'auto', 'important');
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     if (!panelAbierto) { document.body.classList.remove('menu-alto'); const c0 = $('contenido'); if (c0 && c0.style.zoom) c0.style.zoom = ''; }
     const alto = panelAbierto && document.body.classList.contains('menu-alto'); /* un menú que no cabe ocupa también el hueco del combate */
-    const panTop = barH + navH, panBot = 4; document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
-    const jt = barH + navH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - jt) + 'px' }); juegoM.classList.remove('marco'); juegoM.style.visibility = panelAbierto ? 'hidden' : ''; document.body.classList.toggle('menu-lleno', !!panelAbierto); /* con un menú abierto no se ve la batalla */
+    const panTop = navH, panBot = 4; document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
+    const jt = navH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - jt) + 'px' }); juegoM.classList.remove('marco'); juegoM.style.visibility = panelAbierto ? 'hidden' : ''; document.body.classList.toggle('menu-lleno', !!panelAbierto); /* con un menú abierto no se ve la batalla */
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
     const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
     document.body.style.setProperty('--altoV', Math.floor(hueco / kp) + 'px'); // alto exacto del marco del menú (sin zoom)
@@ -209,7 +209,7 @@
   function pintarBarra() {
     { const b = $('mBarra'), N = PLANTAS_POR_ZONA, ver = !S.verJardin && !S.modoLiga && !S.duelo && S.fase !== 'elegir' && S.fase !== 'nacer'; b.style.visibility = ver ? '' : 'hidden';
       if (ver) { const f = E.prof % N, m = b.lastChild; if (m.children.length !== N) m.replaceChildren(...Array.from({ length: N }, (_, i) => { const d = document.createElement('i'); d.style.left = (i / (N - 1)) * 100 + '%'; if (i === N - 1) d.className = 'jefe'; return d; }));
-        if (b._f !== f) { b._f = f; [...m.children].forEach((d, i) => { d.classList.toggle('hecha', i < f); d.classList.toggle('actual', i === f); }); b.firstChild.style.width = (f / (N - 1)) * 100 + '%'; } } } // barra del acto: se llena fase a fase hasta el jefe
+        if (b._f !== f) { b._f = f; [...m.children].forEach((d, i) => { d.classList.toggle('hecha', i < f); d.classList.toggle('actual', i === f); }); b.firstChild.style.width = (f / (N - 1)) * 100 + '%'; } b.classList.toggle('jefe-activo', (S.enemigos || []).some((e) => e.c && e.c.jefe && e.c.vida > 0)); } } // barra del acto: se llena fase a fase hasta el jefe
     const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';
     if (!vert) $('log').style.setProperty('width', AN + 'px', 'important');
   }
@@ -278,7 +278,7 @@
   { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) { panel.scrollTop = 0; const ct = document.getElementById('contenido'); if (ct) ct.scrollTop = 0; } pv = pest; ab = panelAbierto; } }, 100); }
 
   // Botón de sonido: la música arranca dentro del toque (lo que el navegador siempre permite) o se silencia.
-  const bSon = document.createElement('button'); bSon.id = 'bSonido'; barra.append(bSon);
+  const bSon = document.createElement('button'); bSon.id = 'bSonido'; document.body.append(bSon); // abajo a la derecha, junto a Flotar
   const pintarSon = () => {
     bSon.setAttribute('aria-label', 'Sonido');
     bSon.setAttribute('aria-pressed', String(!E.mudo));
@@ -315,7 +315,7 @@
   { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarMenu(); }); }).observe(panel, { childList: true, subtree: true }); }
 
   // Flotar: el combate en una ventanita de vídeo (imagen en imagen) que se ve encima de otras apps.
-  { const b = $('bFlotarM'), mix = document.createElement('canvas'); mix.width = 640; mix.height = 360; const mx = mix.getContext('2d'); let vid = null, bucle = null;
+  { const b = document.createElement('button'); b.id = 'bFlotarM'; b.title = 'Flotar: el juego en una ventanita encima de otras apps'; document.body.append(b); const mix = document.createElement('canvas'); mix.width = 640; mix.height = 360; const mx = mix.getContext('2d'); let vid = null, bucle = null;
     if (!document.pictureInPictureEnabled) b.style.display = 'none';
     const pinta = () => { // copia lo que se ve del combate: un recorte 16:9 alrededor del suelo, con todas sus capas
       const W = window.innerWidth, ch = W * 9 / 16, cy = Math.max(0, (geo.sueloY || window.innerHeight * 0.7) - ch * 0.72), kx = mix.width / W;

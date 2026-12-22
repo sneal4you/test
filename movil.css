@@ -275,3 +275,23 @@ body.movil .cielo-lleno .info-estrella.integrada { position: absolute; left: 6px
 body.movil .cielo-lleno .info-estrella.integrada .ie-desc { font-size: 12px; } body.movil .cielo-lleno .info-estrella.integrada button { padding: 3px 8px !important; }
 body.movil .cielo-lleno .bonos.flotan { position: absolute; top: 40px; right: 6px; left: 30%; max-height: 55%; overflow: auto; background: rgba(12, 10, 26, .9); border: 2px solid #4a4a7a; border-radius: 8px; padding: 6px; font-size: 11px; }
 body.movil .cielo-lleno canvas.cielo { aspect-ratio: auto !important; }
+
+/* ===== Sin franja de cofres: los cofres van debajo de la barra del acto; Sonido y Flotar abajo a la derecha ===== */
+body.movil #barraM { top: calc(var(--navH) + var(--u, .57) * 80px) !important; height: calc(var(--u, .57) * 76px) !important; left: 0 !important; right: calc(var(--u, .57) * 200px) !important; background: none !important; border: none !important; box-shadow: none !important; pointer-events: none; padding: 0 !important; justify-content: center !important; }
+body.movil #barraM::before, body.movil #barraM::after { display: none !important; }
+body.movil #cofresM { pointer-events: auto; }
+body.movil #cofresM .cm { width: calc(var(--u, .57) * 70px) !important; }
+body.movil.menu-lleno #barraM { visibility: hidden; }
+body.movil #bSonido, body.movil #bFlotarM { position: fixed !important; top: auto !important; transform: none !important; bottom: calc(var(--u, .57) * 20px + env(safe-area-inset-bottom)); width: 44px !important; height: 44px !important; z-index: 9; border: 0 !important; padding: 0 !important; background: url(ui-movil/sonido-on.png) center / contain no-repeat !important; image-rendering: pixelated; color: transparent !important; font-size: 0 !important; }
+body.movil #bSonido { right: 10px !important; }
+body.movil #bFlotarM { right: 60px !important; background-image: url(ui-movil/flotar.png) !important; }
+body.movil #bSonido[aria-pressed="false"] { background-image: url(ui-movil/sonido-off.png) !important; }
+body:not(.movil) #bFlotarM { display: none; }
+body.movil.menu-lleno #bFlotarM { visibility: hidden; }
+/* Barra del acto: contra un jefe brilla en rojo y la marca del jefe crece */
+body.movil #mBarra i.jefe { width: calc(var(--u) * 34px); height: calc(var(--u) * 34px); }
+body.movil #mBarra.jefe-activo { box-shadow: 0 0 0 2px #ff4a4a, 0 0 14px #ff2a2a, inset 0 1px 3px #000; animation: barraJefe 0.8s ease-in-out infinite; }
+body.movil #mBarra.jefe-activo .relleno { background: linear-gradient(#ff9a7a, #d02a2a); }
+body.movil #mBarra.jefe-activo i.actual { background: #ff4a4a; width: calc(var(--u) * 30px); height: calc(var(--u) * 30px); border-radius: 4px; box-shadow: 0 0 0 2px #2a0408, 0 0 14px #ff4a4a; }
+@keyframes barraJefe { 50% { box-shadow: 0 0 0 3px #ff8a6a, 0 0 24px #ff2a2a, inset 0 1px 3px #000; } }
+body.movil #zonasJ.ver { top: calc(var(--navH, 80px) + var(--u, 0.57) * 175px) !important; }

@@ -244,7 +244,7 @@ function especieSalvaje(z, jefe) {
 
 // ---------- tutoriales interactivos: un aro señala dónde tocar y el paso avanza al hacerlo ----------
 // Cada paso: t (título), d (texto), el (qué señalar), ini (al empezar), hecho (avanza solo al cumplirse), boton (si se puede pasar sin hacerlo).
-const $q = (sel) => document.querySelector(sel), pestBtn = (k) => $q(`#pestanas button[title="${PEST[k]}"]`);
+const $q = (sel) => document.querySelector(sel), pestBtn = (k) => $q(`#pestanas button[data-k="${k}"]`) || $q(`#pestanas button[title="${PEST[k]}"]`); // por data-k: el title se quita al pasar el ratón (para la etiqueta propia)
 const amistadEquipo = () => E.equipo.reduce((t, id) => t + ((E.cr[id] && E.cr[id].afinidad) || 0), 0);
 const conTexto = (sel, txt) => [...document.querySelectorAll(sel)].find((b) => b.textContent.includes(txt));
 // Tutorial corto de un menú nuevo: tocar su botón y ver qué hay dentro.
