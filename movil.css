@@ -124,3 +124,18 @@ body.movil:has(#barraM.con-cofre) > .registro {
 }
 body.movil #logTxt { justify-content: center !important; } body.movil #log { justify-content: center !important; top: calc(var(--barH) * .5 - 15px) !important; }
 body.movil #filaBotin .puntos { display: none !important; } body.movil #filaBotin .botin { justify-content: center !important; align-items: center !important; } body.movil #filaBotin .botin canvas { margin: 0 !important; width: 56px !important; height: 48px !important; }
+
+/* cofres agrupados en la barra de arriba; los avisos, abajo en el centro bajo el combate */
+body.movil.movil:has(#panel) #filaBotin, body.movil #filaBotin { display: none !important; }
+body.movil #barraM { padding: 0 !important; justify-content: center; align-items: center; }
+#cofresM { display: flex; gap: calc(var(--u, 1) * 14px); align-items: center; justify-content: center; position: relative; overflow-x: auto; scrollbar-width: none; padding: 0 8px; max-width: 100%; }
+#cofresM .cm { position: relative; flex: none; width: calc(var(--barH) * .62); height: calc(var(--barH) * .62); background: url(ui-movil/notif-cofre.png) center / 100% 100% no-repeat; display: flex; align-items: center; justify-content: center; cursor: pointer; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 70%, transparent)); animation: latir 1.6s ease-in-out infinite; }
+#cofresM .cm img { width: 70%; height: 70%; image-rendering: pixelated; pointer-events: none; }
+#cofresM .cm b { position: absolute; right: -4px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 3px; box-sizing: border-box; background: url(ui-movil/notif-contador.png) center / 100% 100% no-repeat; color: #fff; font: 800 11px/20px "Segoe UI"; text-align: center; text-shadow: 1px 1px 0 #000; }
+#cofresM .sale-objeto { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 3; animation: saleObj 1.4s ease-out forwards; }
+#cofresM .sale-objeto::before { content: ''; position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(var(--c), transparent 65%); animation: destello 1.4s ease-out forwards; }
+#cofresM .sale-objeto .icono, #cofresM .sale-objeto canvas { position: absolute; left: -20px; top: -20px; width: 40px !important; height: 40px !important; filter: drop-shadow(0 0 6px var(--c)); }
+#cofresM .sale-objeto small { position: absolute; top: 22px; left: -60px; width: 120px; text-align: center; font: bold 10px "Segoe UI"; color: var(--c); text-shadow: 0 0 3px #000, 1px 1px 0 #000; }
+body.movil #cofresM { overflow: visible; }
+body.movil #log { left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--navH) + 10px) !important; z-index: 6 !important; }
+body.movil.inicio #cofresM { display: none; }

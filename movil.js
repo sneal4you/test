@@ -45,7 +45,6 @@
     const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto);
     const kp = Math.min(1.6, W / 440); document.body.style.setProperty('--kp', kp);
     
-    barra.classList.toggle('con-cofre', !!document.querySelector('#filaBotin .botin'));
   }
 
   // Fondo de pantalla completa: el cielo y las montañas de la zona en grande detrás de la franja, y el suelo continuado debajo.
@@ -88,10 +87,16 @@
   function capasListas(capas, s, dpr) {
     const w = Math.ceil(720 * s * dpr), h = Math.ceil(1280 * s * dpr);
     if (cacheCapas && cacheCapas.capas === capas && cacheCapas.w === w && cacheCapas.h === h) return cacheCapas;
-    const l = capas.map(([n, im, vel]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.filter = EFECTO[n] || 'none'; for (const dx of [-w, 0, w]) x.drawImage(im, dx, 0, w, h); /* tres copias: el desenfoque no deja costuras al repetir */ return [n, cv, vel]; });
+    // Dos planos: el paisaje (cielo, lejos, medio y cerca juntos, tal como el cuadro original, algo desenfocado) y el suelo con lo de delante.
+    // Las capas lejanas de ChatGPT traen recortes con zonas estiradas: separadas dejarían rastro al desplazarse.
+    const pl = document.createElement('canvas'); pl.width = w; pl.height = h; const px = pl.getContext('2d'); px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
+    for (const [n, im] of capas) if (n !== 'suelo' && n !== 'frente') px.drawImage(im, 0, 0, w, h);
+    const pf = document.createElement('canvas'); pf.width = w; pf.height = h; const pxf = pf.getContext('2d'); pxf.filter = 'blur(1.2px) saturate(.8) brightness(.8)';
+    for (const dx of [-w, 0, w]) pxf.drawImage(pl, dx, 0); /* tres copias: el desenfoque no deja costuras al repetir */
+    const l = [['paisaje', pf, 0.12]].concat(capas.filter(([n]) => n === 'suelo' || n === 'frente').map(([n, im, vel]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return [n, cv, vel]; }));
     return (cacheCapas = { capas, w, h, l });
   }
-  const VEL = { cielo: 0, lejos: 0, medio: 0, cerca: 0, suelo: 1, frente: 1.5 } /* las capas lejanas van fijas: sus recortes tienen zonas estiradas que se verían al desplazarlas */, imgsMovil = {};
+  const VEL = { cielo: 0, lejos: 0.06, medio: 0.16, cerca: 0.34, suelo: 1, frente: 1.5 }, imgsMovil = {};
   function capasMovil(fija) {
     if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
     const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona), n = i < 0 ? 1 : (i % 10) + 1; let l = imgsMovil[n];
@@ -133,6 +138,29 @@
     });
   }
   new MutationObserver(vestirPestanas).observe(pes, { childList: true });
+
+  // Cofres arriba, agrupados por grado: una casilla por tipo con su número; al tocarla se abre el más antiguo de ese tipo.
+  const cofresM = document.createElement('div'); cofresM.id = 'cofresM'; barra.append(cofresM); let firmaC = '', bloqC = 0;
+  function pintarCofresM() {
+    if (!vert || typeof E === 'undefined') return; const L = E.cofresP || [], g = {};
+    for (const o of L) (g[o.r] = g[o.r] || []).push(o);
+    const rs = Object.keys(g).map(Number).sort((a, b) => b - a), firma = rs.map((r) => r + ':' + g[r].length).join(',');
+    if (firma === firmaC) return; firmaC = firma;
+    cofresM.querySelectorAll('.cm').forEach((x) => x.remove());
+    for (const r of rs) {
+      const d = document.createElement('div'); d.className = 'cm'; d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
+      const im = document.createElement('img'); im.src = 'iconos/cofre-' + r + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
+      const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
+      d.onclick = () => {
+        if (Date.now() < bloqC) return; const i = (E.cofresP || []).findIndex((o) => o.r === r); if (i < 0) return;
+        const o = E.cofresP.splice(i, 1)[0]; abrirObjeto(o); sucio = true; bloqC = Date.now() + 500; pintarCofres(); if (panelAbierto) pintarPanel();
+        const a = document.createElement('div'); a.className = 'sale-objeto'; a.style.setProperty('--c', RAREZAS[o.r].color); a.style.left = (d.offsetLeft + d.offsetWidth / 2) + 'px'; a.style.top = (d.offsetTop + d.offsetHeight / 2) + 'px';
+        const t = document.createElement('small'); t.textContent = o.nombre; a.append(iconoObjeto(o), t); cofresM.append(a); setTimeout(() => a.remove(), 1500); pintarCofresM();
+      };
+      cofresM.append(d);
+    }
+  }
+  setInterval(pintarCofresM, 300);
 
   // Arcón y jardín: al abrirse se ven debajo del menú; se desplaza la hoja hasta ellos.
   new MutationObserver((ms) => { if (!vert) return; for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('arcon')) setTimeout(() => n.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }).observe(panel, { childList: true });
