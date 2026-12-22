@@ -181,7 +181,10 @@
 
   // Botón de sonido: la música arranca dentro del toque (lo que el navegador siempre permite) o se silencia.
   const bSon = document.createElement('button'); bSon.id = 'bSonido'; barra.append(bSon);
-  const pintarSon = () => { bSon.textContent = E.mudo ? '🔇' : '🔊'; };
+  const pintarSon = () => {
+    bSon.setAttribute('aria-label', 'Sonido');
+    bSon.setAttribute('aria-pressed', String(!E.mudo));
+  };
   bSon.onclick = () => { E.mudo = !E.mudo; const acs = window.__acs || [];
     if (E.mudo) acs.forEach((c) => c.state === 'running' && c.suspend());
     else { acs.forEach((c) => c.state === 'suspended' && c.resume()); if (typeof musicaIntro === 'function' && (!musica || musica.parado)) { musica = null; musicaIntro(); } }
@@ -190,6 +193,13 @@
 
   // Arcón y jardín: al abrirse se ven debajo del menú; se desplaza la hoja hasta ellos.
   new MutationObserver((ms) => { if (!vert) return; for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('arcon')) setTimeout(() => n.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }).observe(panel, { childList: true });
+
+  const vestirBotonesMini = () => {
+    panel.querySelectorAll('button').forEach((boton) => {
+      if (['+', '◀', '▶'].includes(boton.textContent.trim())) boton.classList.add('mini-movil');
+    });
+  };
+  new MutationObserver(vestirBotonesMini).observe(panel, { childList: true, subtree: true });
 
   // Árbol de mejoras: pellizcar con dos dedos acerca o aleja.
   { let d0 = 0, z0 = 1; const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
