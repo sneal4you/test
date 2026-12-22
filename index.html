@@ -355,10 +355,33 @@ window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__i
 <script src="misiones.js"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
-document.body.style.background = '#0e0c16'; { const st = document.createElement('style'); st.textContent = '#girar{display:none}@media (orientation:portrait){#girar{display:flex;position:fixed;inset:0 0 auto 0;height:60%;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#ffd36b;font:bold 20px Segoe UI,sans-serif;text-align:center;z-index:50;pointer-events:none}#girar span{font-size:54px;transform:rotate(90deg)}}'; document.head.append(st); const g = document.createElement('div'); g.id = 'girar'; g.innerHTML = '<span>📱</span>Gira el móvil para jugar'; document.body.append(g); }
+document.body.style.background = '#0e0c16'; setTimeout(() => {
+  // Ventana flotante tipo vídeo (imagen en imagen): copia la escena a un vídeo.
+  if (!document.pictureInPictureEnabled) return; const bot = document.getElementById('botones'); if (!bot) return;
+  const b = document.createElement('button'); b.textContent = 'Flotar'; b.title = 'Ver la franja flotando sobre otras apps'; bot.prepend(b);
+  const mix = document.createElement('canvas'); mix.width = 760; mix.height = 96; const mx = mix.getContext('2d'); let vid = null, bucle = null;
+  b.onclick = async () => {
+    try {
+      if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+      const pinta = () => { const e = document.getElementById('escena'), c = document.getElementById('capa'); mx.clearRect(0, 0, 760, 96); if (e) mx.drawImage(e, 0, 0, 760, 96); if (c) mx.drawImage(c, 0, 0, 760, 96); };
+      pinta(); clearInterval(bucle); bucle = setInterval(pinta, 50);
+      if (!vid) { vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.srcObject = mix.captureStream(20); vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(vid); vid.addEventListener('leavepictureinpicture', () => clearInterval(bucle)); }
+      await vid.play(); await vid.requestPictureInPicture();
+    } catch (err) { aviso && aviso('Este navegador no deja sacar la franja flotando', '#ff8a7a'); }
+  };
+}, 1500); { const st = document.createElement('style'); st.textContent = '#girar{display:none}@media (max-width:1px){#girar{display:flex;position:fixed;inset:0 0 auto 0;height:60%;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#ffd36b;font:bold 20px Segoe UI,sans-serif;text-align:center;z-index:50;pointer-events:none}#girar span{font-size:54px;transform:rotate(90deg)}}'; document.head.append(st); const g = document.createElement('div'); g.id = 'girar'; g.innerHTML = '<span>📱</span>Gira el móvil para jugar'; document.body.append(g); }
 ['bSalir', 'bMover'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
 const raizJ = document.getElementById('raiz'); Object.assign(raizJ.style, { left: '50%', right: 'auto', width: 'max-content', transformOrigin: 'bottom center' });
-setInterval(() => { if (typeof colocarFila === 'function' && !colocarFila._web) { colocarFila = function () { const f = document.getElementById('filaBotin'); if (f) { f.style.setProperty('position', 'fixed', 'important'); f.style.setProperty('top', '10px', 'important'); f.style.setProperty('bottom', 'auto', 'important'); f.style.setProperty('left', '10px', 'important'); } }; colocarFila._web = 1; } colocarFila(); const fr = document.getElementById('franja'), w = Math.max(raizJ.offsetWidth, fr ? fr.offsetWidth : 0) || 760, hh = raizJ.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh); raizJ.style.transform = 'translateX(-50%) scale(' + k + ')'; }, 300);
+setInterval(() => { if (typeof colocarFila === 'function' && !colocarFila._web) { colocarFila = function () { const f = document.getElementById('filaBotin'); if (f) { f.style.setProperty('position', 'fixed', 'important'); f.style.setProperty('top', '10px', 'important'); f.style.setProperty('bottom', 'auto', 'important'); f.style.setProperty('left', '10px', 'important'); } }; colocarFila._web = 1; } colocarFila(); const fr = document.getElementById('franja'), w = Math.max(raizJ.offsetWidth, fr ? fr.offsetWidth : 0) || 760, hh = raizJ.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh); const vert = window.innerHeight > window.innerWidth, pan = document.getElementById('panel'), lg = document.getElementById('log'), fb = document.getElementById('filaBotin');
+  if (vert) {
+    const kf = window.innerWidth / 760; raizJ.style.transform = 'none'; Object.assign(raizJ.style, { left: '0', width: '100%' });
+    if (fr) fr.style.zoom = kf; if (lg) lg.style.zoom = kf; const bo = document.getElementById('botones'), hu = document.getElementById('hud'); if (bo) bo.style.zoom = 1.7; if (hu) hu.style.zoom = 1.5;
+    if (pan) { pan.style.zoom = 1; const vv = pan.querySelector('.ventana') || pan, b = vv.getBoundingClientRect(); const pw = b.width || 1, ph = b.height || 1, libre = window.innerHeight - (fr ? fr.getBoundingClientRect().height : 96 * kf) - (lg ? lg.getBoundingClientRect().height : 0) - 4; pan.style.zoom = Math.min(window.innerWidth / pw, libre / ph); }
+    if (fb) { fb.style.setProperty('top', 'auto', 'important'); fb.style.setProperty('bottom', Math.round(((fr ? fr.getBoundingClientRect().height : 60) + 8)) + 'px', 'important'); fb.style.zoom = 0.8; }
+  } else {
+    Object.assign(raizJ.style, { left: '50%', width: 'max-content' }); if (fr) fr.style.zoom = ''; if (lg) lg.style.zoom = ''; if (pan) pan.style.zoom = ''; if (fb) fb.style.zoom = '';
+    raizJ.style.transform = 'translateX(-50%) scale(' + k + ')';
+  } }, 300);
 const tocar = (tipo, t, e) => { const ev = new MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY, button: 0 }); (document.elementFromPoint(t.clientX, t.clientY) || document.body).dispatchEvent(ev); };
 let tocando = false;
 document.addEventListener('touchstart', (e) => { tocando = true; tocar('mousedown', e.touches[0], e); }, { passive: true });
