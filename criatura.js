@@ -268,7 +268,7 @@ function fotogramaAnim2(o, t) {
 }
 
 // Hojas nuevas del móvil (ChatGPT): 32 fotogramas de 128 por forma, pies a 8 px del borde; tamaños 64/88/112 px.
-const SPR_MOVIL = { ascuo: 1, gotin: 1, brotin: 1, voltin: 1 };
+const SPR_MOVIL = new Proxy({}, { get: () => 1 }); /* todas las líneas tienen ya su hoja nueva */
 function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
   const im = imagenArte(`sprites-movil/${f._linea}.png`); if (!im || !im.naturalWidth) return false;
   const cel = im.naturalHeight / Math.round(im.naturalHeight / 128), s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * (o.e || 1);

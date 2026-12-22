@@ -411,7 +411,7 @@ function dibujarProp() {
   }
 }
 // Efectos nuevos del móvil: efectos-movil/<tipo>/<runa>.png, tiras de 8 fotogramas de 192 (cada runa con su animación).
-const FX_TIPOS_M = { fuego: 1, agua: 1, planta: 1, rayo: 1 }; S.fxM = [];
+const FX_TIPOS_M = { fuego: 1, agua: 1, planta: 1, rayo: 1, tierra: 1, aire: 1, fisico: 1, psiquico: 1, sagrado: 1, oscuro: 1 }; S.fxM = [];
 function fxMovil(el, k) { if (!window.MOVIL || !FX_TIPOS_M[el]) return null; const im = imagenArte(`efectos-movil/${el}/${k}.png`); return im && im.naturalWidth ? im : null; }
 function efectoM(el, k, x, y, zona, esc) { S.fxM.push({ el, k, x, y, zona, t0: T, dur: zona ? 0.75 : 0.5, esc: esc || 1 }); }
 function dibujarFxM() {
