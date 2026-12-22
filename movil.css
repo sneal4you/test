@@ -214,3 +214,5 @@ body.movil #pestanas button.nuevo { animation: menuNuevo 0.9s ease-in-out infini
 
 /* Botón Flotar: a la izquierda en la segunda línea, igual que el del jardín */
 body.movil #juegoM #bFlotarM { pointer-events: auto !important; align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 130px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; }
+/* la caja del tutorial, arriba, queda por debajo de las dos líneas de botones (Flotar y Jardín/Aventura) para no taparlas */
+body.movil #tuto:not(.abajo) { top: calc(var(--barH, 80px) + var(--u, 0.57) * 160px); }
