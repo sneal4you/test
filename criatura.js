@@ -334,7 +334,9 @@ function pintarCofre(g, x, y, tam, col) {
 
 // Arte opcional: se carga si existe; si no, se sigue dibujando por código.
 const ARTE = {};
-function imagenArte(src) { let im = ARTE[src]; if (!im) { im = ARTE[src] = new Image(); im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+// Cuando una imagen termina de cargar, se repinta el menú abierto (si no, quedarían los dibujos provisionales).
+let _repintoArte = null;
+function imagenArte(src) { let im = ARTE[src]; if (!im) { im = ARTE[src] = new Image(); im.onload = () => { clearTimeout(_repintoArte); _repintoArte = setTimeout(() => { if (typeof panelAbierto !== 'undefined' && panelAbierto && typeof pintarPanel === 'function') pintarPanel(); }, 150); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
 
 // Caja del dibujo real en el primer fotograma de la animación (es lo que se ve en la escena).
 function cajaAnim(f) {

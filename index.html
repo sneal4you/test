@@ -344,15 +344,15 @@
 window.ES_WEB = true;
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js?v=1797904928461"></script>
-<script src="datos.js?v=1797904928461"></script>
-<script src="criatura.js?v=1797904928461"></script>
-<script src="fondo.js?v=1797904928461"></script>
-<script src="mazmorra.js?v=1797904928461"></script>
-<script src="juego.js?v=1797904928461"></script>
-<script src="ui.js?v=1797904928461"></script>
-<script src="aldea.js?v=1797904928461"></script>
-<script src="misiones.js?v=1797904928461"></script>
+<script src="disenos-web.js?v=1797905320818"></script>
+<script src="datos.js?v=1797905320818"></script>
+<script src="criatura.js?v=1797905320818"></script>
+<script src="fondo.js?v=1797905320818"></script>
+<script src="mazmorra.js?v=1797905320818"></script>
+<script src="juego.js?v=1797905320818"></script>
+<script src="ui.js?v=1797905320818"></script>
+<script src="aldea.js?v=1797905320818"></script>
+<script src="misiones.js?v=1797905320818"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
 document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); wk.onmessage = () => { if (document.hidden && typeof actualizar === 'function') { try { const ahora = performance.now(), dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; actualizar(dt); dibujar(); if (typeof alCuadro === 'function') alCuadro(dt); } catch (e) {} } }; } window.MOVIL = window.innerHeight > window.innerWidth; setTimeout(() => {
@@ -379,11 +379,12 @@ setInterval(() => { if (typeof colocarFila === 'function' && !colocarFila._web) 
   if (vert) {
     const kf = window.innerWidth / 760; raizJ.style.transform = 'none'; Object.assign(raizJ.style, { left: '0', width: '100%' });
     const rec = !S.verJardin && !S.modoLiga; window.MOVIL = true; const esc = document.getElementById('escena'), cap = document.getElementById('capa');
-    if (fr) { fr.style.zoom = rec ? kf * 2 : kf; fr.style.setProperty('width', rec ? '380px' : '760px', 'important'); } [esc, cap].forEach((c) => { if (c) c.style.marginLeft = rec ? '-190px' : '0'; }); if (lg) lg.style.zoom = kf; const bo = document.getElementById('botones'), hu = document.getElementById('hud'); if (bo) bo.style.zoom = 1.7; if (hu) hu.style.zoom = 1.5;
-    if (pan) { pan.style.zoom = 1; const vv = pan.querySelector('.ventana') || pan, b = vv.getBoundingClientRect(); const pw = b.width || 1, ph = b.height || 1, libre = window.innerHeight - (fr ? fr.getBoundingClientRect().height : 96 * kf) - (lg ? lg.getBoundingClientRect().height : 0) - 4; pan.style.zoom = Math.min(window.innerWidth / pw, libre / ph); }
-    if (fb) { fb.style.setProperty('top', 'auto', 'important'); fb.style.setProperty('bottom', Math.round(((fr ? fr.getBoundingClientRect().height : 60) + 8)) + 'px', 'important'); fb.style.zoom = 0.8; }
+    if (fr) { fr.style.zoom = rec ? kf * 2 : kf; fr.style.setProperty('width', rec ? '380px' : '760px', 'important'); } [esc, cap].forEach((c) => { if (c) c.style.marginLeft = rec ? '-190px' : '0'; }); if (lg) lg.style.zoom = Math.min(1, kf * 1.8); const bo = document.getElementById('botones'), hu = document.getElementById('hud'); if (hu) hu.style.zoom = 1.5;
+    if (bo && fr) { if (bo.parentNode !== document.body) document.body.append(bo); const ft = fr.getBoundingClientRect().top; Object.assign(bo.style, { position: 'fixed', zoom: '1.3', right: '4px', left: 'auto', bottom: 'auto', zIndex: 30 }); bo.style.top = Math.round(ft / 1.3 - bo.offsetHeight - 3) + 'px'; }
+    if (pan) { pan.style.zoom = 1; const vv = pan.querySelector('.ventana') || pan, b = vv.getBoundingClientRect(); const pw = b.width || 1, ph = b.height || 1, libre = window.innerHeight - (fr ? fr.getBoundingClientRect().height : 96 * kf) - (lg ? lg.getBoundingClientRect().height : 0) - 4 - (fb ? 88 : 0); pan.style.zoom = Math.min(window.innerWidth / pw, libre / ph); }
+    if (fb) { fb.style.setProperty('top', '10px', 'important'); fb.style.setProperty('bottom', 'auto', 'important'); fb.style.zoom = 1; }
   } else {
-    window.MOVIL = false; Object.assign(raizJ.style, { left: '50%', width: 'max-content' }); if (fr) { fr.style.zoom = ''; fr.style.removeProperty('width'); } ['escena', 'capa'].forEach((i) => { const c = document.getElementById(i); if (c) c.style.marginLeft = '0'; }); if (lg) lg.style.zoom = ''; if (pan) pan.style.zoom = ''; if (fb) fb.style.zoom = '';
+    { const bo = document.getElementById('botones'); if (bo && fr && bo.parentNode !== fr) { fr.append(bo); bo.removeAttribute('style'); } } window.MOVIL = false; Object.assign(raizJ.style, { left: '50%', width: 'max-content' }); if (fr) { fr.style.zoom = ''; fr.style.removeProperty('width'); } ['escena', 'capa'].forEach((i) => { const c = document.getElementById(i); if (c) c.style.marginLeft = '0'; }); if (lg) lg.style.zoom = ''; if (pan) pan.style.zoom = ''; if (fb) fb.style.zoom = '';
     raizJ.style.transform = 'translateX(-50%) scale(' + k + ')';
   } }, 300);
 const tocar = (tipo, t, e) => { const ev = new MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY, button: 0 }); (document.elementFromPoint(t.clientX, t.clientY) || document.body).dispatchEvent(ev); };

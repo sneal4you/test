@@ -868,7 +868,8 @@ pCria = function () {
 { const mv = $('bMover'); $('log').append(mv); mv.classList.add('mover-izq'); }
 
 // Repinta los huevos de la elección cuando ya han cargado sus imágenes.
-setTimeout(() => document.querySelectorAll('#elegir canvas').forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 64, 64); pintarHuevo(x, LINEAS[INICIALES[i]].elem, 32, 63, 0, { k: 2.3 }); }), 900);
+// Se repinta mientras se ve: así salen los huevos dibujados aunque la imagen tarde en cargar (móvil).
+setInterval(() => { const el = document.getElementById('elegir'); if (!el || el.style.display === 'none') return; el.querySelectorAll('canvas').forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 64, 64); pintarHuevo(x, LINEAS[INICIALES[i]].elem, 32, 63, 0, { k: 2.3 }); }); }, 400);
 // ---------- Intro antes de elegir el primer huevo (en dos tiempos: historia y luego huevos) ----------
 if (!E.equipo.length) {
   const el = $('elegir'), intro = h('div', { id: 'intro' }); el.style.display = 'none'; $('franja').append(intro);

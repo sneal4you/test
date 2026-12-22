@@ -969,7 +969,7 @@ function pintarCofres() {
   const it = L[0], col = RAREZAS[it.r].color, b = document.createElement('div'); b.className = 'botin cofre-p'; b.style.setProperty('--c', col);
   b.title = 'Cofre ' + RAREZAS[it.r].nombre.toLowerCase() + '\nClic: abrir' + (L.length > 1 ? '\nTienes ' + L.length + ' cofres' : '');
   const cv = document.createElement('canvas'); cv.width = 40; cv.height = 34; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
-  const ic = (imagenArte('iconos/cofre-' + it.r + '.png') || imagenArte('iconos/cofre-' + Math.min(4, it.r) + '.png')); if (ic) x.drawImage(ic, 3, 0, 34, 34); else pintarCofre(x, 20, 18, 28, col);
+  const ic = (imagenArte('iconos/cofre-' + it.r + '.png') || imagenArte('iconos/cofre-' + Math.min(4, it.r) + '.png')); if (ic) x.drawImage(ic, 3, 0, 34, 34); else { pintarCofre(x, 20, 18, 28, col); setTimeout(() => { if ((E.cofresP || [])[0] === it) pintarCofres(); }, 400); } // la imagen aún no ha cargado: se vuelve a pintar
   const pt = document.createElement('div'); pt.className = 'puntos'; for (let k = 0; k <= it.r; k++) pt.append(document.createElement('i'));
   b.append(cv, pt); if (L.length > 1) { const n = document.createElement('span'); n.className = 'cuenta'; n.textContent = L.length; b.append(n); }
   b.onclick = () => { if (Date.now() < (S._abriendo || 0)) return; const o = E.cofresP.shift(); if (o) { abrirObjeto(o); sucio = true; S._abriendo = Date.now() + 1400; } pintarCofres(); if (o) animarApertura(o); if (panelAbierto) pintarPanel(); };
