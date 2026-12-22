@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.026, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.015, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.03, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -128,6 +128,7 @@ function aMochila(it) {
   sucio = true;
 }
 function equipar(c, it) {
+  if ((it.nivel || 1) > c.nivel) { aviso(`${it.nombre}: necesita nivel ${it.nivel}`, '#ff8a7a'); return false; } // como en TBH: el objeto pide nivel
   const i = E.inv.indexOf(it); if (i >= 0) E.inv.splice(i, 1);
   const viejo = c.eq[it.tipo]; c.eq[it.tipo] = it; verStats++;
   if (viejo) aMochila(viejo);
@@ -138,7 +139,7 @@ function darObjeto(it) {
   S.cofres.push({ col: RAREZAS[it.r].color, txt: it.nombre, t: 3 }); if (S.cofres.length > 3) S.cofres.shift();
   if (E.autoEq) {
     let mejor = null;
-    for (const id of E.equipo) { const c = E.cr[id], p = c.eq[it.tipo] ? c.eq[it.tipo].poder : 0; if (p < it.poder && (!mejor || p < mejor.p)) mejor = { c, p }; }
+    for (const id of E.equipo) { const c = E.cr[id], p = c.eq[it.tipo] ? c.eq[it.tipo].poder : 0; if (p < it.poder && (it.nivel || 1) <= c.nivel && (!mejor || p < mejor.p)) mejor = { c, p }; }
     if (mejor) { equipar(mejor.c, it); return aviso(`${nombreDe(mejor.c)} se equipa ${it.nombre}`, RAREZAS[it.r].color); }
   }
   if (it.r === 0 && it.tipo !== 'pildora' && it.tipo !== 'aura') { E.oro += valorVenta(it); aviso(`${it.nombre} vendido (+${fmt(valorVenta(it))} oro)`, '#c8c0d8'); return; } // los comunes que no mejoran nada se venden solos
@@ -183,7 +184,7 @@ const altoDe = (c) => formaDe(c).t * formaDe(c).ry * KE * (c.jefe ? ESC_JEFE : 1
 // ---------- exploración ----------
 function nuevaPlanta(prof) {
   const nueva = prof > E.profMax; E.prof = Math.max(0, prof); if (nueva) for (let d = E.profMax; d < E.prof; d++) premioFase(d); E.profMax = Math.max(E.profMax, E.prof);
-  for (const id of E.equipo) for (const t of ['pildora', 'aura']) { const c = E.cr[id]; if (c.eq[t]) { c.eq[t] = null; verStats++; const p = E.inv.find((x) => x.tipo === t); if (p) equipar(c, p); } }
+  for (const id of E.equipo) for (const t of ['pildora', 'aura']) { const c = E.cr[id]; if (c.eq[t]) { c.eq[t] = null; verStats++; const p = E.inv.find((x) => x.tipo === t && (x.nivel || 1) <= c.nivel); if (p) equipar(c, p); } }
   E.maz = generarMazmorra(E.prof); fondo = crearFondo(zonaDe(E.prof));
   S.enemigos = []; S.proy = []; S.prop = null; S.fundido = 1;
   aviso(`${nombrePlanta(E.prof)} · salvajes nv. ${nivelProf(E.prof)}`, '#ffd36b'); sucio = true;
@@ -249,15 +250,14 @@ function muereEnemigo(e) {
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], exp));
   E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.5))); // los del jardín también crecen, a la mitad
-  if (E.huevos.length < MAX_NIDO && false) {
-    E.huevos.push({ linea: elige(zonaDe(E.prof).salvajes), t: 75 }); aviso(`¡Has encontrado un huevo de ${ELEMENTOS[elemDe(c)].nombre.toLowerCase()}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
-  }
   const suerte = E.prof * 0.04;
   darMaterial(c);
   if (Math.random() < (c.jefe ? 0.2 : 0.015)) { E.incubadoras = (E.incubadoras || 0) + 1; S.cofres.push({ col: '#ffd36b', txt: 'Incubadora', t: 3, icono: 'iconos/incubadora.png' }); aviso('¡Has encontrado una incubadora!', '#ffd36b'); }
   if (Math.random() < (c.jefe ? 0.25 : 0.008) * (1 + 0.08 * mej('runico'))) darRuna();
   if (c.jefe && Math.random() < 0.05) darRuna();
-  if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.6) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
+  // Píldoras y auras se gastan al cambiar de fase: caen a menudo (los jefes, seguro).
+  if (!c.jefe) { if (Math.random() < 0.07) darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.05) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); }
+  if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); darObjeto(crearObjeto(c.nivel, suerte, 'aura')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
   // la amistad ya no sube combatiendo: solo en el jardín (jugar, comer, criar)
   if (!c.jefe && Math.random() < 0.05 * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
   if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); }
@@ -382,16 +382,6 @@ function dibujarEnte(c, r, jug) {
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(r.x, SUELO + 1, f.t * 0.95 * esc * KE, 3, 0, 0, 7); g.fill();
   if (jug && c.eq && c.eq.aura && !muerto) pintarAura(c, r);
   if (c.jefe && !muerto) pintarAuraOscura(c, r);
-  if (false) {
-    const col = RAREZAS[c.eq.aura.r].color, hh = [29, 45, 60][Math.min(2, etapaDe(c))], an = hh * 0.5;
-    for (const [a, k] of [[0.28, 1.12], [0.5, 0.92]]) {
-      g.globalAlpha = a + Math.sin(T * 25) * 0.08; g.fillStyle = k > 1 ? col : '#ffffff'; g.beginPath(); g.moveTo(r.x - an * k, SUELO);
-      for (let i = 0; i <= 10; i++) { const u = i / 10, y = SUELO - hh * k * (0.55 + 0.5 * Math.sin(u * Math.PI)) - (i % 2 ? Math.abs(Math.sin(T * 16 + i * 1.9)) * 9 * k : 0); g.lineTo(r.x - an * k + u * an * 2 * k, y); }
-      g.lineTo(r.x + an * k, SUELO); g.fill();
-    }
-    g.globalAlpha = 1;
-    if (Math.random() < 0.3) S.part.push({ x: r.x + (Math.random() - 0.5) * an * 2, y: SUELO - Math.random() * hh, vx: 0, vy: -40, t: 0.3, col, g: 0 });
-  }
   if (r.escudo > 0 && !muerto) { const hh = [29, 45, 60][Math.min(2, etapaDe(c))]; pintarEscudo(r.x, SUELO - hh * 0.5, hh * 0.62); }
   pintarCriatura(g, f, r.x, SUELO, r.yaw, T, { anim, u: r.tAnim, fase: (c.id || r.n) * 1.3, blanco, flashTiempo: r.flash, koTiempo: jug ? undefined : r.ko, aparece: !jug && r.entra > 0.05 ? Math.min(1, (1 - r.entra) / 0.6) : undefined, esc, k: KE, alfa: muerto ? (jug ? 0.6 : Math.max(0, 1 - r.ko * 1.6)) : 1 });
   if (!muerto) {
@@ -485,13 +475,6 @@ function dibujar() {
     go.fillStyle = 'rgba(16,12,28,.72)'; go.fillRect(480 - w / 2, y - 24, w, 32); go.fillStyle = a.col; go.fillText(a.txt, 480, y);
   });
   go.globalAlpha = 1;
-  if (false) S.cofres.forEach((cf, i) => {
-    const y = 150 - i * 40; go.globalAlpha = Math.min(1, cf.t * 2);
-    go.font = 'bold 18px "Segoe UI"'; const w = go.measureText(cf.txt).width + 60;
-    go.fillStyle = 'rgba(16,12,28,.8)'; go.fillRect(8, y - 17, w, 34);
-    if (cf.runa) pintarRuna(go, 30, y, 30, cf.runa[0], cf.runa[1]); else pintarCofre(go, 30, y, 28, cf.col);
-    go.fillStyle = cf.col; go.textAlign = 'left'; go.fillText(cf.txt, 52, y + 6); go.textAlign = 'center';
-  });
   go.globalAlpha = 1;
   if (E.verMapa && E.maz && S.fase !== 'elegir' && S.fase !== 'nacer') {
     const pos = S.paso ? { x: S.paso.de.x + (S.paso.a.x - S.paso.de.x) * S.paso.t, y: S.paso.de.y + (S.paso.a.y - S.paso.de.y) * S.paso.t } : E.maz.pos;
@@ -664,18 +647,6 @@ function aviso(txt, col) {
 const _push = S.cofres.push;
 S.cofres.push = function (o) {
   const log = document.getElementById('log'), id = E.equipo[0];
-  if (false) {
-    const b = document.createElement('div'); b.className = 'burbuja'; b.title = o.txt;
-    const cv = document.createElement('canvas'); cv.width = 40; cv.height = 34; const x = cv.getContext('2d'), ri = RAREZAS.findIndex((q) => q.color === o.col), ic = imagenArte(o.icono || (o.runa ? 'iconos/cofre-runa.png' : ri >= 0 ? `iconos/cofre-${Math.min(4, ri)}.png` : ''));
-    if (imagenArte('ui/burbuja.png')) { b.style.background = 'url(ui/burbuja.png) center / 100% 100%'; b.style.border = 'none'; }
-    x.imageSmoothingEnabled = false; if (ic) x.drawImage(ic, 3, 0, 34, 34); else if (o.runa) pintarRuna(x, 20, 17, 30, o.runa[0], o.runa[1]); else pintarCofre(x, 20, 18, 28, o.col);
-    b.className = 'botin'; if (ri >= 0 && !o.icono && !o.runa) b.title = `Cofre ${RAREZAS[ri].nombre.toLowerCase()}\n${o.txt}`; b.style.setProperty('--c', o.col || '#e8e8e8'); b.style.background = ''; b.style.border = '';
-    const pt = document.createElement('div'); pt.className = 'puntos'; const nr = Math.max(1, ri + 1); for (let k = 0; k < Math.min(nr, 10); k++) pt.append(document.createElement('i'));
-    b.append(cv, pt); let fila = document.getElementById('filaBotin'); if (!fila) { fila = document.createElement('div'); fila.id = 'filaBotin'; document.body.append(fila); }
-    fila.append(b); while (fila.children.length > 5) fila.firstChild.remove();
-    if (!panelAbierto) { ipcRenderer.send('izq', 104); clearTimeout(S._tBotin); S._tBotin = setTimeout(() => ipcRenderer.send('izq', 0), 4200); }
-    setTimeout(() => { b.style.opacity = 0; setTimeout(() => b.remove(), 500); }, 3500);
-  }
   return _push.call(this, o);
 };
 function pintarBrujula(g, x, y, r, ang, t) {
@@ -780,11 +751,7 @@ S.corral = [];
     if (!drag) return; const j = jard[drag.id], c = E.cr[drag.id]; j.arrastre = false;
     if (!drag.mov) { if (j.mimo < -25) { c.afinidad = Math.min(100, (c.afinidad || 0) + 2 * (1 + 0.1 * mej('afinidad'))); flotar(j.x, SUELO - 30, '♥ ' + Math.floor(c.afinidad), '#ff8ab0', 12); } j.mimo = 1.5; sucio = true; }
     else if (j.x < 92) { j.x = 110; if (c.sexo === 'M') criaP = c.id; else criaM = c.id; abrirCria(); }
-    else if (false) {
-      j.corral = S.corral.length; S.corral.push(drag.id);
-      if (S.corral.length === 2) { const [a, b] = S.corral.map((id) => E.cr[id]); const antes = E.huevos.length; criar(a, b); if (E.huevos.length > antes) chispas(46, SUELO - 20, '#ff8ab0', 20, 40);
-        setTimeout(() => { S.corral.forEach((id) => { if (jard[id]) { jard[id].corral = null; jard[id].x = 130 + Math.random() * 200; } }); S.corral = []; }, 2000); }
-    } else if (j.x < 104) j.x = 110;
+    else if (j.x < 104) j.x = 110;
     drag = null;
   });
 })();

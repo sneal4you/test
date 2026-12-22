@@ -17,12 +17,12 @@
 { const titulo = (it) => `${it.nombre}\nNivel de objeto ${it.nivel || 1}${nivelObj(it) > 1 ? ' · mejora +' + (nivelObj(it) - 1) : ''} · ${RAREZAS[it.r].nombre}`;
   const iconoAntes = iconoObjeto; iconoObjeto = function (it) { const n = iconoAntes(it); if (it && n && n.setAttribute) { n.dataset.nvo = it.nivel || 1; } return n; };
   // el número de nivel del objeto se pinta en la esquina de cada casilla
-  let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; document.querySelectorAll('#panel [data-nvo]').forEach((ic) => { const c = ic.closest('.obj'); if (!c || c.querySelector('.nvo')) return; const t = document.createElement('small'); t.className = 'nvo'; t.textContent = ic.dataset.nvo; c.append(t); }); }); }).observe(document.getElementById('panel'), { childList: true, subtree: true });
+  let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; document.querySelectorAll('#panel [data-nvo]').forEach((ic) => { const c = ic.closest('.obj'); if (!c || c.querySelector('.nvo')) return; const t = document.createElement('small'); const sel = typeof selId !== 'undefined' && E.cr[selId]; t.className = 'nvo' + (sel && +ic.dataset.nvo > sel.nivel ? ' alto' : ''); t.textContent = 'Nv. ' + ic.dataset.nvo; c.append(t); }); }); }).observe(document.getElementById('panel'), { childList: true, subtree: true });
   window.tituloObjeto = titulo;
 }
 
 // ---------- dificultades (como en TBH: al terminar los 10 actos se abre la siguiente) ----------
-const DIFS = [{ n: 'Normal', col: '#c8c0b0' }, { n: 'Difícil', col: '#7fd4ff' }, { n: 'Pesadilla', col: '#c77dff' }, { n: 'Infierno', col: '#ff6a4a' }, { n: 'Tormento', col: '#ffd36b' }];
+const DIFS = [{ n: 'Normal', col: '#c8c0b0' }, { n: 'Difícil', col: '#7fd4ff' }, { n: 'Infernal', col: '#ff6a4a' }, { n: 'Hardcore', col: '#ff2a5a' }];
 const FIN_DIF = ZONAS.length * PLANTAS_POR_ZONA - 1; // última fase del acto 10
 E.dif = E.dif || 0; E.difMax = E.difMax || 0; E.profD = E.profD || {};
 { const f = premioFase; premioFase = function (d) { const r = f(d); if (d === FIN_DIF && E.dif === E.difMax && E.difMax < DIFS.length - 1) { E.difMax++; aviso(`¡Dificultad ${DIFS[E.difMax].n} desbloqueada! Cámbiala en el mapa.`, DIFS[E.difMax].col); } return r; }; }

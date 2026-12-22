@@ -4,10 +4,10 @@
   const RECORTE_X = 196, RECORTE_AN = 368; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
-  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mBotones"></span><span id="mOro"></span>'; document.body.append(juegoM);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mOro"></span>'; document.body.append(juegoM);
   window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
-  let panX = 230; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
+  let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
   let geo = { top: 0, h: 96, k: 1, x0: RECORTE_X }, vert = null;
 
   // Pestañas: tocar una abre el menú en ella; tocar la activa lo cierra.
@@ -19,7 +19,7 @@
 
   { let x = null, px = 0;
     fr.addEventListener('touchstart', (e) => { if (vert && (S.verJardin || S.modoLiga)) { x = e.touches[0].clientX; px = panX; } }, { passive: true });
-    fr.addEventListener('touchmove', (e) => { if (x == null) return; panX = Math.max(0, Math.min(460, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
+    fr.addEventListener('touchmove', (e) => { if (x == null) return; panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
     fr.addEventListener('touchend', () => { x = null; }, { passive: true }); }
   function colocar() {
     const m = window.innerHeight > window.innerWidth; window.MOVIL = m; document.body.classList.toggle('movil', m);
@@ -34,7 +34,7 @@
       Object.assign(raiz.style, { left: '50%', right: 'auto', width: 'max-content', transformOrigin: 'bottom center', transform: 'translateX(-50%) scale(' + k + ')' });
       return;
     }
-    document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 300 : RECORTE_AN; if (!ancha) panX = 230; const x0 = ancha ? panX : RECORTE_X;
+    document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 380 : RECORTE_AN; if (!ancha) panX = 190; const x0 = ancha ? panX : RECORTE_X;
     // De arriba abajo (en unidades de una pantalla de 720 de ancho): notificaciones 140, menú, juego 380 y barra de menús 140.
     const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u), juegoH = Math.round(380 * u);
     document.body.style.setProperty('--barH', barH + 'px'); document.body.style.setProperty('--navH', navH + 'px'); document.body.style.setProperty('--u', u);
@@ -54,9 +54,7 @@
   }
 
   // Fondo de pantalla completa: el cielo y las montañas de la zona en grande detrás de la franja, y el suelo continuado debajo.
-  let colSuelo = '#2a2a20', colJardin = null, tCol = 0; const coloresArriba = new Map();
-  const colorArriba = (im, abajo) => { let c = coloresArriba.get(abajo ? im.src : im); if (!c) { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const x = cv.getContext('2d'); x.drawImage(im, 0, abajo ? im.naturalHeight - 4 : 0, im.naturalWidth, 2, 0, 0, 1, 1); let d = [40, 60, 110]; try { d = x.getImageData(0, 0, 1, 1).data; } catch (e) {} c = [d[0], d[1], d[2]]; coloresArriba.set(abajo ? im.src : im, c); } return `rgb(${c})`; };
-  const mezclar = (rgb, f) => rgb.replace(/\d+/g, (n) => Math.round(n * f));
+  let colSuelo = '#2a2a20', tCol = 0;
   const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM);
   const veloM = document.createElement('div'); veloM.id = 'veloM'; document.body.append(veloM); // con un menú abierto el paisaje se apaga y solo destacan los Kizuna // el fundido al cambiar de fase cubre toda la escena, no solo la franja
   function pintarFondoM() {
@@ -73,10 +71,9 @@
     if (S.verJardin) { // el jardín trae su propio dibujo en la franja: cielo y suelo a juego
       window.FONDO_FUERA = true;
       const cj = capasMovil(1); g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-      if (cj) { const sc = Math.max(geo.u, (geo.top + geo.h * 0.6) / 900), y0c = geo.top + geo.h * 0.6 - 900 * sc, wc = 720 * sc; for (const [n, im] of cj) { if (n !== 'cielo' && n !== 'lejos') continue; for (let x = (W - wc) / 2 - wc; x < W; x += wc) g.drawImage(im, Math.round(x), Math.round(y0c), Math.ceil(wc) + 1, Math.round(1280 * sc)); } }
+      if (cj) { const sc = Math.max(geo.u, (geo.top + geo.h * 0.6) / 900), y0c = geo.top + geo.h * 0.6 - 900 * sc, wc = 720 * sc; g.filter = 'blur(3px) brightness(.85)'; for (const [n, im] of cj) { if (n !== 'cielo') continue; for (let x = (W - wc) / 2 - wc; x < W; x += wc) g.drawImage(im, Math.round(x), Math.round(y0c), Math.ceil(wc) + 1, Math.round(1280 * sc)); } g.filter = 'none'; }
       const y0 = geo.top + geo.h - 2, gr = g.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, colSuelo); gr.addColorStop(1, '#0a080e'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0); return;
     }
-    colJardin = null;
     const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = false; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
     window.FONDO_FUERA = true;
     // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
@@ -116,10 +113,9 @@
   }
   requestAnimationFrame(pintarFondoM);
 
-  // Barra de arriba: zona y oro; aquí van también los botones (Flotar).
+  // Fase y oro en la zona del juego.
   function pintarBarra() {
     const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';
-    const fl = $('bFlotar'); if (fl && vert && fl.parentNode !== $('mBotones')) $('mBotones').append(fl); if (fl && !vert && fl.parentNode === $('mBotones')) $('botones').prepend(fl);
     if (!vert) $('log').style.setProperty('width', AN + 'px', 'important');
   }
 
@@ -198,8 +194,6 @@
   window.addEventListener('resize', colocar);
   colocar(); vestirPestanas();
 
-  // Pantalla completa y vertical al primer toque (en Android).
-  const completa = () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen && !matchMedia('(display-mode: fullscreen)').matches) d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }).catch(() => {}); };
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -62,17 +62,17 @@ CIELO.forEach((R, ri) => {
   R.efs.forEach(([ef, max], i) => {
     const lado = i % 3 === 2 ? (i % 2 ? 1 : -1) : 0, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.32 + lado * 0.75, dist = 44 + (hashTxt(ri + '-' + i) % 14);
     const x = px + Math.cos(a) * dist, y = py + Math.sin(a) * dist, id = `c${ri}-${i}`;
-    NODOS.push({ id, ef, x, y, padre, max, base: Math.round(R.b * Math.pow(2.1, i)), rama: ri });
+    NODOS.push({ id, ef, x, y, padre, max, base: Math.round(R.b * Math.pow(2.35, i)), rama: ri });
     if (lado === 0) { padre = id; px = x; py = y; }
   });
 });
 // Estrella eterna al final de cada constelación: hasta 200 niveles, +1 % de lo suyo por nivel. Da salida al oro sobrante.
-const ETERNAS = [['zancada', 1 / 6, 'marcha'], ['codicia', 1 / 8, 'oro'], ['sabiduria', 1 / 8, 'experiencia'], ['fuerza', 1 / 5, 'daño'], ['vitalidad', 1 / 5, 'vida'], ['botin', 1 / 8, 'cofres'], ['afinidad', 1 / 10, 'amistad']];
+const ETERNAS = [['zancada', 1 / 12, 'marcha'], ['codicia', 1 / 16, 'oro'], ['sabiduria', 1 / 16, 'experiencia'], ['fuerza', 1 / 10, 'daño'], ['vitalidad', 1 / 10, 'vida'], ['botin', 1 / 16, 'cofres'], ['afinidad', 1 / 20, 'amistad']]; // cada nivel: +0,5 %
 CIELO.forEach((R, ri) => {
   const cadena = NODOS.filter((n) => n.rama === ri), ult = cadena.filter((n) => !cadena.some((q) => q.padre === n.id)).pop() || cadena[cadena.length - 1], id = 'eterna' + ri, ef = 'eterna_' + ri, [aQue, , txt] = ETERNAS[ri];
-  NODOS.push({ id, ef, x: ult.x + Math.cos(R.ang) * 60, y: ult.y + Math.sin(R.ang) * 60, padre: ult.id, max: 200, base: 40000, crec: 1.09, rama: ri, eterna: true });
-  if (!MEJORAS.some((m) => m.id === ef)) MEJORAS.push({ id: ef, nombre: 'Estrella eterna de ' + R.nombre, desc: `+1 % de ${txt} (hasta 200 niveles)`, max: 200 });
-  TOTAL_MEJORA[ef] = (n) => `+${n} % de ${txt}`;
+  NODOS.push({ id, ef, x: ult.x + Math.cos(R.ang) * 60, y: ult.y + Math.sin(R.ang) * 60, padre: ult.id, max: 200, base: 60000, crec: 1.13, rama: ri, eterna: true });
+  if (!MEJORAS.some((m) => m.id === ef)) MEJORAS.push({ id: ef, nombre: 'Estrella eterna de ' + R.nombre, desc: `+0,5 % de ${txt} (hasta 200 niveles)`, max: 200 });
+  TOTAL_MEJORA[ef] = (n) => `+${n / 2} % de ${txt}`;
 });
 { const base = mejArbol; mejArbol = function (id) { let t = base(id); ETERNAS.forEach(([q, k], ri) => { if (q === id) t += (E.arbol['eterna' + ri] || 0) * k; }); return t; }; }
 NODOS[0].base = 40; E.arbol.origen = 1; // el origen viene encendido: desde él se abren las siete constelaciones
