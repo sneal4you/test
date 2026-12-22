@@ -1,7 +1,19 @@
 // Jardín en 4 zonas: Criadero, Zona de juego (minijuegos de amistad), Comedero (comida: estadísticas y amistad) y Casa (modo construcción).
-PEST.juego = 'Zona de juego'; PEST.comida = 'Comedero'; PEST.casa = 'Casa';
-window.SOLO_JARDIN = ['juego', 'comida', 'casa']; // no salen en la barra de menús: se abren desde el jardín
-window.VISTAS_EXTRA = { juego: () => pJuego(), comida: () => pComida(), casa: () => pCasa() };
+PEST.juego = 'Zona de juego'; PEST.comida = 'Comedero'; PEST.casa = 'Casa'; PEST.almacen = 'Almacén';
+window.SOLO_JARDIN = ['juego', 'comida', 'casa', 'almacen']; // no salen en la barra de menús: se abren desde el jardín
+window.VISTAS_EXTRA = { juego: () => pJuego(), comida: () => pComida(), casa: () => pCasa(), almacen: () => pAlmacen() };
+// Almacén: los Kizuna guardados en el jardín; se meten en el equipo o se cambian por uno del equipo
+let almSel = null;
+function pAlmacen() {
+  if (almSel && !E.caja.includes(almSel)) almSel = null; const c = E.cr[almSel];
+  const fila = E.caja.map((id) => { const k = E.cr[id]; return h('div', { class: 'mini-ficha' + (id === almSel ? ' sel' : ''), title: `${nombreDe(k)} nv. ${k.nivel}`, onclick: () => { almSel = id; pintarPanel(); } }, retrato(formaDe(k)), h('b', null, k.nivel)); });
+  const meter = (sale) => { const j = E.caja.indexOf(almSel); E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); E.cr[almSel].vida = st(E.cr[almSel]).vida; verStats++; aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); almSel = null; pintarPanel(); };
+  return [h('p', { class: 'tenue mini' }, `Kizuna guardados: ${E.caja.length} de ${MAX_CAJA}. Toca uno para meterlo en el equipo.`),
+    h('div', { class: 'rejilla almacen' }, fila.length ? fila : h('p', { class: 'tenue' }, 'No tienes Kizuna guardados.')),
+    c ? h('div', { class: 'cambio-eq' }, h('small', null, `${nombreDe(c)} · ${ELEMENTOS[elemDe(c)].nombre} · nv. ${c.nivel}`),
+      E.equipo.length < huecosEquipo() ? h('button', { class: 'activo', onclick: () => meter(null) }, 'Meter en el equipo') : null,
+      E.equipo.map((id) => h('button', { onclick: () => meter(id) }, `Cambiar por ${nombreDe(E.cr[id])}`))) : null];
+}
 const kizunaJardin = () => [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => c && elemDe(c) === S.jardEl);
 const darAfinidad = (c, n) => { c.afinidad = Math.min(100, (c.afinidad || 0) + n * (1 + 0.1 * mej('afinidad')) * (1 + confortCasa() / 100)); };
 const abrirZona = (k) => { pest = k; if (!panelAbierto) abrirPanel(true); else pintarPanel(); };

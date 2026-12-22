@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.013, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < PLANTAS_POR_ZONA ? 1.4 + 1.2 * (E.prof / PLANTAS_POR_ZONA) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.013, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -85,7 +85,7 @@ function autoHabilidades(c) {
 function subirHabilidad(c, k) {
   const H = habsDe(c);
   const clave = elemDe(c) + ':' + k;
-  const coste = 1 + Math.floor(c.hab[k] / 5); if (!(E.runas[clave] >= coste) || c.hab[k] >= RANGO_MAX) return;
+  const coste = 1 + Math.floor(c.hab[k] / 10); if (!(E.runas[clave] >= coste) || c.hab[k] >= RANGO_MAX) return;
   E.runas[clave] -= coste; c.hab[k]++; verStats++; sucio = true;
 }
 function darExp(c, n) {
@@ -105,18 +105,21 @@ function darExp(c, n) {
 
 // ---------- objetos ----------
 // Grado máximo que puede caer de cada clase de objeto: sin la constelación, todo cae básico (común).
-const capGrado = (t) => Math.min(9, mej(t === 'pildora' ? 'grado_pildora' : t === 'aura' ? 'grado_aura' : 'grado_gema'));
+const capGrado = (t) => Math.min(9, mej(t === 'anillo' ? 'grado_pildora' : t === 'colgante' ? 'grado_aura' : 'grado_gema')); // anillos y colgantes usan las estrellas que eran de píldoras y auras
 function crearObjeto(nivel, suerte, forzado, rFija) { // rFija: grado exacto (síntesis y premios), sin el tope de la constelación
   let sabor = null; const tipo = forzado || elige(Object.keys(TIPOS_OBJ)), x = (Math.random() * 100) / (1 + (suerte || 0));
   const r = rFija != null ? rFija : Math.min(rarezaMax(), capGrado(tipo), [40, 15, 5, 1, 0.4, 0.15, 0.06, 0.02, 0.007].filter((u) => x < u).length), pres = (5 + nivel * 1.6) * RAREZAS[r].mult, s = {};
-  if (tipo === 'pildora') { const k = elige(['atq', 'vida', 'def', 'vel', 'oro', 'exp']); if (k === 'atq') s.atq = Math.round(pres * 0.6); else if (k === 'vida') s.vida = Math.round(pres * 3); else if (k === 'def') s.def = Math.round(pres * 0.5); else s[k] = Math.round({ vel: 8, oro: 25, exp: 25 }[k] * (1 + r * 0.6)); sabor = { atq: 'de furia', vida: 'de vigor', def: 'de hierro', vel: 'de rapidez', oro: 'de fortuna', exp: 'de saber' }[k]; }
-  else if (tipo === 'cristal_n') { s.atq = Math.max(1, Math.round(pres * 0.42)); sabor = 'del Norte'; }
-  else if (tipo === 'cristal_s') { s.vida = Math.round(pres * 2.6); sabor = 'del Sur'; }
-  else if (tipo === 'cristal_e') { s.def = Math.max(1, Math.round(pres * 0.35)); sabor = 'del Este'; }
-  else if (tipo === 'cristal_o') { s.vel = Math.round(4 * (1 + r * 0.5)); s.atq = Math.max(1, Math.round(pres * 0.12)); sabor = 'del Oeste'; }
-  else if (tipo === 'aura') { const k = elige(['regen', 'crit', 'vel', 'def']); if (k === 'def') s.def = Math.round(pres * 0.45); else s[k] = Math.round({ regen: 1, crit: 4, vel: 5 }[k] * (1 + r * 0.6) * 10) / 10; sabor = { regen: 'curativa', crit: 'feroz', vel: 'veloz', def: 'protectora' }[k]; s.atq = Math.max(1, Math.round(pres * 0.3)); }
-  const extras = 0 + (r >= 2 ? 1 : 0) + (r >= 4 ? 1 : 0), bolsa = ['crit', 'vel', 'oro', 'exp'];
-  for (let i = 0; i < extras; i++) { const k = bolsa.splice((Math.random() * bolsa.length) | 0, 1)[0]; s[k] = Math.round((k === 'crit' ? 3 : k === 'vel' ? 4 : 6) * (1 + r * 0.5)); }
+  // estadística base de cada pieza
+  const B = { arma: { atq: 0.42 }, escudo: { def: 0.3, vida: 0.8 }, casco: { vida: 1.8 }, armadura: { vida: 2.2, def: 0.12 }, guantes: { atq: 0.2, crit: 0 }, botas: { def: 0.12, vel: 0 }, anillo: {}, colgante: {} }[tipo] || {};
+  for (const k in B) if (B[k]) s[k] = Math.max(1, Math.round(pres * B[k]));
+  if (tipo === 'guantes') s.crit = Math.round(3 * (1 + r * 0.4)); if (tipo === 'botas') s.vel = Math.round(4 * (1 + r * 0.45));
+  if (tipo === 'anillo') { const k = elige(['atq', 'crit', 'oro', 'exp']); if (k === 'atq') s.atq = Math.max(1, Math.round(pres * 0.3)); else s[k] = Math.round({ crit: 4, oro: 8, exp: 8 }[k] * (1 + r * 0.5)); sabor = { atq: 'feroz', crit: 'certero', oro: 'del tesoro', exp: 'del sabio' }[k]; }
+  if (tipo === 'colgante') { const k = elige(['vida', 'regen', 'def', 'exp']); if (k === 'vida') s.vida = Math.round(pres * 1.6); else if (k === 'def') s.def = Math.max(1, Math.round(pres * 0.3)); else s[k] = Math.round({ regen: 1, exp: 8 }[k] * (1 + r * 0.55) * 10) / 10; sabor = { vida: 'vital', regen: 'curativo', def: 'protector', exp: 'del sabio' }[k]; }
+  // opciones aleatorias: más cuanto mejor es el grado, y valen más cuanto más alto es el nivel del objeto (como en TBH)
+  const nOp = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5][r] || 0, bolsa = ['atq', 'vida', 'def', 'crit', 'vel', 'oro', 'exp', 'regen'].filter((k) => !(k in s)), ops = [];
+  for (let i = 0; i < nOp && bolsa.length; i++) { const k = bolsa.splice((Math.random() * bolsa.length) | 0, 1)[0], f = 0.6 + Math.random() * 0.8;
+    const v = k === 'atq' ? pres * 0.12 * f : k === 'vida' ? pres * 0.6 * f : k === 'def' ? pres * 0.08 * f : k === 'regen' ? 0.4 * (1 + r * 0.3) * f : ({ crit: 2.5, vel: 3, oro: 6, exp: 6 }[k]) * (1 + r * 0.35) * f;
+    s[k] = (s[k] || 0) + (k === 'regen' ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v))); ops.push(k); }
   const tpls = OBJETOS.filter((o) => o.ranura === tipo && RAREZAS[r].nombre === o.rareza), tpl = tpls.length ? elige(tpls) : null;
   if (tpl) s.txt = tpl.efecto;
   return { id: E.sig++, tipo, r, nivel, s, poder: Math.round(pres), tpl: tpl && tpl.id, nombre: tpl ? tpl.nombre : `${TIPOS_OBJ[tipo].nombres[r]} ${sabor || elige(ADJETIVOS)}` };
@@ -145,7 +148,7 @@ function darObjeto(it) {
     for (const id of E.equipo) { const c = E.cr[id], p = c.eq[it.tipo] ? c.eq[it.tipo].poder : 0; if (p < it.poder && (it.nivel || 1) <= c.nivel && (!mejor || p < mejor.p)) mejor = { c, p }; }
     if (mejor) { equipar(mejor.c, it); return aviso(`${nombreDe(mejor.c)} se equipa ${it.nombre}`, RAREZAS[it.r].color); }
   }
-  if (it.r === 0 && it.tipo !== 'pildora' && it.tipo !== 'aura') { E.oro += valorVenta(it); aviso(`${it.nombre} vendido (+${fmt(valorVenta(it))} oro)`, '#c8c0d8'); return; } // los comunes que no mejoran nada se venden solos
+  if (it.r === 0 && it.tipo !== 'anillo' && it.tipo !== 'colgante') { E.oro += valorVenta(it); aviso(`${it.nombre} vendido (+${fmt(valorVenta(it))} oro)`, '#c8c0d8'); return; } // los comunes que no mejoran nada se venden solos
   aMochila(it); aviso(`Objeto: ${it.nombre} (${RAREZAS[it.r].nombre})`, RAREZAS[it.r].color);
 }
 function fusionar() {
@@ -188,7 +191,6 @@ const altoDe = (c) => formaDe(c).t * formaDe(c).ry * KE * (c.jefe ? ESC_JEFE : 1
 // ---------- exploración ----------
 function nuevaPlanta(prof) {
   const nueva = prof > E.profMax; E.prof = Math.max(0, prof); if (nueva) for (let d = E.profMax; d < E.prof; d++) premioFase(d); E.profMax = Math.max(E.profMax, E.prof);
-  for (const id of E.equipo) for (const t of ['pildora', 'aura']) { const c = E.cr[id]; if (c.eq[t]) { c.eq[t] = null; verStats++; const p = E.inv.find((x) => x.tipo === t && (x.nivel || 1) <= c.nivel); if (p) equipar(c, p); } }
   E.maz = generarMazmorra(E.prof); fondo = crearFondo(zonaDe(E.prof));
   S.enemigos = []; S.proy = []; S.prop = null; S.fundido = 1;
   aviso(`${nombrePlanta(E.prof)} · salvajes nv. ${nivelProf(E.prof)}`, '#ffd36b'); sucio = true;
@@ -214,7 +216,7 @@ function entrarSala(cel) {
   if (cel.tipo === 'jefe') { lista.push(salvaje(nv + (E.prof < 5 ? 0 : 2), true)); if (E.prof >= 6) lista.push(salvaje(nv, false)); }
   else { const n = 1 + (E.prof >= 9 && Math.random() < 0.4 ? 1 : 0) + (E.prof >= 8 && Math.random() < 0.3 ? 1 : 0); for (let i = 0; i < n; i++) lista.push(salvaje(nv + ((Math.random() * 3) | 0) - 1, false)); }
   S.enemigos = lista.map((c, j) => ({ c, n: 50 + j, x: AN / 2 + S.ladoObj * 300, yaw: 0, flash: 0, anim: null, tAnim: 0, tAtq: 0.9 + Math.random() * 0.7 + j * 0.3, tH1: 5, tH2: 9, ko: 0, entra: 1 }));
-  S.enemigos.forEach((e) => { if (e.c.jefe && E.prof >= 5) e.escudo = st(e.c).vida * 0.25; });
+  S.enemigos.forEach((e) => { if (e.c.jefe && E.prof >= PLANTAS_POR_ZONA) e.escudo = st(e.c).vida * 0.25; }); // en el primer acto los jefes van sin escudo
   if (cel.tipo === 'jefe') aviso(`¡${nombreDe(lista[0])} guarda la salida!`, '#ff7a6a');
   S.fase = 'combate';
 }
@@ -251,7 +253,7 @@ function muereEnemigo(e) {
   const c = e.c, vivos = equipoVivo(), bonoOro = vivos.reduce((a, x) => a + st(x).oro, 0), bonoExp = vivos.reduce((a, x) => a + st(x).exp, 0);
   let oro = Math.round(2.4 * c.nivel * (c.jefe ? 6 : 1) * (1 + (E.dif || 0)) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
   let exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
-  { const a = arranque(), k = 1 + 4 * a; oro = Math.round(oro * k); exp = Math.round(exp * k); if (a > 0) { const nv = Math.min(...E.equipo.map((id) => E.cr[id].nivel)); exp = Math.max(exp, Math.round((expNec(nv) / 10) * a)); } } // y al principio cada nivel cuesta unos 10 combates // primer acto: x5 que baja a x1
+  { const a = arranque(), k = 1 + 4 * a; oro = Math.round(oro * k); exp = Math.round(exp * k); const nv = Math.min(...E.equipo.map((id) => E.cr[id].nivel)), sobra = nv - c.nivel; if (a > 0 && sobra <= 2) exp = Math.max(exp, Math.round((expNec(nv) / 10) * a)); if (sobra > 2) exp = Math.max(1, Math.round(exp * Math.max(0.05, 1 - (sobra - 2) * 0.3))); } /* al principio cada nivel cuesta unos 10 combates, pero sin pasar de 2 niveles por encima de los salvajes: más allá, cada vez menos experiencia */ // primer acto: x5 que baja a x1
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], exp));
   { const tope = Math.max(...E.equipo.map((id) => E.cr[id].nivel)); E.caja.forEach((id) => { const c = E.cr[id]; darExp(c, Math.round(exp * 0.5 * Math.max(1, (tope - c.nivel) / 3))); }); } // los del jardín crecen a la mitad, y mucho más rápido si van por detrás del equipo (las crías se ponen al día)
@@ -261,8 +263,8 @@ function muereEnemigo(e) {
   if (Math.random() < (c.jefe ? 0.25 : 0.008) * (1 + 0.08 * mej('runico'))) darRuna();
   if (c.jefe && Math.random() < 0.05) darRuna();
   // Píldoras y auras se gastan al cambiar de fase: caen a menudo (los jefes, seguro).
-  if (!c.jefe) { if (Math.random() < 0.025) darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.015) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); }
-  if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
+  if (!c.jefe) { if (Math.random() < 0.025) darObjeto(crearObjeto(c.nivel, suerte, 'anillo')); if (Math.random() < 0.015) darObjeto(crearObjeto(c.nivel, suerte, 'colgante')); }
+  if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'anillo')); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, suerte, 'colgante')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
   // la amistad ya no sube combatiendo: solo en el jardín (jugar, comer, criar)
   if (!c.jefe && Math.random() < 0.05 * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
   if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); }
@@ -386,7 +388,7 @@ function dibujarEnte(c, r, jug) {
   if (r.evo > 0.35) { blanco = true; if (Math.floor(r.evo * 12) % 2) f = r.formaVieja; }
   const anim = muerto ? 'ko' : r.anim || (jug ? (S.fase === 'andar' ? 'andar' : S.fase === 'festejo' ? 'festejo' : null) : r.entra > 0.05 ? 'andar' : null);
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(r.x, SUELO + 1, f.t * 0.95 * esc * KE, 3, 0, 0, 7); g.fill();
-  if (jug && c.eq && c.eq.aura && !muerto) pintarAura(c, r);
+  if (jug && c.eq && c.eq.colgante && !muerto) pintarAura(c, r); // el colgante da el aura visible
   if (c.jefe && !muerto) pintarAuraOscura(c, r);
   if (r.escudo > 0 && !muerto) { const hh = [29, 45, 60][Math.min(2, etapaDe(c))]; pintarEscudo(r.x, SUELO - hh * 0.5, hh * 0.62); }
   pintarCriatura(g, f, r.x, SUELO, r.yaw, T, { anim, u: r.tAnim, fase: (c.id || r.n) * 1.3, blanco, flashTiempo: r.flash, koTiempo: jug ? undefined : r.ko, aparece: !jug && r.entra > 0.05 ? Math.min(1, (1 - r.entra) / 0.6) : undefined, esc, k: KE, alfa: muerto ? (jug ? 0.6 : Math.max(0, 1 - r.ko * 1.6)) : 1 });
@@ -554,7 +556,7 @@ function skillsDe(c) {
   return H.filter((d) => rangoHab(c, d.k) > 0 && act.includes(d.k)).map((d) => ({ d, rango: rangoHab(c, d.k) }));
 }
 function subirHabilidad(c, k) {
-  const clave = elemDe(c) + ':' + k, coste = 1 + Math.floor(rangoHab(c, k) / 5);
+  const clave = elemDe(c) + ':' + k, coste = 1 + Math.floor(rangoHab(c, k) / 10);
   if (!(E.runas[clave] >= coste) || rangoHab(c, k) >= RANGO_MAX) return;
   E.runas[clave] -= coste; c.hab[k] = rangoHab(c, k) + 1; verStats++; sucio = true;
 }
@@ -577,32 +579,43 @@ function tickEstado(r, dt) {
   }
 }
 function turnoDe(c, r, origen, rivales, esJugador) {
-  const s = st(c), el = elemDe(c), at = { x: origen.x, y: origen.y, elem: el, atq: s.atq * (1 + (r.buff > 0 ? r.buffV : 0)), crit: s.crit, c };
+  const s = st(c), el = elemDe(c), at = { x: origen.x, y: origen.y, elem: el, atq: s.atq * (1 + (r.buff > 0 ? r.buffV : 0)) * (T < (r.debilHasta || 0) ? 0.75 : 1), crit: s.crit + ((RASGO_TIPO[el] || {}).crit || 0), c };
   r.cds = r.cds || {}; r.anim = 'ataque'; r.tAnim = 0.22;
   const aliados = esJugador ? equipoVivo().map((x) => RT(x.id)) : S.enemigos.filter((e) => e.c.vida > 0);
   const bajo = aliados.map((a) => ({ a, f: a.c.vida / st(a.c).vida })).sort((p, q) => p.f - q.f)[0];
   const listos = r.gcd > 0 || S.bloqueoHab > 0 ? [] : skillsDe(c).filter((x) => !(r.cds[x.d.k] > 0));
   const el2 = listos.find((x) => x.d.cura && bajo && bajo.f < 0.55) || listos.find((x) => x.d.esc && bajo && bajo.f < 0.8 && !(bajo.a.escudo > 0)) || listos.find((x) => x.d.buff && !(r.buff > 0)) || listos.find((x) => x.d.mult);
   const obj = !esJugador && rivales.length > 1 && Math.random() < 0.25 ? elige(rivales) : rivales[0];
-  if (!el2) { lanzar(at, obj, 1); return s.cad; }
-  const d = el2.d, m = 1 + 0.25 * (el2.rango - 1);
-  r.cds[d.k] = d.cd; r.gcd = 1; S.bloqueoHab = 1; r.anim = d.zona ? 'hab2' : 'hab1'; r.tAnim = d.zona ? 0.5 : 0.4;
+  if (!el2) { lanzar(at, obj, 1); return s.cad * (T < (r.lentoHasta || 0) ? 1.4 : 1); }
+  const d = el2.d, m = 1 + 0.05 * (el2.rango - 1), RS = RASGO_TIPO[el] || {}; // hasta nivel 100: x5,95 al máximo
+  const mult = (d.mult || 0) * (RS.mult || 1), golpes = (d.golpes || 1) + (d.mult && !d.zona ? RS.golpeExtra || 0 : 0);
+  r.cds[d.k] = d.cd * (RS.cd || 1); r.gcd = 1; S.bloqueoHab = 1; r.anim = d.zona ? 'hab2' : 'hab1'; r.tAnim = d.zona ? 0.5 : 0.4;
   flotar(origen.x, origen.y - 16, d.nombre, ELEMENTOS[el].claro, 12);
   aviso(`${nombreDe(c)} usa ${d.nombre}`, esJugador ? ELEMENTOS[el].claro : '#ff9a8a');
   if (c.jefe) { onda(origen.x, SUELO - 20, '#b04aff', 'jefe'); S.temblor = 0.35; chispas(origen.x, SUELO - 20, '#ff3a6a', 18, 70); }
   onda(origen.x, SUELO - 14, ELEMENTOS[el].color, 'carga');
-  if (d.mult) for (const o of d.zona ? rivales : [obj]) for (let gl = 0; gl < (d.golpes || 1); gl++) lanzar(at, o, d.mult * m, { arriba: d.zona, grande: true, dot: d.dot ? d.dot * m : 0, dur: d.dur, cond: d.cond, retardo: gl * 0.15, k: d.k, gl });
+  if (d.mult) for (const o of d.zona ? rivales : [obj]) for (let gl = 0; gl < golpes; gl++) lanzar(at, o, mult * m, { arriba: d.zona, grande: true, dot: d.dot ? d.dot * m * (RS.dot || 1) : 0, dur: d.dur, cond: d.cond, retardo: gl * 0.15, k: d.k, gl });
   if (d.mult && d.zona && fxMovil(el, d.k)) { const v = rivales.filter((e) => e.c.vida > 0); if (v.length) efectoM(el, d.k, v.reduce((a, e) => a + e.x, 0) / v.length, SUELO, true); }
   const dest = d.zona ? aliados : [bajo ? bajo.a : r];
-  if (d.cura) for (const a of dest) { const v = st(a.c).vida * d.cura * m * (1 + 0.06 * mej('curacion')); curar(a.c, v); chispas(a.x, SUELO - 12, '#8fffb0', 8, 30); onda(a.x, SUELO - 14, '#7fffa0', 'cura'); flotar(a.x, SUELO - 34, '+' + Math.round(v), '#8fffb0', 12); }
-  if (d.esc) for (const a of dest) { a.escudo = st(a.c).vida * d.esc * m * (1 + 0.06 * mej('escudos')); chispas(a.x, SUELO - 14, '#9fe4ff', 8, 30); onda(a.x, SUELO - 16, '#a8e8ff', 'escudo'); }
+  if (d.cura) for (const a of dest) { const v = st(a.c).vida * d.cura * m * (RS.cura || 1) * (1 + 0.06 * mej('curacion')); if (RS.curaEscudo) a.escudo = Math.max(a.escudo || 0, v * RS.curaEscudo); curar(a.c, v); chispas(a.x, SUELO - 12, '#8fffb0', 8, 30); onda(a.x, SUELO - 14, '#7fffa0', 'cura'); flotar(a.x, SUELO - 34, '+' + Math.round(v), '#8fffb0', 12); }
+  if (d.esc) for (const a of dest) { a.escudo = st(a.c).vida * d.esc * m * (RS.esc || 1) * (1 + 0.06 * mej('escudos')); chispas(a.x, SUELO - 14, '#9fe4ff', 8, 30); onda(a.x, SUELO - 16, '#a8e8ff', 'escudo'); }
   if ((d.cura || d.esc || d.buff) && fxMovil(el, d.k)) { const L = d.zona ? aliados : dest; if (d.zona) efectoM(el, d.k, L.reduce((q, a) => q + a.x, 0) / L.length, SUELO, true); else for (const a of L) efectoM(el, d.k, a.x, SUELO, false); }
+  // rasgos que actúan al lanzar: robo de vida, savia, frío, mente y rayo
+  if (d.mult) { const dano = at.atq * mult * m * golpes;
+    if (RS.robo) { curar(c, dano * RS.robo); flotar(origen.x, origen.y - 28, '+' + Math.round(dano * RS.robo), '#c08aff', 11); }
+    if (RS.savia) for (const a of aliados) curar(a.c, st(a.c).vida * RS.savia);
+    for (const o of d.zona ? rivales : [obj]) { if (RS.lento) o.lentoHasta = T + RS.lento; if (RS.debil) o.debilHasta = T + RS.debil; if (RS.aturde && Math.random() < RS.aturde) { o.gcd = Math.max(o.gcd || 0, 1.2); flotar(o.x, SUELO - 40, '¡Aturdido!', '#ffe14d', 11); } } }
   if (d.buff) for (const a of aliados) { a.buff = d.dur; a.buffV = d.buff * m; chispas(a.x, SUELO - 14, '#ffd36b', 8, 30); onda(a.x, SUELO - 14, '#ffd36b', 'poder'); }
-  return s.cad;
+  return s.cad * (T < (r.lentoHasta || 0) ? 1.4 : 1); // el frío del agua ralentiza
 }
 
 // ---------- Genes, afinidad, piedras de evolución y cría ----------
 E.piedras = E.piedras || {};
+// Objetos de antes (gemas, píldoras y auras) pasan a las 8 piezas
+{ const T = { cristal_n: 'arma', cristal_s: 'armadura', cristal_e: 'escudo', cristal_o: 'botas', pildora: 'anillo', aura: 'colgante' }, conv = (it) => { if (it && T[it.tipo]) { it.tipo = T[it.tipo]; const L = TIPOS_OBJ[it.tipo].nombres; it.nombre = (L[Math.min(L.length - 1, it.r)] || it.nombre) + (it.nombre.match(/ (\+\d+)$/) ? ' ' + it.nombre.match(/ (\+\d+)$/)[1] : ''); } };
+  [E.inv, E.arcon, E.cofresP].forEach((L) => (L || []).forEach(conv));
+  for (const id in E.cr) { const c = E.cr[id], eq = c.eq || (c.eq = {}); for (const k of Object.keys(eq)) if (T[k]) { const it = eq[k]; delete eq[k]; conv(it); if (it) eq[T[k]] = it; } for (const k of Object.keys(TIPOS_OBJ)) if (!(k in eq)) eq[k] = null; } }
+if (E.habV !== 2) { for (const id in E.cr) { const H = E.cr[id].hab || {}; for (const k in H) if (typeof H[k] === 'number' && H[k] > 1) H[k] = Math.min(RANGO_MAX, 1 + 5 * (H[k] - 1)); } E.habV = 2; } // las habilidades de antes (tope 15) pasan a la escala de 100 con la misma fuerza
 function genesAlAzar() { const r = () => Math.floor(Math.random() * 11); return { vida: r(), atq: r(), def: r(), vel: r() }; }
 // Partidas antiguas: los bichos de líneas quitadas pasan a una línea elegida del mismo tipo; Voltín pierde su primera forma.
 {
@@ -696,8 +709,8 @@ function pintarBrujula(g, x, y, r, ang, t) {
 }
 function contraste(hex) { const n = parseInt(hex.slice(1), 16); return '#' + (0xffffff - n).toString(16).padStart(6, '0'); }
 function pintarAura(c, r) {
-  const ia = (window.MOVIL && imagenArte(`efectos-movil/auras/${c.eq.aura.r}.png`)) || imagenArte(`efectos/aura-${c.eq.aura.r}.png`) || imagenArte(`efectos/aura-${Math.min(4, c.eq.aura.r)}.png`); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 80; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 6, d, d); return; }
-  const hh = [29, 45, 60][Math.min(2, etapaDe(c))], an = hh * 0.42, base = contraste(ELEMENTOS[elemDe(c)].color), rar = RAREZAS[c.eq.aura.r].color;
+  const ia = (window.MOVIL && imagenArte(`efectos-movil/auras/${c.eq.colgante.r}.png`)) || imagenArte(`efectos/aura-${c.eq.colgante.r}.png`) || imagenArte(`efectos/aura-${Math.min(4, c.eq.colgante.r)}.png`); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 80; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 6, d, d); return; }
+  const hh = [29, 45, 60][Math.min(2, etapaDe(c))], an = hh * 0.42, base = contraste(ELEMENTOS[elemDe(c)].color), rar = RAREZAS[c.eq.colgante.r].color;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (let capa = 0; capa < 3; capa++) {
     const k = 1.25 - capa * 0.22; g.globalAlpha = [0.22, 0.3, 0.35][capa]; g.fillStyle = [base, rar, '#ffffff'][capa];
@@ -723,9 +736,9 @@ dibujarJardin = function () {
   if (!fondoJardin || fondoJardin._el !== S.jardEl) { const el = S.jardEl, zj = Object.assign({}, ZONAS[0], { nombre: 'Jardín' }); zj._imgs = CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = () => { im.onerror = null; im.src = `fondos/1-${n}.png`; }; im.src = `fondos/jardin-${n}.png`; }; im.src = `fondos/jardin-${el}-${n}.png`; return { im, vel, n }; }); fondoJardin = crearFondo(zj); fondoJardin._el = el; }
   if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); /* en el móvil el fondo es el bioma de su tipo */ else { g.save(); g.translate(240, 96); g.scale(1.35, 1.35); g.translate(-240, -96); pintarFondo(g, fondoJardin, 0, T, 0, 0); g.restore(); }
   // criadero: cercado a la derecha con los huevos
-  const NI = imagenArte('jardin-movil/nido.png'), CR = imagenArte('ui/criadero.png'); if (NI) g.drawImage(NI, NIDO_X(), SUELO - 40, 96, 64); /* nido nuevo */ else if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
+  const NI = window.MOVIL ? null : imagenArte('jardin-movil/nido.png'), CR = window.MOVIL ? null : imagenArte('ui/criadero.png'); if (window.MOVIL) { /* en el móvil los nidos y los huevos son los del dibujo del jardín */ } else if (NI) g.drawImage(NI, NIDO_X(), SUELO - 40, 96, 64); /* nido nuevo */ else if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
   for (let x = 4; x <= 88; x += 7) g.fillRect(x, 62, 2, 30); g.fillRect(4, 66, 86, 2); g.fillRect(4, 78, 86, 2); }
-  E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, NIDO_X() + 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
+  if (!window.MOVIL) E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, NIDO_X() + 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
   const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl);
   ids.forEach((id, i) => {
     const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: JX0() + 6 + Math.random() * (JX1() - JX0() - 12), vx: 0, t: Math.random() * 3, mimo: -30 }); /* el primer mimo cuenta enseguida */
@@ -995,7 +1008,7 @@ function pintarCofres() {
   const ic = (imagenArte('iconos/cofre-' + it.r + '.png') || imagenArte('iconos/cofre-' + Math.min(4, it.r) + '.png')); if (ic) x.drawImage(ic, 3, 0, 34, 34); else { pintarCofre(x, 20, 18, 28, col); setTimeout(() => { if ((E.cofresP || [])[0] === it) pintarCofres(); }, 400); } // la imagen aún no ha cargado: se vuelve a pintar
   const pt = document.createElement('div'); pt.className = 'puntos'; for (let k = 0; k <= it.r; k++) pt.append(document.createElement('i'));
   b.append(cv, pt); if (L.length > 1) { const n = document.createElement('span'); n.className = 'cuenta'; n.textContent = L.length; b.append(n); }
-  b.onclick = () => { if (Date.now() < (S._abriendo || 0)) return; const o = E.cofresP.shift(); if (o) { abrirObjeto(o); sucio = true; S._abriendo = Date.now() + 1400; } pintarCofres(); if (o) animarApertura(o); if (panelAbierto) pintarPanel(); };
+  b.onclick = () => { if (Date.now() < (S._abriendo || 0)) return; const o = E.cofresP.shift(); if (o) { abrirObjeto(o); if (typeof contar === 'function') contar('cofres'); sucio = true; S._abriendo = Date.now() + 1400; } pintarCofres(); if (o) animarApertura(o); if (panelAbierto) pintarPanel(); };
   fila.querySelectorAll('.botin').forEach((x) => x.remove()); fila.prepend(b); colocarFila();
   const falta = (S._abriendo || 0) - Date.now(); if (falta > 0) { b.style.visibility = 'hidden'; setTimeout(() => { b.style.visibility = ''; }, falta); } ipcRenderer.send('izq', 104);
 }
@@ -1046,7 +1059,7 @@ function pintarPelota() {
     });
     if (comiendo > 0) { comiendo -= dt; if (comiendo <= 0) ids.forEach((id) => { const c = E.cr[id], j = jard[id]; c.afinidad = Math.min(100, (c.afinidad || 0) + 3); if (j) flotar(j.x, SUELO - 30, '♥ ' + Math.floor(c.afinidad), '#ff8ab0', 12); }); }
     dj();
-    const lleno = hayComida() || comiendo > 0; PLATOS.forEach((x) => pintarPlato(x, lleno && comiendo < 4));
+    const lleno = hayComida() || comiendo > 0; if (!window.MOVIL) PLATOS.forEach((x) => pintarPlato(x, lleno && comiendo < 4)); // en el móvil, sin platos añadidos: la comida está en los barriles del dibujo
     pintarPelota();
   };
   const esc = document.getElementById('escena');

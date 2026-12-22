@@ -305,3 +305,58 @@ body.movil #bSonido, body.movil #bFlotarM { opacity: 0; transition: opacity .25s
 body.movil:has(#bSonido:hover, #bFlotarM:hover) #bSonido, body.movil:has(#bSonido:hover, #bFlotarM:hover) #bFlotarM { opacity: 1; }
 @media (hover: none) { body.movil #bSonido, body.movil #bFlotarM { opacity: .45; } body.movil #bSonido:active, body.movil #bFlotarM:active { opacity: 1; } }
 body.movil #juegoM #mBarra { pointer-events: auto; } /* se puede tocar (el tutorial lo pide) */
+body.movil .ie-coste { font-size: 12px; color: #a8a0c0; margin-top: 4px; } body.movil .ie-coste.puede { color: #ffd36b; font-weight: 700; }
+
+/* Kizunadex en lista compacta */
+body.movil .dex-lista { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; max-height: calc(100vh - var(--navH, 80px) - 120px); }
+body.movil .dexl { display: grid; grid-template-columns: 40px 40px 1fr; align-items: center; gap: 6px; padding: 3px 6px; background: #1d1a28; border: 1px solid #2e2a3e; border-radius: 4px; cursor: pointer; }
+body.movil .dexl .num { font: 800 11px 'Segoe UI'; color: #8a84a8; }
+body.movil .dexl canvas, body.movil .dexl .hueco { width: 36px !important; height: 36px !important; }
+body.movil .dexl .hueco { display: block; border-radius: 50%; background: radial-gradient(#2a2638, #15121e); box-shadow: inset 0 0 0 1px #3a3550; }
+body.movil .dexl b { font-size: 12px; color: #f0e8ff; } body.movil .dexl .tipo { font-size: 9px; padding: 0 5px; border-radius: 6px; color: #120a02; vertical-align: 1px; }
+body.movil .dexl small { display: block; font-size: 10px; line-height: 1.25; color: #a8a0c0; }
+body.movil .dexl.tengo { border-color: #4a7a4a; } body.movil .dexl .lo-tengo { color: #7ee07a; font-size: 11px; margin-left: 4px; }
+body.movil .dexl.misterio { cursor: default; opacity: .55; } body.movil .dexl.misterio b { color: #6a6488; }
+
+/* Pestaña Kizuna: equipo arriba en pequeño, cambio con el almacén, ficha de genes, inventario de 10 por fila */
+body.movil #panel .equipo3.arriba { justify-content: center; gap: 8px !important; margin: 0 0 4px !important; }
+body.movil #panel .equipo3.arriba .mini-ficha { width: 46px !important; height: 46px !important; }
+body.movil #panel .cambio-eq { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 4px; background: #1d1a28; border: 1px solid #4a4470; border-radius: 6px; }
+body.movil #panel .cambio-eq small { width: 100%; color: #ffd36b; } body.movil #panel .cambio-eq .mini-ficha { width: 40px !important; height: 40px !important; position: relative; cursor: pointer; }
+body.movil #panel .cambio-eq .mini-ficha b { position: absolute; right: 1px; bottom: 0; font-size: 9px; color: #fff; text-shadow: 1px 1px 0 #000; }
+body.movil #panel .adn { cursor: pointer; text-decoration: underline dotted; }
+body.movil #panel .ficha-genes { background: #1d1a28; border: 2px solid #4a4470; border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
+body.movil #panel .ficha-genes h4 { margin: 4px 0 0; font-size: 11px; color: #c8a878; }
+body.movil #panel .gen-fila { display: grid; grid-template-columns: 56px 1fr 26px; align-items: center; gap: 6px; font-size: 11px; }
+body.movil #panel .gen-barra { height: 7px; background: #0c0a12; border-radius: 4px; overflow: hidden; } body.movil #panel .gen-barra i { display: block; height: 100%; }
+body.movil #panel .gen-fila b { text-align: right; font-size: 11px; }
+body.movil #panel .rejilla.inv10 { grid-template-columns: repeat(10, 1fr) !important; }
+body.movil #panel .cab-inv { margin: 4px 0 2px !important; font-size: 12px !important; }
+/* Nombre y flechas de la ficha, más cuidados */
+body.movil #panel .ficha-heroe .retrato .nombre button { width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; border: 2px solid #1a0e04 !important; border-image: none !important; background: radial-gradient(#ffd36b, #b07020) !important; color: #2a1404 !important; font-size: 12px !important; box-shadow: 0 2px 0 #000, inset 0 1px 0 #fff3c8 !important; }
+body.movil #panel .ficha-heroe .retrato .nombre b { min-width: 90px; text-align: center; }
+body.movil #panel .equipo3.arriba { order: -2 !important; } body.movil #panel .cambio-eq { order: -1 !important; }
+body.movil #panel .equipo3.arriba .mini-ficha canvas { width: 40px !important; height: 40px !important; }
+body.movil #panel .ficha-heroe .retrato .nombre button:not(#_a):not(#_b) { width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; border: 2px solid #1a0e04 !important; border-image: none !important; background: radial-gradient(#ffd36b, #b07020) !important; color: #2a1404 !important; font-size: 12px !important; box-shadow: 0 2px 0 #000, inset 0 1px 0 #fff3c8 !important; }
+body.movil #panel .rasgo-tipo { font-size: 11px; padding: 4px 8px; border: 1px solid; border-radius: 6px; background: #1d1a28; color: #d8d0ee; }
+
+/* Mapa: 10 actos en pestañas, mapa a todo el alto y «repetir fase» encima */
+body.movil #panel .actos.actos10 { display: grid !important; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+body.movil #panel .actos.actos10 button { padding: 2px !important; font-size: 11px !important; }
+body.movil #panel .actos button.bloq { opacity: .5; }
+body.movil #panel .actos.difs { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+body.movil #panel .marco-mapa { position: relative; }
+body.movil #panel canvas.mapa-acto { width: 100% !important; height: auto !important; aspect-ratio: auto !important; }
+body.movil #panel .repetir-mapa { position: absolute; right: 8px; bottom: 8px; padding: 3px 10px !important; font-size: 11px !important; }
+body.movil #panel .maz-bloq { padding: 10px; border: 1px dashed #5a5480; border-radius: 6px; color: #c8c0e0; font-size: 12px; }
+body.movil #panel .cubo .rejilla3.fila3 { grid-template-columns: repeat(3, 1fr) !important; grid-template-rows: auto !important; }
+
+/* Jardín: botones de zona sobre su sitio en el dibujo; la fila de zonas de arriba ya no hace falta */
+body.movil #zonasJ button { display: none !important; }
+#zonasEsc { display: none; } body.movil #zonasEsc { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+body.movil #zonasEsc button { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 4px 10px !important; font: 800 11px 'Segoe UI'; color: #ffe9b8; background: rgba(20, 12, 6, .78) !important; border: 2px solid #c9862a !important; border-radius: 10px; box-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 200, 100, .35); white-space: nowrap; }
+body.movil #zonasEsc button:active { transform: translate(-50%, -50%) scale(.95); }
+body.movil.menu-lleno #zonasEsc { display: none !important; }
+body.movil #panel .rejilla.almacen { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+body.movil #panel .rejilla.almacen .mini-ficha { position: relative; width: auto !important; height: auto !important; aspect-ratio: 1; }
+body.movil #panel .rejilla.almacen .mini-ficha b { position: absolute; right: 2px; bottom: 0; font-size: 10px; color: #fff; text-shadow: 1px 1px 0 #000; }
