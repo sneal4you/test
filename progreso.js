@@ -229,3 +229,27 @@ function especieSalvaje(z, jefe) {
   const grandes = z.salvajes.filter((id) => LINEAS[id].formas.length >= 3);
   return jefe ? elige(grandes.length ? grandes : z.salvajes) : elige(z.salvajes);
 }
+
+// ---------- tutorial: tras el primer nacimiento, en el jardín ----------
+const PASOS_TUTO = [
+  { t: '¡Bienvenido a tu jardín!', d: 'Aquí viven tus Kizuna. Toca a tu Kizuna para mimarlo: así sube su amistad (♥).', jardin: true },
+  { t: 'Comida y juego', d: 'Los platos de comida y la pelota del jardín también suben la amistad. La amistad hace falta para evolucionar.', jardin: true },
+  { t: 'Criar', d: 'Con dos Kizuna del mismo tipo podrás criar aquí. Las crías heredan los mejores genes y a veces mutan: así se consiguen Kizuna perfectos.', jardin: true },
+  { t: '¡A la aventura!', d: 'Tu equipo lucha solo, fase tras fase. Vamos al camino.', salir: true },
+  { t: 'Cofres', d: 'Los enemigos sueltan cofres. Se juntan arriba, agrupados por grado: tócalos para abrirlos.' },
+  { t: 'Menús', d: 'Abajo están los menús: tus Kizuna y su equipo, la Kizunadex, las misiones, el mapa y más.' },
+  { t: 'Constelaciones', d: 'En Mejoras están las constelaciones: con oro desbloqueas todo — el segundo Kizuna, las habilidades, el jardín, el cubo — y mejoras al equipo.' },
+  { t: 'Captura jefes', d: 'Al vencer a un jefe a veces se une a ti. ¡Consigue los 100 Kizuna! Mucha suerte.' },
+];
+window.tuto = { activo: false, i: 0 };
+function empezarTutorial() { if (E.tutoHecho) return; window.tuto = { activo: true, i: 0 }; setTimeout(pintarTutorial, 1500); }
+function pintarTutorial() {
+  let d = document.getElementById('tuto'); const T2 = window.tuto;
+  if (!T2.activo) { if (d) d.remove(); return; }
+  const p = PASOS_TUTO[T2.i]; if (!d) { d = document.createElement('div'); d.id = 'tuto'; document.body.append(d); }
+  if (p.jardin && !S.verJardin) S.verJardin = true;
+  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${PASOS_TUTO.length}</small><span><button class="sec" data-a="saltar">Saltar</button> <button data-a="sig">${T2.i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></span></div>`;
+  d.onclick = (e) => { const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return;
+    if (a === 'saltar' || T2.i >= PASOS_TUTO.length - 1) { T2.activo = false; E.tutoHecho = true; S.verJardin = false; sucio = true; return pintarTutorial(); }
+    if (PASOS_TUTO[T2.i].salir) S.verJardin = false; T2.i++; pintarTutorial(); };
+}

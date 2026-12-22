@@ -4,7 +4,7 @@
   const RECORTE_X = 196, RECORTE_AN = 368; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
-  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mOro"></span>'; document.body.append(juegoM);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><button id="bJardinM"></button><span id="mOro"></span>'; document.body.append(juegoM);
   window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
   let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
@@ -65,11 +65,12 @@
     const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     const esc = $('escena');
     if (performance.now() - tCol > 500 && esc) { tCol = performance.now(); if (S.verJardin) try { const d = esc.getContext('2d').getImageData(0, 94, 760, 1).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } colSuelo = `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`; } catch (e) {} }
-    if (S.verJardin) { // el jardín trae su propio dibujo en la franja: cielo y suelo a juego
-      window.FONDO_FUERA = true;
-      const cj = capasMovil(1); g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-      if (cj) { const sc = Math.max(geo.u, (geo.top + geo.h * 0.6) / 900), y0c = geo.top + geo.h * 0.6 - 900 * sc, wc = 720 * sc; g.filter = 'blur(3px) brightness(.85)'; for (const [n, im] of cj) { if (n !== 'cielo') continue; for (let x = (W - wc) / 2 - wc; x < W; x += wc) g.drawImage(im, Math.round(x), Math.round(y0c), Math.ceil(wc) + 1, Math.round(1280 * sc)); } g.filter = 'none'; }
-      const y0 = geo.top + geo.h - 2, gr = g.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, colSuelo); gr.addColorStop(1, '#0a080e'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0); return;
+    if (S.verJardin) { // el jardín usa el bioma de su tipo (planta → Llanura Esmeralda, fuego → Cráter Escarlata...)
+      const zi = typeof TIPO_BIOMA !== 'undefined' ? TIPO_BIOMA.indexOf(S.jardEl) : -1, cj = capasMovil(zi >= 0 ? zi + 1 : 1);
+      window.FONDO_FUERA = true; if (!cj) { g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
+      const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), cache = capasListas(cj, s, dpr), w = 2 * cache.w / dpr;
+      g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); for (const [, cv] of cache.l) for (let x = (W - w / 2) / 2 - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w + 0.5, cache.h / dpr);
+      return;
     }
     const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = false; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
     window.FONDO_FUERA = true;
@@ -110,6 +111,9 @@
   }
   requestAnimationFrame(pintarFondoM);
 
+  // Botón jardín / aventura en la zona del juego (el jardín es el de tu primer Kizuna; se cambia de tipo desde el propio jardín).
+  setInterval(() => { const b = $('bJardinM'); if (!b) return; const ver = mej('desb_jardin') > 0 || S.verJardin || (window.tuto && window.tuto.activo); b.style.display = ver && S.fase !== 'elegir' && S.fase !== 'nacer' ? '' : 'none'; b.textContent = S.verJardin ? '⚔ Aventura' : '🌿 Jardín'; }, 300);
+  document.addEventListener('click', (e) => { if (e.target && e.target.id === 'bJardinM') { if (!S.verJardin && E.equipo.length) S.jardEl = S.jardEl && [...E.equipo, ...E.caja].some((id) => elemDe(E.cr[id]) === S.jardEl) ? S.jardEl : elemDe(E.cr[E.equipo[0]]); S.verJardin = !S.verJardin; } });
   // Fase y oro en la zona del juego.
   function pintarBarra() {
     const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';

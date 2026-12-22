@@ -8,7 +8,7 @@ body.movil #fondoM { display: block; position: fixed; left: 0; top: 0; z-index: 
 #fundidoM { position: fixed; inset: 0; background: #0a0814; opacity: 0; pointer-events: none; z-index: 3; }
 body.movil #raiz { position: static !important; transform: none !important; width: auto !important; }
 body.movil #franja { position: fixed !important; left: 0; top: 0; margin: 0 !important; zoom: 1 !important; width: 760px !important; transform-origin: 0 0; border-radius: 0; z-index: 2; transition: transform .28s ease; }
-body.movil.jardin #franja { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%); mask-image: linear-gradient(to bottom, transparent 0, #000 45%); }
+
 body.movil #escena, body.movil #capa { margin: 0 !important; }
 /* lo de escritorio que no se usa en el móvil */
 body.movil #hud, body.movil #oroFranja, body.movil #infoArriba, body.movil #bMover, body.movil #bSalir, body.movil #bMenu, body.movil #botones, body.movil #tip, body.movil.movil:has(#panel) #filaBotin { display: none !important; } /* el cofre de escritorio: el de escritorio lo fuerza visible con el menú abierto */
@@ -144,3 +144,9 @@ body.movil #mZona { justify-content: center; }
 body.movil #mOro { justify-content: flex-end; padding-right: calc(var(--u) * 24px) !important; }
 #cofresM .cm.nuevo { animation: cofreLlega .9s ease-out, latir 1.6s ease-in-out infinite .9s; filter: drop-shadow(0 0 10px var(--c)) brightness(1.4); }
 @keyframes cofreLlega { 0% { transform: translateY(18px) scale(.4); opacity: 0; } 55% { transform: translateY(-4px) scale(1.25); opacity: 1; } 100% { transform: none; } }
+body.movil #bJardinM { align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 150px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; }
+/* tutorial */
+#tuto { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--barH, 80px) + 60px); width: min(92vw, 420px); z-index: 70; box-sizing: border-box; padding: 14px 16px 12px; border: 16px solid transparent; border-image: url(ui-movil/menu-marco.png) 48 fill / 16px stretch; background: rgba(16,14,26,.92); background-clip: padding-box; color: #f0e8ff; font: 14px/1.45 "Segoe UI"; box-shadow: 0 8px 30px #000a; }
+#tuto b { display: block; color: #ffd36b; font-size: 16px; margin-bottom: 4px; } #tuto .tuto-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; } #tuto small { color: #a8a0c0; }
+#tuto button { padding: 6px 14px; font: 700 13px "Segoe UI"; color: #ffe9b8; background: none; border: 6px solid transparent; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch; cursor: pointer; } #tuto button.sec { opacity: .75; }
+body:not(.movil) #tuto { bottom: auto; top: 10px; }

@@ -351,7 +351,7 @@ function actualizar(dt) {
     e.flash -= dt; e.tAnim -= dt; if (e.tAnim <= 0) e.anim = null;
   });
 
-  if (S.fase === 'nacer') { nacimientoPaso(); if (S.t * VEL_NAC > NACER_DUR) { const c = E.cr[E.equipo[0]]; aviso(`¡Ha nacido ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].claro); nuevaPlanta(0); } return; }
+  if (S.fase === 'nacer') { nacimientoPaso(); if (S.t * VEL_NAC > NACER_DUR) { const c = E.cr[E.equipo[0]]; aviso(`¡Ha nacido ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].claro); nuevaPlanta(0); S.jardEl = elemDe(c); S.verJardin = true; if (typeof empezarTutorial === 'function') empezarTutorial(); } /* tras nacer: a su jardín, con el tutorial */ return; }
   if (S.fase === 'andar') {
     const v = velMarcha();
     if (S.giro > 0) S.giro -= dt; else { S.paso.t += (dt * v) / 2.3; S.cam += S.lado * 62 * v * dt; }
@@ -690,7 +690,7 @@ criar = function (a, b) { if (a.sexo === b.sexo) return aviso('Hace falta un mac
 S.jardEl = 'fuego';
 dibujarJardin = function () {
   if (!fondoJardin || fondoJardin._el !== S.jardEl) { const el = S.jardEl, zj = Object.assign({}, ZONAS[0], { nombre: 'Jardín' }); zj._imgs = CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = () => { im.onerror = null; im.src = `fondos/1-${n}.png`; }; im.src = `fondos/jardin-${n}.png`; }; im.src = `fondos/jardin-${el}-${n}.png`; return { im, vel, n }; }); fondoJardin = crearFondo(zj); fondoJardin._el = el; }
-  g.save(); g.translate(240, 96); g.scale(1.35, 1.35); g.translate(-240, -96); pintarFondo(g, fondoJardin, 0, T, 0, 0); g.restore();
+  if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); /* en el móvil el fondo es el bioma de su tipo */ else { g.save(); g.translate(240, 96); g.scale(1.35, 1.35); g.translate(-240, -96); pintarFondo(g, fondoJardin, 0, T, 0, 0); g.restore(); }
   // criadero: cercado a la derecha con los huevos
   const CR = imagenArte('ui/criadero.png'); if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
   for (let x = 4; x <= 88; x += 7) g.fillRect(x, 62, 2, 30); g.fillRect(4, 66, 86, 2); g.fillRect(4, 78, 86, 2); }
