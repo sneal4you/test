@@ -46,7 +46,7 @@ function fabricarLlave() { const M = E.materiales; if ((M.alma || 0) < fragLlave
 const USOS_MAZ = 3;
 E.maz2 = E.maz2 || { dia: '', usos: {}, nv: { oro: 1, rec: 1 }, max: { oro: 1, rec: 1 } }; E.maz2.nv.jefe = E.maz2.nv.jefe || 1; E.maz2.max.jefe = E.maz2.max.jefe || 1;
 const hoyMaz = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().toISOString().slice(0, 10); // DIA_SIM: días de juego en las simulaciones
-const usosMaz = (k) => { if (E.maz2.dia !== hoyMaz()) { E.maz2.dia = hoyMaz(); E.maz2.usos = {}; } return USOS_MAZ - (E.maz2.usos[k] || 0); };
+const usosMaz = (k) => { if (E.maz2.dia !== hoyMaz()) { E.maz2.dia = hoyMaz(); E.maz2.usos = {}; } return k === 'jefe' ? 99 : USOS_MAZ - (E.maz2.usos[k] || 0); }; // la Guarida no tiene límite diario: la limita la llave
 function entrarMazmorra(k) {
   if (S.duelo || S.fase === 'elegir' || usosMaz(k) <= 0) return;
   if (k === 'jefe') { if ((E.materiales.llave || 0) < 1) return aviso('No tienes llaves de jefe'); E.materiales.llave--; const ln = elige(zonaDe(Math.min(FIN_DIF, Math.max(0, E.prof - 1))).salvajes), nvj = Math.max(5, nivelProf(E.prof) + 3 + 3 * E.maz2.nv.jefe);
@@ -74,7 +74,7 @@ let verMaz = false;
   const tab = mej('desb_maz') > 0 ? h('div', { class: 'subtabs' }, h('button', { class: !verMaz ? 'activo' : '', onclick: () => { verMaz = false; pintarPanel(); } }, 'Actos'), h('button', { class: verMaz ? 'activo' : '', onclick: () => { verMaz = true; pintarPanel(); } }, 'Mazmorras')) : null;
   if (!verMaz || !mej('desb_maz')) return [difs, tab, ...mapaAntes()].filter(Boolean);
   return [difs, tab, h('div', { class: 'mazs' }, Object.keys(MAZMORRAS).map((k) => { const M = MAZMORRAS[k], nv = E.maz2.nv[k], u = usosMaz(k);
-    return h('div', { class: 'maz', style: `border-color:${M.col}` }, h('b', { style: `color:${M.col}` }, M.n), h('small', { class: 'tenue' }, M.desc + ` · entradas hoy: ${u} / ${USOS_MAZ}`),
+    return h('div', { class: 'maz', style: `border-color:${M.col}` }, h('b', { style: `color:${M.col}` }, M.n), h('small', { class: 'tenue' }, M.desc + (k === 'jefe' ? '' : ` · entradas hoy: ${u} / ${USOS_MAZ}`)),
       k === 'jefe' ? h('div', { class: 'fila' }, h('small', null, `Llaves: ${E.materiales.llave || 0} · fragmentos de alma: ${E.materiales.alma || 0} / ${fragLlave()}`), h('button', { disabled: (E.materiales.alma || 0) < fragLlave(), onclick: () => { fabricarLlave(); pintarPanel(); } }, 'Fabricar llave')) : null,
       h('div', { class: 'fila' }, h('button', { disabled: nv <= 1, onclick: () => { E.maz2.nv[k]--; pintarPanel(); } }, '◀'), h('b', null, `Nivel ${nv}`), h('button', { disabled: nv >= E.maz2.max[k], onclick: () => { E.maz2.nv[k]++; pintarPanel(); } }, '▶'),
         (() => { const sinLlave = k === 'jefe' && !(E.materiales.llave > 0); return h('button', { class: u > 0 && !sinLlave ? 'activo' : '', disabled: u <= 0 || !!S.duelo || sinLlave, onclick: () => entrarMazmorra(k) }, sinLlave ? 'Sin llave' : 'Entrar'); })())); }))].filter(Boolean);
