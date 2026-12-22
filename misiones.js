@@ -13,7 +13,7 @@ const contar = (k, n) => { E.cuenta[k] = (E.cuenta[k] || 0) + (n || 1); E.pase.x
 { const f = finDuelo; finDuelo = function (g) { if (g) contar('duelos'); return f(g); }; }
 
 // ---------- evento semanal: un tipo protagonista ----------
-const semanaActual = () => Math.floor((Date.now() / 86400000 + 3) / 7);
+const semanaActual = () => window.DIA_SIM != null ? Math.floor(window.DIA_SIM / 7) : Math.floor((Date.now() / 86400000 + 3) / 7);
 const eventoTipo = () => Object.keys(ELEMENTOS)[semanaActual() % 10];
 { const f = entrarSala; entrarSala = function (cel) {
   const z = zonaDe(E.prof), orig = z.salvajes, ev = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === eventoTipo());
@@ -28,7 +28,7 @@ const MOLDES_MISION = [
   { k: 'duelos', txt: (n) => `Gana ${n} combates de liga`, d: 3, s: 20 },
   { k: 'crias', txt: (n) => `Cría ${n} ${n === 1 ? "huevo" : "huevos"}`, d: 1, s: 5 },
 ];
-const hoyM = () => new Date().toISOString().slice(0, 10);
+const hoyM = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().toISOString().slice(0, 10);
 function renovarMisiones() {
   const M = E.mis, usados = {}, mk = (tipo, i) => { const r = rngSem(hashTxt(tipo + (tipo === 'd' ? hoyM() : semanaActual()) + i)), ok = MOLDES_MISION.filter((q) => !(usados[tipo] || []).includes(q.k) && (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || desbloqueada('jardin'))), m = ok[Math.floor(r() * ok.length)] || MOLDES_MISION[0]; (usados[tipo] = usados[tipo] || []).push(m.k); const meta = tipo === 'd' ? m.d : m.s;
     return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: 300 + nivelProf(E.prof) * 60, xp: 150 } : { oro: 3000 + nivelProf(E.prof) * 400, runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };

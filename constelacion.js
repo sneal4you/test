@@ -15,7 +15,7 @@ const NUEVAS = [
   ['desb_cubo', 'Cubo', 'Desbloquea el cubo (síntesis y mejora de objetos)'], ['desb_aldea', 'Aldea', 'Desbloquea la aldea'],
   ['desb_jardin', 'Jardín', 'Desbloquea el jardín: jugar, dar de comer y criar'], ['desb_arcon', 'Arcón', 'Desbloquea el arcón'],
   ['auto_runas', 'Runas automáticas', 'Las runas se usan solas'], ['auto_cofres', 'Cofres automáticos', 'Los cofres se abren solos'],
-  ['descanso', 'Descanso', '+15 % de lo que se gana sin jugar'],
+  ['descanso', 'Descanso', '+15 % de lo que se gana sin jugar'], ['desb_maz', 'Mazmorras', 'Desbloquea las mazmorras del mapa (oro y recursos)'],
 ];
 for (const [id, nombre, desc] of NUEVAS) if (!MEJORAS.some((m) => m.id === id)) MEJORAS.push({ id, nombre, desc, max: 99 });
 { const v = MEJORAS.find((m) => m.id === 'vinculo'); if (v) v.desc = 'Desbloquea un hueco más en el equipo (2.º y 3.er Kizuna)'; }
@@ -35,7 +35,7 @@ const TOTAL_MEJORA = {
 // ---------- el cielo: 7 constelaciones ----------
 // Cada rama: [mejora, niveles]. El orden es el camino: lo básico y barato primero.
 const CIELO = [
-  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['mochila', 2], ['desb_cubo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
+  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['mochila', 2], ['desb_cubo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_maz', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
   { nombre: 'Fortuna', col: '#ffd36b', b: 70, efs: [['oro_bicho', 3], ['oro_fase', 3], ['codicia', 3], ['oro_jefe', 3], ['oro_acto', 3], ['oro_bicho', 5], ['oro_fase', 5], ['codicia', 5], ['oro_jefe', 5], ['oro_acto', 5], ['codicia', 7]] },
   { nombre: 'Sabio', col: '#8fffb0', b: 70, efs: [['exp_bicho', 3], ['exp_fase', 3], ['sabiduria', 3], ['exp_jefe', 3], ['exp_acto', 3], ['exp_bicho', 5], ['exp_fase', 5], ['sabiduria', 5], ['exp_jefe', 5], ['exp_acto', 5], ['sabiduria', 7]] },
   { nombre: 'Guerrero', col: '#ff7a6a', b: 90, efs: [['fuerza', 3], ['critico', 2], ['reflejos', 2], ['cazador', 3], ['fuerza', 5], ['critico', 3], ['reflejos', 3], ['cazador', 5], ['fuerza', 5], ['critico', 5], ['reflejos', 4], ['cazador', 5], ['fuerza', 7], ['critico', 5]] },
@@ -66,6 +66,15 @@ CIELO.forEach((R, ri) => {
     if (lado === 0) { padre = id; px = x; py = y; }
   });
 });
+// Estrella eterna al final de cada constelación: hasta 200 niveles, +1 % de lo suyo por nivel. Da salida al oro sobrante.
+const ETERNAS = [['zancada', 1 / 6, 'marcha'], ['codicia', 1 / 8, 'oro'], ['sabiduria', 1 / 8, 'experiencia'], ['fuerza', 1 / 5, 'daño'], ['vitalidad', 1 / 5, 'vida'], ['botin', 1 / 8, 'cofres'], ['afinidad', 1 / 10, 'amistad']];
+CIELO.forEach((R, ri) => {
+  const cadena = NODOS.filter((n) => n.rama === ri), ult = cadena.filter((n) => !cadena.some((q) => q.padre === n.id)).pop() || cadena[cadena.length - 1], id = 'eterna' + ri, ef = 'eterna_' + ri, [aQue, , txt] = ETERNAS[ri];
+  NODOS.push({ id, ef, x: ult.x + Math.cos(R.ang) * 60, y: ult.y + Math.sin(R.ang) * 60, padre: ult.id, max: 200, base: 40000, crec: 1.09, rama: ri, eterna: true });
+  if (!MEJORAS.some((m) => m.id === ef)) MEJORAS.push({ id: ef, nombre: 'Estrella eterna de ' + R.nombre, desc: `+1 % de ${txt} (hasta 200 niveles)`, max: 200 });
+  TOTAL_MEJORA[ef] = (n) => `+${n} % de ${txt}`;
+});
+{ const base = mejArbol; mejArbol = function (id) { let t = base(id); ETERNAS.forEach(([q, k], ri) => { if (q === id) t += (E.arbol['eterna' + ri] || 0) * k; }); return t; }; }
 NODOS[0].base = 40; E.arbol.origen = 1; // el origen viene encendido: desde él se abren las siete constelaciones
 
 // ---------- qué se desbloquea aquí ----------

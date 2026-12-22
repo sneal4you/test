@@ -309,7 +309,7 @@ function pEquipo() {
   return [
     
     h('div', { class: 'ficha-heroe' },
-      h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`), h('div', { class: 'eq2' }, ranura('cristal_n'), ranura('cristal_s'), ranura('cristal_e'), ranura('cristal_o'), ranura('pildora'), ranura('aura')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
+      h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, h('div', { class: 'adn', title: 'Genes: suben criando en el jardín. 30 en cada uno es un Kizuna perfecto.' }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}/120 ` + '★'.repeat(Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 24)))), h('div', { class: 'eq2' }, ranura('cristal_n'), ranura('cristal_s'), ranura('cristal_e'), ranura('cristal_o'), ranura('pildora'), ranura('aura')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
       h('div', { class: 'retrato' },
         h('div', { class: 'nombre' }, h('button', { onclick: () => ir(-1) }, '◀'), h('b', { style: `color:${el.claro}` }, nombreDe(c)), h('button', { onclick: () => ir(1) }, '▶')),
         refGiro.lienzo, botonEvo(c),
@@ -531,8 +531,13 @@ let cuboModo = 'obj', cuboRunas = [], cuboEl = 'fuego';
 function grupoSintesis(todos) { const g = {}; for (const x of todos) if (x.r < RAREZAS.length - 1) (g[x.tipo + ':' + x.r] = g[x.tipo + ':' + x.r] || []).push(x); const k = Object.keys(g).filter((q) => g[q].length >= 9).sort((a, b) => +a.split(':')[1] - +b.split(':')[1])[0]; return k ? g[k].sort((p, q) => p.poder - q.poder).slice(0, 9) : null; }
 // Romper: el objeto desaparece y da oro (más que venderlo) y a veces polvo estelar.
 const valorRomper = (it) => Math.round(valorVenta(it) * 3);
-function romperObjeto(it) { for (const L of [E.inv, E.arcon]) { const i = L.indexOf(it); if (i >= 0) L.splice(i, 1); } E.oro += valorRomper(it); if (Math.random() < 0.15 + 0.1 * it.r) E.materiales.polvo = (E.materiales.polvo || 0) + 1; sucio = true; }
+function romperObjeto(it) { for (const L of [E.inv, E.arcon]) { const i = L.indexOf(it); if (i >= 0) L.splice(i, 1); } E.oro += Math.round(valorRomper(it) * bonoCubo()); E.materiales.polvo = (E.materiales.polvo || 0) + (Math.random() < 0.35 + 0.1 * it.r ? 1 + Math.floor(it.r / 3) : 0); cuboXp(1); sucio = true; } // romper también da polvo estelar, el material para mejorar objetos
 let romperSel = [];
+// Nivel del cubo (como en TBH): sube al usarlo y abre funciones nuevas.
+E.cubo = E.cubo || { nv: 1, xp: 0 };
+const xpCubo = (n) => Math.round(12 * Math.pow(n, 1.7)), NV_CUBO = { obj: 1, romper: 1, runa: 2, mat: 3, nivel: 4 };
+function cuboXp(n) { const C = E.cubo; C.xp += n; while (C.nv < 30 && C.xp >= xpCubo(C.nv)) { C.xp -= xpCubo(C.nv); C.nv++; const nuevo = Object.keys(NV_CUBO).find((k) => NV_CUBO[k] === C.nv); aviso(`¡El cubo sube a nivel ${C.nv}!` + (nuevo ? ' Nueva función: ' + { runa: 'Runas', mat: 'Materiales', nivel: 'Mejorar' }[nuevo] : ''), '#c8a0ff'); } }
+const bonoCubo = () => 1 + 0.02 * (E.cubo.nv - 1); // cada nivel: +2 % al oro de romper y a las síntesis
 function pCubo() {
   const modos = h('div', { class: 'actos' }, [['obj', 'Objetos'], ['runa', 'Runas']].map(([k, t]) => h('button', { class: cuboModo === k ? 'activo' : '', onclick: () => { cuboModo = k; pintarPanel(); } }, t)));
   if (cuboModo === 'obj') {
@@ -541,7 +546,7 @@ function pCubo() {
     return [modos,
       h('div', { class: 'cubo' }, h('div', { class: 'rejilla3' }, Array.from({ length: 9 }, (_, i) => { const it = cubo[i]; return it ? h('div', { class: 'obj', style: fondoR(it), onclick: () => { cubo.splice(i, 1); pintarPanel(); } }, iconoObjeto(it)) : h('div', { class: 'obj vacio' }); }))),
       h('div', { class: 'subtabs' }, h('button', { onclick: () => { cubo = grupoSintesis(todos) || []; if (!cubo.length) aviso('No tienes 9 objetos del mismo tipo y grado'); pintarPanel(); } }, 'Rellenar'),
-        h('button', { disabled: cubo.length < 9, onclick: () => { cubo.forEach(quitar); const it = forzarRareza(Math.max(...cubo.map((x) => x.nivel)), cubo[0].r + 1, cubo[0].tipo); cubo = []; aMochila(it); aviso(`Síntesis: ${it.nombre}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar')),
+        h('button', { disabled: cubo.length < 9, onclick: () => { cubo.forEach(quitar); const it = forzarRareza(Math.max(...cubo.map((x) => x.nivel)), cubo[0].r + 1, cubo[0].tipo); cubo = []; cuboXp(5 + 3 * it.r); aMochila(it); aviso(`Síntesis: ${it.nombre}`, RAREZAS[it.r].color); pintarPanel(); } }, 'Sintetizar')),
       h('div', { class: 'nota' }, '9 objetos del mismo tipo y del mismo grado (del inventario o del arcón) dan 1 de ese tipo y de grado superior.'),
       h('div', { class: 'rejilla inv10' }, todos.filter((x) => !cubo.includes(x)).map((it) => h('div', { class: 'obj', style: fondoR(it), title: it.nombre, onclick: () => { if (cubo.length < 9 && (r0 == null || (it.r === r0 && it.tipo === cubo[0].tipo)) && it.r < RAREZAS.length - 1) { cubo.push(it); pintarPanel(); } } }, iconoObjeto(it))))];
   }
@@ -551,7 +556,7 @@ function pCubo() {
     h('div', { class: 'cubo' }, h('div', { class: 'rejilla3' }, Array.from({ length: 9 }, (_, i) => { const k = cuboRunas[i]; return k ? h('div', { class: 'obj runa-cubo', onclick: () => { cuboRunas.splice(i, 1); pintarPanel(); } }, icono(k, 40)) : h('div', { class: 'obj vacio' }); }))),
     h('div', { class: 'actos tipos' }, Object.keys(ELEMENTOS).map((el) => h('button', { class: el === cuboEl ? 'activo' : '', style: `color:${ELEMENTOS[el].color}`, title: 'Sale una runa al azar de ' + ELEMENTOS[el].nombre, onclick: () => { cuboEl = el; pintarPanel(); } }, ELEMENTOS[el].nombre.slice(0, 3)))),
     h('div', { class: 'subtabs' }, h('button', { onclick: () => { cuboRunas = []; const l = Object.keys(E.runas).filter((k) => E.runas[k] > 0).sort((p, q) => E.runas[q] - E.runas[p]); for (const k of l) while (cuboRunas.length < 9 && libre(k) > 0) cuboRunas.push(k); pintarPanel(); } }, 'Rellenar'),
-      h('button', { disabled: cuboRunas.length < 9, onclick: () => { cuboRunas.forEach((k) => E.runas[k]--); cuboRunas = []; const d = runaAlAzar(cuboEl), k = cuboEl + ':' + d.k; E.runas[k] = (E.runas[k] || 0) + 1; aviso('Runa obtenida: ' + d.nombre, ELEMENTOS[cuboEl].color); pintarPanel(); } }, 'Sintetizar')),
+      h('button', { disabled: cuboRunas.length < 9, onclick: () => { cuboRunas.forEach((k) => E.runas[k]--); cuboRunas = []; cuboXp(4); const d = runaAlAzar(cuboEl), k = cuboEl + ':' + d.k; E.runas[k] = (E.runas[k] || 0) + 1; aviso('Runa obtenida: ' + d.nombre, ELEMENTOS[cuboEl].color); pintarPanel(); } }, 'Sintetizar')),
     h('div', { class: 'nota' }, '9 runas cualesquiera dan 1 runa al azar del tipo elegido. Las habilidades más fuertes salen menos.'),
     h('div', { class: 'rejilla inv10' }, Object.keys(E.runas).filter((k) => libre(k) > 0).map((k) => h('div', { class: 'obj runa-cubo', title: HABS[k.split(':')[0]].find((x) => x.k === k.split(':')[1]).nombre + ' · ' + libre(k), onclick: () => { if (cuboRunas.length < 9) { cuboRunas.push(k); pintarPanel(); } } }, icono(k, 44), h('small', null, libre(k)))))];
 }
@@ -694,10 +699,10 @@ function pCria() {
   const todos = [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => elemDe(c) === S.jardEl); if (criaP && (!E.cr[criaP] || elemDe(E.cr[criaP]) !== S.jardEl)) criaP = null; if (criaM && (!E.cr[criaM] || elemDe(E.cr[criaM]) !== S.jardEl)) criaM = null; const P = E.cr[criaP], M = E.cr[criaM];
   const tabla = (c) => c ? h('div', { class: 'genes' }, ['vida', 'atq', 'def', 'vel'].map((k) => h('div', null, h('small', null, { vida: 'Vida', atq: 'Daño', def: 'Resist.', vel: 'Veloc.' }[k]), medidor(c.genes[k] / 30, '#7fd4ff'), h('b', null, c.genes[k])))) : h('p', { class: 'tenue' }, 'Elige abajo');
   const hueco = (c, t) => h('div', { class: 'padre' }, h('h3', null, t), c ? retrato(formaDe(c)) : h('div', { class: 'obj vacio', style: 'width:64px;height:64px;margin:auto' }), h('b', null, c ? `${nombreDe(c)} · nv. ${c.nivel}` : '—'), tabla(c));
-  const ok = P && M && P.linea === M.linea && P.nivel === M.nivel;
+  const ok = P && M && P.linea === M.linea && P.nivel >= 10 && M.nivel >= 10;
   const lista = (sexo) => h('div', { class: 'rejilla' }, todos.filter((c) => c.sexo === sexo).map((c) => h('div', { class: 'mini-ficha' + ((sexo === 'M' ? criaP : criaM) === c.id ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}\nGenes: ${c.genes.vida}/${c.genes.atq}/${c.genes.def}/${c.genes.vel}`, onclick: () => { if (sexo === 'M') criaP = c.id; else criaM = c.id; pintarPanel(); } }, retrato(formaDe(c)))));
   return [h('div', { class: 'cria' }, hueco(P, '♂ Padre'), hueco(M, '♀ Madre')),
-    h('p', { class: 'mini' }, ok ? `La cría hereda de cada gen el valor de uno de los padres (12 % de mejorarlo en +2).` : 'Tienen que ser de la misma especie y del mismo nivel.'),
+    h('p', { class: 'mini' }, ok ? `La cría hereda el mejor gen de cada padre y suele mejorarlo (+1 o +2). Criando una y otra vez se llega al perfecto: 30 en todo.` : 'Tienen que ser de la misma especie y los dos de nivel 10 o más.'),
     h('button', { class: ok ? 'activo' : '', disabled: !ok, onclick: () => { criarConCoste(P, M); pintarPanel(); } }, ok ? `Criar · ${fmt(costeCria(P))} oro y 1 incubadora (tienes ${E.incubadoras || 0})` : `Incubadoras: ${E.incubadoras || 0}`),
     h('h3', null, 'Machos de ' + ELEMENTOS[S.jardEl].nombre), lista('M'), h('h3', null, 'Hembras de ' + ELEMENTOS[S.jardEl].nombre), lista('H')];
 }
@@ -784,7 +789,7 @@ RAMAS.forEach((R, ri) => {
 E.arbol = E.arbol || {};
 function mejArbol(id) { let t = 0; for (const n of NODOS) if (n.ef === id) t += E.arbol[n.id] || 0; return t; }
 const nivelNodo = (n) => E.arbol[n.id] || 0, abiertoNodo = (n) => !n.padre || nivelNodo(NODOS.find((q) => q.id === n.padre)) > 0;
-const costeNodo = (n) => Math.round(n.base * Math.pow(1.75, nivelNodo(n)));
+const costeNodo = (n) => Math.round(n.base * Math.pow(n.crec || 1.75, nivelNodo(n)));
 function comprarNodo(n) {
   if (!abiertoNodo(n) || nivelNodo(n) >= n.max) return; const c = costeNodo(n); if (E.oro < c) return aviso('No hay oro suficiente');
   E.oro -= c; E.arbol[n.id] = nivelNodo(n) + 1; verStats++; sucio = true; if (n.ef === 'vinculo' && E.caja.length && E.equipo.length < huecosEquipo()) E.equipo.push(E.caja.shift());
@@ -843,7 +848,7 @@ pCubo = function () {
   if (cuboModo !== 'mat') return r;
   const M = E.materiales, tiene = (k, n) => (M[k] || 0) >= n;
   const RECETAS = [
-    { id: 'incubadora', txt: '10 Polvo estelar → 1 Incubadora', ok: tiene('polvo', 10), hacer: () => { M.polvo -= 10; E.incubadoras = (E.incubadoras || 0) + 1; aviso('Incubadora creada', '#ffd36b'); } },
+    { id: 'incubadora', txt: '25 Polvo estelar → 1 Incubadora', ok: tiene('polvo', 25), hacer: () => { M.polvo -= 25; E.incubadoras = (E.incubadoras || 0) + 1; aviso('Incubadora creada', '#ffd36b'); } },
     { id: 'piedra', txt: `5 Escamas antiguas → Piedra de evolución de ${ELEMENTOS[cuboEl].nombre}`, ok: tiene('escama', 5), hacer: () => { M.escama -= 5; E.piedras[cuboEl] = (E.piedras[cuboEl] || 0) + 1; aviso('Piedra de evolución creada', '#ffd36b'); } },
     { id: 'runa', txt: `3 Núcleos de poder → Runa elegida: ${HABS[cuboEl].find((x) => x.k === runaMat).nombre}`, ok: tiene('nucleo', 3), hacer: () => { M.nucleo -= 3; const k = cuboEl + ':' + runaMat; E.runas[k] = (E.runas[k] || 0) + 1; aviso('Runa creada', '#ffd36b'); } },
   ];
@@ -851,7 +856,7 @@ pCubo = function () {
     h('div', { class: 'mats' }, Object.keys(MATERIALES).map((k) => h('div', { class: 'mat' }, h('img', { src: `iconos/materiales/${k}.png`, alt: '', width: 24, height: 24 }), h('b', null, M[k] || 0), h('small', null, MATERIALES[k].nombre)))),
     h('div', { class: 'actos tipos' }, Object.keys(ELEMENTOS).map((el) => h('button', { class: el === cuboEl ? 'activo' : '', style: `color:${ELEMENTOS[el].color}`, onclick: () => { cuboEl = el; pintarPanel(); } }, ELEMENTOS[el].nombre.slice(0, 3)))),
     h('div', { class: 'fila' }, h('small', { class: 'tenue' }, 'Runa a crear:'), HABS[cuboEl].map((x) => h('button', { class: x.k === runaMat ? 'activo' : '', style: 'font-size:10px;padding:1px 4px', onclick: () => { runaMat = x.k; pintarPanel(); } }, x.nombre))),
-    ...RECETAS.map((q) => h('div', { class: 'linea' }, h('div', null, q.txt), h('button', { class: q.ok ? 'activo' : '', disabled: !q.ok, onclick: () => { q.hacer(); pintarPanel(); } }, 'Crear'))),
+    ...RECETAS.map((q) => h('div', { class: 'linea' }, h('div', null, q.txt), h('button', { class: q.ok ? 'activo' : '', disabled: !q.ok, onclick: () => { q.hacer(); cuboXp(3); pintarPanel(); } }, 'Crear'))),
     h('div', { class: 'nota' }, 'Los materiales caen de los enemigos: polvo de los normales, escamas y núcleos de los jefes.')];
 };
 const _pCria = pCria;
@@ -978,7 +983,7 @@ setInterval(() => { if (!panelAbierto || pest !== 'mejoras') return; const c = d
 // ---------- Niveles de objeto (1 a 10): mejorar en el Cubo, cada vez más caro y con menos probabilidad ----------
 const PROB_NIVEL = [1, 0.9, 0.75, 0.6, 0.45, 0.32, 0.2, 0.11, 0.05]; // para pasar de nv. 1→2 … 9→10
 const nivelObj = (it) => it.nv || 1;
-const costeMejoraObj = (it) => { const n = nivelObj(it); return { oro: Math.round((60 + it.poder * 8) * Math.pow(n, 2.2) * Math.max(0.4, 1 - 0.06 * mej('forja'))), polvo: n >= 5 ? n - 3 : 0 }; };
+const costeMejoraObj = (it) => { const n = nivelObj(it); return { oro: Math.round((60 + it.poder * 8) * Math.pow(n, 2.6) * Math.max(0.4, 1 - 0.06 * mej('forja'))), polvo: n >= 5 ? n - 3 : 0 }; };
 function mejorarObjeto(it) {
   const n = nivelObj(it); if (n >= 10) return; const c = costeMejoraObj(it), M = E.materiales;
   if (E.oro < c.oro || (M.polvo || 0) < c.polvo) return aviso('No tienes suficiente para mejorarlo');
@@ -988,7 +993,7 @@ function mejorarObjeto(it) {
   it.nv = n + 1; const k = 1 + 0.12 * (it.nv - 1);
   for (const q in it.s0) if (typeof it.s0[q] === 'number') it.s[q] = Math.max(1, Math.round(it.s0[q] * k));
   it.poder = Math.round(it.poder0 * k); verStats++;
-  aviso(`¡${it.nombre} sube a nv. ${it.nv}!`, '#8fffb0');
+  aviso(`¡${it.nombre} sube a nv. ${it.nv}!`, '#8fffb0'); cuboXp(2);
 }
 let mejSel = null;
 {

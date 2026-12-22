@@ -2,7 +2,7 @@
 const { ipcRenderer } = require('electron');
 
 const Q = new URLSearchParams(location.search);
-const TURBO = Math.max(1, Number(Q.get('turbo')) || 1), PRUEBA = Q.has('prueba');
+const PASO = Math.min(6, Math.max(1, Number(Q.get('paso')) || 1)), TURBO = Math.max(1, Number(Q.get('turbo')) || 1), PRUEBA = Q.has('prueba');
 const CLAVE = 'barrabichos-v2';
 const AN = 760, AL = 96, SUELO = 81;          // escena a baja resolución (se amplía x2)
 const MAX_CAJA = 30, MAX_NIDO = 3;
@@ -45,7 +45,7 @@ const expNec = (n) => Math.round(60 * Math.pow(n, 2.5)); // nivel 2 en pocos com
 const HUECO_NIVEL = [0, 3, 7];
 const huecosEquipo = () => 1 + Math.min(2, mej('vinculo')); // el 2.º y 3.er hueco se desbloquean en la constelación
 const huecosMochila = () => 30 + 2 * Math.min(10, mej('mochila')); // hasta 50 con la constelación
-const nivelProf = (d) => 1 + Math.floor(d / 4);
+const nivelProf = (d) => 1 + Math.floor(d / 4) + 50 * (E.dif || 0); // cada dificultad empieza 50 niveles por encima
 const zonaDe = (d) => ZONAS[Math.min(ZONAS.length - 1, Math.floor(d / PLANTAS_POR_ZONA))];
 const nombrePlanta = (d) => { const z = Math.floor(d / PLANTAS_POR_ZONA); return z < ZONAS.length ? `${ZONAS[z].nombre} ${1 + (d % PLANTAS_POR_ZONA)}` : `Abismo ${d - ZONAS.length * PLANTAS_POR_ZONA + 1}`; };
 
@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, pr - 8)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, pr - 8)); def *= 0.7; } // las dos primeras fases son de aprendizaje
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.026, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.015, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -244,11 +244,11 @@ function darRuna() {
 }
 function muereEnemigo(e) {
   const c = e.c, vivos = equipoVivo(), bonoOro = vivos.reduce((a, x) => a + st(x).oro, 0), bonoExp = vivos.reduce((a, x) => a + st(x).exp, 0);
-  const oro = Math.round(4 * c.nivel * (c.jefe ? 6 : 1) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
+  const oro = Math.round(2.4 * c.nivel * (c.jefe ? 6 : 1) * (1 + (E.dif || 0)) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
   const exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], exp));
-  E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.3)));
+  E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.5))); // los del jardín también crecen, a la mitad
   if (E.huevos.length < MAX_NIDO && false) {
     E.huevos.push({ linea: elige(zonaDe(E.prof).salvajes), t: 75 }); aviso(`¡Has encontrado un huevo de ${ELEMENTOS[elemDe(c)].nombre.toLowerCase()}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
   }
@@ -327,7 +327,7 @@ function actualizar(dt) {
     const h = E.huevos[i]; h.t -= dt;
     if (h.t > 0) continue;
     E.huevos.splice(i, 1);
-    const c = crearCriatura(h.linea, 1); S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { c.genes = h.genes; verStats++; }
+    const c = crearCriatura(h.linea, h.nivel || 1); // los criados nacen con parte del nivel de sus padres S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { c.genes = h.genes; verStats++; }
     if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.oro += 200; }
     aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
   }
@@ -523,7 +523,7 @@ function arrancar() {
 let antes = performance.now();
 function cuadro() {
   const ahora = performance.now(), dt = PRUEBA ? 1 / 60 : Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
-  for (let i = 0; i < TURBO; i++) actualizar(dt);
+  for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
   dibujar();
   if (typeof alCuadro === 'function') alCuadro(dt);
   if (!PRUEBA) requestAnimationFrame(cuadro);
@@ -624,10 +624,11 @@ function evolucionar(c) {
 }
 function criar(a, b) {
   if (a.linea !== b.linea) return aviso('Tienen que ser de la misma especie');
-  if (a.nivel !== b.nivel) return aviso('Tienen que tener el mismo nivel');
+  if (a === b) return aviso('Elige dos Kizuna distintos');
+  if (a.nivel < 10 || b.nivel < 10) return aviso('Los dos tienen que tener al menos nivel 10');
   if (E.huevos.length >= MAX_NIDO) return aviso('El nido está lleno');
-  const genes = {}; for (const k of ['vida', 'atq', 'def', 'vel']) { genes[k] = Math.random() < 0.5 ? a.genes[k] : b.genes[k]; if (Math.random() < 0.12) genes[k] = Math.min(30, genes[k] + 2); }
-  E.huevos.push({ linea: a.linea, t: 120, genes }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
+  const genes = {}; for (const k of ['vida', 'atq', 'def', 'vel']) { genes[k] = Math.min(30, Math.max(a.genes[k], b.genes[k]) + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0)); } // la cría hereda el mejor gen de los padres y suele mejorarlo: poco a poco hasta el perfecto (30 en todo)
+  E.huevos.push({ linea: a.linea, t: 120, genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
 // Jardín: escena con los bichos sueltos; acariciarlos sube la afinidad.
 S.verJardin = false; const jard = {}; let fondoJardin = null;
@@ -819,10 +820,10 @@ function premioDeFase(d) {
   return p;
 }
 function premioFase(d) {
-  const p = premioDeFase(d); p.oro = Math.round(p.oro * (1 + 0.15 * mej('oro_fase'))); E.oro += p.oro; aviso(`Fase ${Math.floor(d / PLANTAS_POR_ZONA) + 1}-${(d % PLANTAS_POR_ZONA) + 1} superada: +${fmt(p.oro)} oro`, '#ffd36b');
+  const p = premioDeFase(d); p.oro = Math.round(p.oro * 0.6 * (1 + 0.15 * mej('oro_fase'))); E.oro += p.oro; aviso(`Fase ${Math.floor(d / PLANTAS_POR_ZONA) + 1}-${(d % PLANTAS_POR_ZONA) + 1} superada: +${fmt(p.oro)} oro`, '#ffd36b');
   { const xf = Math.round(20 * nivelProf(d) * (1 + 0.15 * mej('exp_fase'))); E.equipo.forEach((id) => darExp(E.cr[id], xf)); } // experiencia por superar la fase
   if ((d + 1) % PLANTAS_POR_ZONA === 0) { // acto completado: premio grande de oro y experiencia
-    const oa = Math.round(p.oro * 4 * (1 + 0.25 * mej('oro_acto'))), xa = Math.round(200 * nivelProf(d) * (1 + 0.25 * mej('exp_acto'))); E.oro += oa; E.equipo.forEach((id) => darExp(E.cr[id], xa));
+    const oa = Math.round(p.oro * 2 * (1 + 0.25 * mej('oro_acto'))), xa = Math.round(200 * nivelProf(d) * (1 + 0.25 * mej('exp_acto'))); E.oro += oa; E.equipo.forEach((id) => darExp(E.cr[id], xa));
     aviso(`¡Acto ${Math.floor(d / PLANTAS_POR_ZONA) + 1} completado! +${fmt(oa)} oro y +${fmt(xa)} exp`, '#ffd36b');
   }
   if (p.huevo) { E.huevos.push({ linea: elige(zonaDe(d).salvajes), t: 40 }); aviso('¡Recompensa: un huevo!', '#ffd36b'); }
@@ -944,7 +945,7 @@ function mostrarRegistro() {
 }
 
 // Rareza máxima según lo avanzado: al principio solo objetos comunes.
-function rarezaMax() { const d = E.profMax; return [3, 12, 30, 60, 90, 120, 145, 170, 190].filter((u) => d >= u).length; }
+function rarezaMax() { const d = E.profMax + 200 * (E.dif || 0); return [3, 12, 30, 60, 90, 120, 145, 170, 190].filter((u) => d >= u).length; }
 
 // Fotograma de la tira de eclosión según el tiempo de la escena (24 fotogramas).
 function fotogramaEclosion(t) {
