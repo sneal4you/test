@@ -1,7 +1,7 @@
 // Versión móvil en vertical. De arriba abajo: notificaciones, menú abierto, juego y barra de menús. Arte en ui-movil/ y fondos-movil/.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const RECORTE_X = 210, RECORTE_AN = 340; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
+  const RECORTE_X = 196, RECORTE_AN = 368; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
   const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mBotones"></span><span id="mOro"></span>'; document.body.append(juegoM);
@@ -56,8 +56,9 @@
     requestAnimationFrame(pintarFondoM);
     if (!vert) return;
     const W = window.innerWidth, H = window.innerHeight;
-    if (fondoM.width !== W || fondoM.height !== H) { fondoM.width = W; fondoM.height = H; fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
-    const g = fondoM.getContext('2d'); g.imageSmoothingEnabled = false;
+    const dpr = Math.min(3, window.devicePixelRatio || 1); // a la resolución real de la pantalla, para que no se vea estirado
+    if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
+    const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     const esc = $('escena');
     if (performance.now() - tCol > 500 && esc) { tCol = performance.now(); if (S.verJardin) try { const d = esc.getContext('2d').getImageData(0, 94, 760, 1).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } colSuelo = `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`; } catch (e) {} }
     if (S.verJardin) { // el jardín trae su propio dibujo en la franja: cielo y suelo a juego
@@ -70,14 +71,27 @@
     const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = false; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
     window.FONDO_FUERA = true;
     // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
-    const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = geo.sueloY - 900 * s, w = 720 * s, cam = S.cam || 0;
+    const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), cam = S.cam || 0;
+    const cache = capasListas(capas, s, dpr), w = cache.w / dpr;
     g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-    for (const [n, im, vel] of capas) {
+    for (const [, cv, vel] of cache.l) {
       let off = ((cam * vel * 0.45) * s) % w; if (off < 0) off += w;
-      for (let x = (W - w) / 2 - off - w; x < W; x += w) g.drawImage(im, Math.round(x), Math.round(y0), Math.ceil(w) + 1, Math.round(1280 * s));
+      for (let x = (W - w) / 2 - off - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w, cache.h / dpr);
     }
+    // Viñeta y luz sobre el suelo: el fondo se oscurece por arriba y por los lados y los Kizuna quedan iluminados.
+    const vg = g.createRadialGradient(W / 2, geo.sueloY - 30 * geo.u, 40 * geo.u, W / 2, geo.sueloY - 30 * geo.u, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, 'rgba(255,240,210,0.10)'); vg.addColorStop(0.35, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,6,18,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   }
-  const VEL = { cielo: 0, lejos: 0, medio: 0.34, cerca: 0.68, suelo: 1, frente: 1.5 }, imgsMovil = {};
+  // Capas ya escaladas y con su efecto, guardadas por zona y tamaño: las lejanas desenfocadas y apagadas (profundidad), el suelo nítido.
+  const EFECTO = { cielo: 'blur(2px) saturate(.7) brightness(.72)', lejos: 'blur(1.6px) saturate(.75) brightness(.76)', medio: 'blur(1px) saturate(.85) brightness(.82)', cerca: 'saturate(.92) brightness(.9)', suelo: 'none', frente: 'none' };
+  let cacheCapas = null;
+  function capasListas(capas, s, dpr) {
+    const w = Math.ceil(720 * s * dpr), h = Math.ceil(1280 * s * dpr);
+    if (cacheCapas && cacheCapas.capas === capas && cacheCapas.w === w && cacheCapas.h === h) return cacheCapas;
+    const l = capas.map(([n, im, vel]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.filter = EFECTO[n] || 'none'; for (const dx of [-w, 0, w]) x.drawImage(im, dx, 0, w, h); /* tres copias: el desenfoque no deja costuras al repetir */ return [n, cv, vel]; });
+    return (cacheCapas = { capas, w, h, l });
+  }
+  const VEL = { cielo: 0, lejos: 0, medio: 0, cerca: 0, suelo: 1, frente: 1.5 } /* las capas lejanas van fijas: sus recortes tienen zonas estiradas que se verían al desplazarlas */, imgsMovil = {};
   function capasMovil(fija) {
     if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
     const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona), n = i < 0 ? 1 : (i % 10) + 1; let l = imgsMovil[n];

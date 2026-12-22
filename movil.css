@@ -1,7 +1,7 @@
 /* Versión móvil en vertical: escenario a pantalla completa, barra arriba, pestañas abajo y menús como hoja. Solo se aplica con body.movil. */
 #fondoM, #barraM { display: none; }
 body.movil { background: #0e0c16 !important; touch-action: manipulation; --barH: 56px; --navH: 64px; }
-body.movil #fondoM { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; image-rendering: pixelated; }
+body.movil #fondoM { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; }
 body.movil #raiz { position: static !important; transform: none !important; width: auto !important; }
 body.movil #franja { position: fixed !important; left: 0; top: 0; margin: 0 !important; zoom: 1 !important; width: 760px !important; transform-origin: 0 0; border-radius: 0; z-index: 2; transition: transform .28s ease;
 }
