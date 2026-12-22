@@ -57,8 +57,10 @@
   let colSuelo = '#2a2a20', colJardin = null, tCol = 0; const coloresArriba = new Map();
   const colorArriba = (im, abajo) => { let c = coloresArriba.get(abajo ? im.src : im); if (!c) { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const x = cv.getContext('2d'); x.drawImage(im, 0, abajo ? im.naturalHeight - 4 : 0, im.naturalWidth, 2, 0, 0, 1, 1); let d = [40, 60, 110]; try { d = x.getImageData(0, 0, 1, 1).data; } catch (e) {} c = [d[0], d[1], d[2]]; coloresArriba.set(abajo ? im.src : im, c); } return `rgb(${c})`; };
   const mezclar = (rgb, f) => rgb.replace(/\d+/g, (n) => Math.round(n * f));
+  const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM); // el fundido al cambiar de fase cubre toda la escena, no solo la franja
   function pintarFondoM() {
     requestAnimationFrame(pintarFondoM);
+    fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 ? Math.min(1, S.fundido).toFixed(2) : '0';
     if (!vert) return;
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = Math.min(3, window.devicePixelRatio || 1); // a la resolución real de la pantalla, para que no se vea estirado
@@ -167,6 +169,9 @@
     }
   }
   setInterval(pintarCofresM, 300);
+
+  // Al cambiar de pestaña o abrir el menú, se empieza por arriba (si no, se queda el desplazamiento de la anterior y no se ve la cabecera).
+  { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) panel.scrollTop = 0; pv = pest; ab = panelAbierto; } }, 100); }
 
   // Arcón y jardín: al abrirse se ven debajo del menú; se desplaza la hoja hasta ellos.
   new MutationObserver((ms) => { if (!vert) return; for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('arcon')) setTimeout(() => n.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }).observe(panel, { childList: true });

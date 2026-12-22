@@ -472,7 +472,7 @@ function dibujar() {
   }
   for (const p of S.part) { g.fillStyle = p.col; g.fillRect(Math.round(p.x), Math.round(p.y), p.t > 0.2 ? 2 : 1, p.t > 0.2 ? 2 : 1); }
   if (!S.verJardin && !window.FONDO_FUERA) pintarFrente(g, fondo, S.cam); g.restore();
-  if (S.fundido > 0) { g.fillStyle = `rgba(10,8,20,${Math.min(1, S.fundido)})`; g.fillRect(0, 0, AN, AL); }
+  if (S.fundido > 0 && !window.FONDO_FUERA) { g.fillStyle = `rgba(10,8,20,${Math.min(1, S.fundido)})`; g.fillRect(0, 0, AN, AL); }
 
   go.textAlign = 'center';
   for (const f of S.verJardin ? [] : S.flot) { go.globalAlpha = Math.min(1, f.t * 3); go.font = `bold ${Math.round(f.tam * 1.6 * KT())}px "Segoe UI"`; go.lineWidth = 3; go.strokeStyle = '#1a1420'; go.strokeText(f.txt, f.x, f.y); go.fillStyle = f.col; go.fillText(f.txt, f.x, f.y); }

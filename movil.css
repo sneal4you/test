@@ -140,3 +140,5 @@ body.movil #cofresM { overflow: visible; }
 body.movil #log { left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--navH) + 10px) !important; z-index: 6 !important; }
 body.movil.inicio #cofresM { display: none; }
 body.movil #panel > .ventana:not(.arcon) { flex: 0 0 auto !important; min-height: 0 !important; }
+body.movil #tip { display: none !important; } /* en el móvil no hay ratón: la descripción se quedaba abierta tras tocar */
+#fundidoM { position: fixed; inset: 0; background: #0a0814; opacity: 0; pointer-events: none; z-index: 3; }
