@@ -2,7 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e0a16">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="movil.css?v=1797931543835">
 <title>Kizuna</title>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font: 13px "Segoe UI", sans-serif; color: #ece7ff; user-select: none; }
@@ -344,27 +349,27 @@
 window.ES_WEB = true;
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js?v=1797905320818"></script>
-<script src="datos.js?v=1797905320818"></script>
-<script src="criatura.js?v=1797905320818"></script>
-<script src="fondo.js?v=1797905320818"></script>
-<script src="mazmorra.js?v=1797905320818"></script>
-<script src="juego.js?v=1797905320818"></script>
-<script src="ui.js?v=1797905320818"></script>
-<script src="aldea.js?v=1797905320818"></script>
-<script src="misiones.js?v=1797905320818"></script>
+<script src="disenos-web.js?v=1797931543835"></script>
+<script src="datos.js?v=1797931543835"></script>
+<script src="criatura.js?v=1797931543835"></script>
+<script src="fondo.js?v=1797931543835"></script>
+<script src="mazmorra.js?v=1797931543835"></script>
+<script src="juego.js?v=1797931543835"></script>
+<script src="ui.js?v=1797931543835"></script>
+<script src="aldea.js?v=1797931543835"></script>
+<script src="misiones.js?v=1797931543835"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
 document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); wk.onmessage = () => { if (document.hidden && typeof actualizar === 'function') { try { const ahora = performance.now(), dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; actualizar(dt); dibujar(); if (typeof alCuadro === 'function') alCuadro(dt); } catch (e) {} } }; } window.MOVIL = window.innerHeight > window.innerWidth; setTimeout(() => {
   // Ventana flotante tipo vídeo (imagen en imagen): copia la escena a un vídeo.
   const bot = document.getElementById('botones'); if (!bot) return;
-  const b = document.createElement('button'); b.textContent = 'Flotar'; b.title = 'Ver la franja flotando sobre otras apps'; bot.prepend(b);
+  const b = document.createElement('button'); b.id = 'bFlotar'; b.textContent = 'Flotar'; b.title = 'Ver la franja flotando sobre otras apps'; bot.prepend(b);
   const mix = document.createElement('canvas'); mix.width = 380; mix.height = 160; const mx = mix.getContext('2d'); let vid = null, bucle = null;
   b.onclick = async () => {
     try {
       if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; } if (vid && vid.webkitPresentationMode === 'picture-in-picture') { vid.webkitSetPresentationMode('inline'); return; }
       const pinta = () => { const e = document.getElementById('escena'), c = document.getElementById('capa'); mx.imageSmoothingEnabled = false; mx.fillStyle = '#120e1c'; mx.fillRect(0, 0, 380, 160);
-        const x0 = S.verJardin || S.modoLiga ? 0 : 190, an = S.verJardin || S.modoLiga ? 760 : 380, alto = Math.round(96 * 380 / an), y0 = 160 - alto;
+        const x0 = S.verJardin || S.modoLiga ? 0 : 240, an = S.verJardin || S.modoLiga ? 760 : 280, alto = Math.round(96 * 380 / an), y0 = 160 - alto;
         if (e) mx.drawImage(e, x0, 0, an, 96, 0, y0, 380, alto); if (c) mx.drawImage(c, x0 * c.width / 760, 0, an * c.width / 760, c.height, 0, y0, 380, alto);
         mx.fillStyle = '#ffd36b'; mx.font = 'bold 22px Segoe UI, sans-serif'; mx.textBaseline = 'middle'; mx.textAlign = 'left'; const z = document.getElementById('hZona'), o = document.getElementById('hOro'); mx.fillText((z && z.textContent) || '', 12, y0 / 2); mx.textAlign = 'right'; mx.fillText(((o && o.textContent) || '') + ' oro', 368, y0 / 2); };
       pinta(); clearInterval(bucle); bucle = setInterval(pinta, 50);
@@ -372,26 +377,14 @@ document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createOb
       await vid.play(); if (vid.requestPictureInPicture && document.pictureInPictureEnabled) await vid.requestPictureInPicture(); else if (vid.webkitSupportsPresentationMode && vid.webkitSupportsPresentationMode('picture-in-picture')) vid.webkitSetPresentationMode('picture-in-picture'); else throw new Error('sin PiP');
     } catch (err) { aviso && aviso('Este navegador no deja sacar la franja flotando', '#ff8a7a'); }
   };
-}, 1500); { const st = document.createElement('style'); st.textContent = '#girar{display:none}@media (max-width:1px){#girar{display:flex;position:fixed;inset:0 0 auto 0;height:60%;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#ffd36b;font:bold 20px Segoe UI,sans-serif;text-align:center;z-index:50;pointer-events:none}#girar span{font-size:54px;transform:rotate(90deg)}}'; document.head.append(st); const g = document.createElement('div'); g.id = 'girar'; g.innerHTML = '<span>📱</span>Gira el móvil para jugar'; document.body.append(g); }
+}, 1500); 
 ['bSalir', 'bMover'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
-const raizJ = document.getElementById('raiz'); Object.assign(raizJ.style, { left: '50%', right: 'auto', width: 'max-content', transformOrigin: 'bottom center' });
-setInterval(() => { if (typeof colocarFila === 'function' && !colocarFila._web) { colocarFila = function () { const f = document.getElementById('filaBotin'); if (f) { f.style.setProperty('position', 'fixed', 'important'); f.style.setProperty('top', '10px', 'important'); f.style.setProperty('bottom', 'auto', 'important'); f.style.setProperty('left', '10px', 'important'); } }; colocarFila._web = 1; } colocarFila(); const fr = document.getElementById('franja'), w = Math.max(raizJ.offsetWidth, fr ? fr.offsetWidth : 0) || 760, hh = raizJ.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh); const vert = window.innerHeight > window.innerWidth, pan = document.getElementById('panel'), lg = document.getElementById('log'), fb = document.getElementById('filaBotin');
-  if (vert) {
-    const kf = window.innerWidth / 760; raizJ.style.transform = 'none'; Object.assign(raizJ.style, { left: '0', width: '100%' });
-    const rec = !S.verJardin && !S.modoLiga; window.MOVIL = true; const esc = document.getElementById('escena'), cap = document.getElementById('capa');
-    if (fr) { fr.style.zoom = rec ? kf * 2 : kf; fr.style.setProperty('width', rec ? '380px' : '760px', 'important'); } [esc, cap].forEach((c) => { if (c) c.style.marginLeft = rec ? '-190px' : '0'; }); if (lg) lg.style.zoom = Math.min(1, kf * 1.8); const bo = document.getElementById('botones'), hu = document.getElementById('hud'); if (hu) hu.style.zoom = 1.5;
-    if (bo && fr) { if (bo.parentNode !== document.body) document.body.append(bo); const ft = fr.getBoundingClientRect().top; Object.assign(bo.style, { position: 'fixed', zoom: '1.3', right: '4px', left: 'auto', bottom: 'auto', zIndex: 30 }); bo.style.top = Math.round(ft / 1.3 - bo.offsetHeight - 3) + 'px'; }
-    if (pan) { pan.style.zoom = 1; const vv = pan.querySelector('.ventana') || pan, b = vv.getBoundingClientRect(); const pw = b.width || 1, ph = b.height || 1, libre = window.innerHeight - (fr ? fr.getBoundingClientRect().height : 96 * kf) - (lg ? lg.getBoundingClientRect().height : 0) - 4 - (fb ? 88 : 0); pan.style.zoom = Math.min(window.innerWidth / pw, libre / ph); }
-    if (fb) { fb.style.setProperty('top', '10px', 'important'); fb.style.setProperty('bottom', 'auto', 'important'); fb.style.zoom = 1; }
-  } else {
-    { const bo = document.getElementById('botones'); if (bo && fr && bo.parentNode !== fr) { fr.append(bo); bo.removeAttribute('style'); } } window.MOVIL = false; Object.assign(raizJ.style, { left: '50%', width: 'max-content' }); if (fr) { fr.style.zoom = ''; fr.style.removeProperty('width'); } ['escena', 'capa'].forEach((i) => { const c = document.getElementById(i); if (c) c.style.marginLeft = '0'; }); if (lg) lg.style.zoom = ''; if (pan) pan.style.zoom = ''; if (fb) fb.style.zoom = '';
-    raizJ.style.transform = 'translateX(-50%) scale(' + k + ')';
-  } }, 300);
 const tocar = (tipo, t, e) => { const ev = new MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY, button: 0 }); (document.elementFromPoint(t.clientX, t.clientY) || document.body).dispatchEvent(ev); };
 let tocando = false;
 document.addEventListener('touchstart', (e) => { tocando = true; tocar('mousedown', e.touches[0], e); }, { passive: true });
 document.addEventListener('touchmove', (e) => { if (tocando) { tocar('mousemove', e.touches[0], e); if (e.target.closest && e.target.closest('canvas, .obj')) e.preventDefault(); } }, { passive: false });
 document.addEventListener('touchend', (e) => { tocando = false; const t = e.changedTouches[0]; tocar('mouseup', t, e); }, { passive: true });
 </script>
+<script src="movil.js?v=1797931543835"></script>
 </body>
 </html>

@@ -851,8 +851,8 @@ function KT() { const z = parseFloat(document.getElementById('franja').style.zoo
 const NACER_DUR = 17;
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
 // En el móvil (vista recortada al centro) el combate va más junto.
-function XA(i) { return window.MOVIL ? 334 - Math.max(0, i) * 50 : 210 - Math.max(0, i) * 72; }
-function XE(j) { return window.MOVIL ? 426 + Math.max(0, j) * 50 : AN - 210 + Math.max(0, j) * 72; }
+function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 36 : 210 - Math.max(0, i) * 72; }
+function XE(j) { return window.MOVIL ? 410 + Math.max(0, j) * 36 : AN - 210 + Math.max(0, j) * 72; }
 let nacEv = {};
 // Sonidos sintetizados (sin archivos): crujido, temblor, brillo y fanfarria de registro.
 const pistasEclosion = new Map();
