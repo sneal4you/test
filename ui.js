@@ -240,7 +240,8 @@ if (!E.equipo.length) {
 }
 
 // ---------- menús sencillos al estilo ventana de héroe ----------
-const fondoR = (it) => { const c = RAREZAS[it.r].color; return `background: linear-gradient(${tono(c, 0.9)}, ${tono(c, 0.62)} 45%, ${tono(c, 0.42)}); border: 2px solid ${tono(c, 0.2)}; box-shadow: inset 0 0 0 1px ${tono(c, 1.35)}66, inset 0 -3px 0 ${tono(c, 0.3)}; border-radius: 3px; image-rendering: pixelated;`; }; // casilla rellena del color de su grado, como en los RPG de píxel
+const COLOR_CASILLA = ['#c8c8c8', '#3a7fe0', '#9a4ae0', '#3fae3a', '#e8b42a', '#f07a1c', '#e03a3a', '#3ad8d0', '#ff6ad0', '#fff6c8']; // fondo de las casillas: blanco, azul, morado, verde, dorado, naranja, rojo (y los tres grados más altos)
+const fondoR = (it) => { const c = COLOR_CASILLA[it.r] || RAREZAS[it.r].color; return `background: linear-gradient(${tono(c, 0.9)}, ${tono(c, 0.62)} 45%, ${tono(c, 0.42)}); border: 2px solid ${tono(c, 0.2)}; box-shadow: inset 0 0 0 1px ${tono(c, 1.35)}66, inset 0 -3px 0 ${tono(c, 0.3)}; border-radius: 3px; image-rendering: pixelated;`; }; // casilla rellena del color de su grado, como en los RPG de píxel
 function selector() {
   const mini = (id) => { const c = E.cr[id]; return h('div', { class: 'mini-ficha' + (id === selId ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}`, onclick: () => { selId = id; pintarPanel(); } }, retrato(formaDe(c))); };
   return h('div', { class: 'fila' }, E.equipo.map(mini), E.caja.length ? h('span', { class: 'tenue' }, 'Jardín:') : null, E.caja.map(mini),
