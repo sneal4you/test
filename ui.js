@@ -309,7 +309,7 @@ function pEquipo() {
   return [
     
     h('div', { class: 'ficha-heroe' },
-      h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, h('div', { class: 'adn', title: 'Genes: suben criando en el jardín. 30 en cada uno es un Kizuna perfecto.' }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}/120 ` + '★'.repeat(Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 24)))), h('div', { class: 'eq2' }, ranura('cristal_n'), ranura('cristal_s'), ranura('cristal_e'), ranura('cristal_o'), ranura('pildora'), ranura('aura')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
+      h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, h('div', { class: 'adn', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}\nSalvajes de 0 a 10; criando se juntan los mejores y las mutaciones suman +2.\nMutaciones: ${c.mut || 0}` }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}` + (c.mut ? ` · ✦${c.mut}` : '') + ' ' + '★'.repeat(Math.min(5, Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 8))))), h('div', { class: 'eq2' }, ranura('cristal_n'), ranura('cristal_s'), ranura('cristal_e'), ranura('cristal_o'), ranura('pildora'), ranura('aura')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
       h('div', { class: 'retrato' },
         h('div', { class: 'nombre' }, h('button', { onclick: () => ir(-1) }, '◀'), h('b', { style: `color:${el.claro}` }, nombreDe(c)), h('button', { onclick: () => ir(1) }, '▶')),
         refGiro.lienzo, botonEvo(c),
@@ -697,12 +697,12 @@ PEST.cria = 'Criadero';
 const _desb2 = desbloqueada; desbloqueada = function (k) { return k === 'cria' ? false : _desb2(k); };
 function pCria() {
   const todos = [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => elemDe(c) === S.jardEl); if (criaP && (!E.cr[criaP] || elemDe(E.cr[criaP]) !== S.jardEl)) criaP = null; if (criaM && (!E.cr[criaM] || elemDe(E.cr[criaM]) !== S.jardEl)) criaM = null; const P = E.cr[criaP], M = E.cr[criaM];
-  const tabla = (c) => c ? h('div', { class: 'genes' }, ['vida', 'atq', 'def', 'vel'].map((k) => h('div', null, h('small', null, { vida: 'Vida', atq: 'Daño', def: 'Resist.', vel: 'Veloc.' }[k]), medidor(c.genes[k] / 30, '#7fd4ff'), h('b', null, c.genes[k])))) : h('p', { class: 'tenue' }, 'Elige abajo');
+  const tabla = (c) => c ? h('div', { class: 'genes' }, ['vida', 'atq', 'def', 'vel'].map((k) => h('div', null, h('small', null, { vida: 'Vida', atq: 'Daño', def: 'Resist.', vel: 'Veloc.' }[k]), medidor(Math.min(1, c.genes[k] / 20), '#7fd4ff'), h('b', null, c.genes[k])))) : h('p', { class: 'tenue' }, 'Elige abajo');
   const hueco = (c, t) => h('div', { class: 'padre' }, h('h3', null, t), c ? retrato(formaDe(c)) : h('div', { class: 'obj vacio', style: 'width:64px;height:64px;margin:auto' }), h('b', null, c ? `${nombreDe(c)} · nv. ${c.nivel}` : '—'), tabla(c));
   const ok = P && M && elemDe(P) === elemDe(M) && P.nivel >= 10 && M.nivel >= 10;
   const lista = (sexo) => h('div', { class: 'rejilla' }, todos.filter((c) => c.sexo === sexo).map((c) => h('div', { class: 'mini-ficha' + ((sexo === 'M' ? criaP : criaM) === c.id ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}\nGenes: ${c.genes.vida}/${c.genes.atq}/${c.genes.def}/${c.genes.vel}`, onclick: () => { if (sexo === 'M') criaP = c.id; else criaM = c.id; pintarPanel(); } }, retrato(formaDe(c)))));
   return [h('div', { class: 'cria' }, hueco(P, '♂ Padre'), hueco(M, '♀ Madre')),
-    h('p', { class: 'mini' }, ok ? `La cría hereda el mejor gen de cada padre y suele mejorarlo (+1 o +2). Criando una y otra vez se llega al perfecto: 30 en todo.` : 'Tienen que ser del mismo tipo y los dos de nivel 10 o más. La cría sale de la especie de uno de los dos.'),
+    h('p', { class: 'mini' }, ok ? `Cada estadística viene de uno de los padres (55 % el mejor). Cada cría tiene 3 tiradas de mutación del 2,5 %: +2 a una estadística. Un padre con 20 mutaciones ya no transmite más.` : 'Tienen que ser del mismo tipo y los dos de nivel 10 o más. La cría sale de la especie de uno de los dos.'),
     h('button', { class: ok ? 'activo' : '', disabled: !ok, onclick: () => { criarConCoste(P, M); pintarPanel(); } }, ok ? `Criar · ${fmt(costeCria(P))} oro y 1 incubadora (tienes ${E.incubadoras || 0})` : `Incubadoras: ${E.incubadoras || 0}`),
     h('h3', null, 'Machos de ' + ELEMENTOS[S.jardEl].nombre), lista('M'), h('h3', null, 'Hembras de ' + ELEMENTOS[S.jardEl].nombre), lista('H')];
 }
@@ -794,7 +794,7 @@ function comprarNodo(n) {
   if (!abiertoNodo(n) || nivelNodo(n) >= n.max) return; const c = costeNodo(n); if (E.oro < c) return aviso('No hay oro suficiente');
   E.oro -= c; E.arbol[n.id] = nivelNodo(n) + 1; verStats++; sucio = true; if (n.ef === 'vinculo' && E.caja.length && E.equipo.length < huecosEquipo()) E.equipo.push(E.caja.shift());
 }
-let arbolCam = { x: 0, y: 0 }, nodoArbol = 'origen', arbolZoom = 0.7;
+let arbolCam = { x: 0, y: 0 }, nodoArbol = 'origen', arbolZoom = 1.1; // se abre con zoom suficiente para leer cada estrella
 pMejoras = function () {
   const cv = lienzo(370, 320); cv.className = 'cielo';
   const W = 370, H = 320, aPant = (n) => [W / 2 + (n.x - arbolCam.x) * arbolZoom, H / 2 + (n.y - arbolCam.y) * arbolZoom];
@@ -811,7 +811,12 @@ pMejoras = function () {
       g.fillStyle = lv ? '#ffffff' : ab ? '#e8eeff' : '#4a5070'; g.beginPath();
       for (let k = 0; k < 8; k++) { const an = (k * Math.PI) / 4, rr = k % 2 ? rad * 0.32 : rad * (k % 4 ? 1 : 1.7); g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
       g.closePath(); g.fill();
-      if (lv && z > 0.55) { g.font = 'bold 9px Segoe UI'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(`${lv}/${n.max}`, x, y + rad + 11); }
+      if (z > 0.75) { // nombre y niveles de cada estrella, siempre legibles al acercar
+        const m2 = MEJORAS.find((q) => q.id === n.ef), nom = n.rama < 0 ? 'Origen' : (m2 ? m2.nombre.replace('Estrella eterna de ', '∞ ') : n.ef);
+        g.textAlign = 'center'; g.font = 'bold 9px Segoe UI'; g.lineWidth = 3; g.strokeStyle = 'rgba(5,6,15,.9)';
+        g.strokeText(nom, x, y + rad + 11); g.fillStyle = lv ? '#ffffff' : ab ? '#d8e0ff' : '#7a80a0'; g.fillText(nom, x, y + rad + 11);
+        g.font = 'bold 8px Segoe UI'; g.strokeText(`${lv}/${n.max}`, x, y + rad + 21); g.fillStyle = lv ? col : '#9aa0c0'; g.fillText(`${lv}/${n.max}`, x, y + rad + 21);
+      } else if (lv && z > 0.55) { g.font = 'bold 9px Segoe UI'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(`${lv}/${n.max}`, x, y + rad + 11); }
       if (nodoArbol === n.id) { g.strokeStyle = '#ffd36b'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, rad + 7, 0, 7); g.stroke(); }
     }
     g.font = 'italic bold 12px Georgia'; g.textAlign = 'center'; RAMAS.forEach((R) => { const x = W / 2 + (Math.cos(R.ang) * 120 - arbolCam.x) * arbolZoom, y = H / 2 + (Math.sin(R.ang) * 120 - arbolCam.y) * arbolZoom; g.fillStyle = R.col + '99'; g.fillText(R.nombre, x + Math.cos(R.ang + Math.PI / 2) * 30, y + Math.sin(R.ang + Math.PI / 2) * 30); });

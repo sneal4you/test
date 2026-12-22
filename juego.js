@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.027, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.017, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.025, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.017, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -256,8 +256,8 @@ function muereEnemigo(e) {
   if (Math.random() < (c.jefe ? 0.25 : 0.008) * (1 + 0.08 * mej('runico'))) darRuna();
   if (c.jefe && Math.random() < 0.05) darRuna();
   // Píldoras y auras se gastan al cambiar de fase: caen a menudo (los jefes, seguro).
-  if (!c.jefe) { if (Math.random() < 0.07) darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.05) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); }
-  if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); darObjeto(crearObjeto(c.nivel, suerte, 'aura')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
+  if (!c.jefe) { if (Math.random() < 0.025) darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.015) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); }
+  if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
   // la amistad ya no sube combatiendo: solo en el jardín (jugar, comer, criar)
   if (!c.jefe && Math.random() < 0.05 * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
   if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); }
@@ -327,7 +327,7 @@ function actualizar(dt) {
     const h = E.huevos[i]; h.t -= dt;
     if (h.t > 0) continue;
     E.huevos.splice(i, 1);
-    const c = crearCriatura(h.linea, 5); /* todos los Kizuna nacen a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { c.genes = h.genes; verStats++; }
+    const c = crearCriatura(h.linea, 5); /* todos los Kizuna nacen a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { const { mut, ...gg } = h.genes; c.genes = gg; c.mut = mut || 0; verStats++; }
     if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.oro += 200; }
     aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
   }
@@ -610,7 +610,11 @@ function criar(a, b) {
   if (a === b) return aviso('Elige dos Kizuna distintos');
   if (a.nivel < 10 || b.nivel < 10) return aviso('Los dos tienen que tener al menos nivel 10');
   if (E.huevos.length >= MAX_NIDO) return aviso('El nido está lleno');
-  const genes = {}; for (const k of ['vida', 'atq', 'def', 'vel']) { genes[k] = Math.min(30, Math.max(a.genes[k], b.genes[k]) + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0)); } // la cría hereda el mejor gen de los padres y suele mejorarlo: poco a poco hasta el perfecto (30 en todo)
+  // Genética al estilo ARK: cada estadística viene de un padre (55 % el mejor); 3 tiradas de mutación del 2,5 % (+2 a una estadística al azar);
+  // un padre con 20 mutaciones o más ya no transmite mutaciones nuevas.
+  const genes = {}, ks = ['vida', 'atq', 'def', 'vel']; for (const k of ks) { const hi = Math.max(a.genes[k], b.genes[k]), lo = Math.min(a.genes[k], b.genes[k]); genes[k] = Math.random() < 0.55 ? hi : lo; }
+  let mut = 0; for (let i = 0; i < 3; i++) { const p = Math.random() < 0.5 ? a : b; if ((p.mut || 0) < 20 && Math.random() < 0.025) { genes[elige(ks)] += 2; mut++; } }
+  genes.mut = (a.mut || 0) + (b.mut || 0) + mut; if (mut) aviso(`¡Mutación! (+${2 * mut} en los genes)`, '#c77dff');
   E.huevos.push({ linea: Math.random() < 0.5 ? a.linea : b.linea, t: 120, genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
 // Jardín: escena con los bichos sueltos; acariciarlos sube la afinidad.
@@ -782,7 +786,7 @@ function alternarActiva(c, k) {
 // ---------- Recompensa fija por superar cada fase por primera vez ----------
 function premioDeFase(d) {
   const p = { oro: Math.round(60 * (d + 1) * Math.pow(1.04, d)) };
-  if (d % 5 === 4) p.huevo = 1; // los Kizuna solo salen de huevos: uno cada 5 fases
+  if (d % 10 === 9) p.huevo = 1; // un huevo de recompensa cada 10 fases (además, los jefes se pueden capturar)
   if (d % 10 === 9) p.runa = 1; if (d % 10 === 9) p.objeto = Math.min(4, 1 + Math.floor(d / 40)); if (d % 20 === 19) { p.piedra = 1; p.objeto = Math.min(4, 2 + Math.floor(d / 40)); p.incubadora = 1; }
   return p;
 }

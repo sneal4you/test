@@ -43,13 +43,10 @@
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     const panTop = barH, panBot = navH + Math.min(juegoH, Math.floor((H - barH - navH) * .44)); document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
     const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto);
-    // El menú entero a la vista: se reduce lo justo para que quepa en su hueco (sin bajar del 78 %; las listas muy largas, como la Kizunadex, se desplazan).
-    const kb = Math.min(1.6, W / 440); let kp = kb;
-    if (panelAbierto) {
-      const hueco = H - panTop - panBot, vs = [...panel.children].filter((c) => c.offsetParent);
-      const kAct = parseFloat(document.body.style.getPropertyValue('--kp')) || kb, alto = vs.reduce((n, c) => n + c.getBoundingClientRect().height, 0) / kAct; // alto sin zoom
-      if (alto > 0) kp = Math.max(kb * 0.78, Math.min(kb, (hueco - 6) / (alto + 8)));
-    }
+    // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
+    const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
+    if (v) v.style.height = extra ? '' : Math.floor(hueco / kp) + 'px';
+    panel.classList.toggle('con-extra', !!extra);
     if (Math.abs(kp - (parseFloat(document.body.style.getPropertyValue('--kp')) || 0)) > 0.005) document.body.style.setProperty('--kp', kp.toFixed(3));
   }
 
@@ -155,7 +152,7 @@
     if (firma === firmaC) return; firmaC = firma;
     cofresM.querySelectorAll('.cm').forEach((x) => x.remove());
     for (const r of rs) {
-      const d = document.createElement('div'); d.className = 'cm'; d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
+      const d = document.createElement('div'); d.className = 'cm' + (r === cofreNuevo.r && Date.now() < cofreNuevo.hasta ? ' nuevo' : ''); d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
       const im = document.createElement('img'); im.src = 'iconos/cofre-' + r + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
       const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
       d.onclick = () => { // abre todos los cofres de ese grado a la vez; cada objeto sale con su animación, en abanico
@@ -175,9 +172,12 @@
     }
   }
   setInterval(pintarCofresM, 300);
+  // Cofre nuevo: en el móvil no sale el cartel de abajo; su casilla de la barra de arriba destella.
+  let cofreNuevo = { r: -1, hasta: 0 };
+  { const avisoAntes = aviso; aviso = function (t, c) { if (vert && typeof t === 'string' && t.startsWith('¡Cofre ')) { const o = (E.cofresP || [])[E.cofresP.length - 1]; if (o) { cofreNuevo = { r: o.r, hasta: Date.now() + 1300 }; firmaC = ''; pintarCofresM(); } return; } return avisoAntes(t, c); }; }
 
   // Al cambiar de pestaña o abrir el menú, se empieza por arriba (si no, se queda el desplazamiento de la anterior y no se ve la cabecera).
-  { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) panel.scrollTop = 0; pv = pest; ab = panelAbierto; } }, 100); }
+  { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) { panel.scrollTop = 0; const ct = document.getElementById('contenido'); if (ct) ct.scrollTop = 0; } pv = pest; ab = panelAbierto; } }, 100); }
 
   // Botón de sonido: la música arranca dentro del toque (lo que el navegador siempre permite) o se silencia.
   const bSon = document.createElement('button'); bSon.id = 'bSonido'; barra.append(bSon);

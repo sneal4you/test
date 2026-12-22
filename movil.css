@@ -133,3 +133,14 @@ body.movil #bSonido[aria-pressed="false"] { background-image: url(ui-movil/sonid
 #toque { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(#2a2040, #0a0812); cursor: pointer; }
 #toque .toque-logo { font: 900 54px Georgia, serif; letter-spacing: 6px; color: #ffd36b; text-shadow: 0 0 18px #c9862a, 3px 3px 0 #3a0808; }
 #toque .toque-txt { font: 700 18px "Segoe UI"; color: #fff; opacity: .9; animation: latir 1.6s ease-in-out infinite; }
+/* el marco del menú fijo y entero; desplaza solo el contenido */
+body.movil #panel:not(.con-extra) { overflow: hidden !important; }
+body.movil #panel:not(.con-extra) > .ventana:not(.arcon) { display: flex !important; flex-direction: column !important; }
+body.movil #panel:not(.con-extra) > .ventana:not(.arcon) #contenido { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; scrollbar-width: none; overscroll-behavior: contain; }
+body.movil #panel:not(.con-extra) > .ventana:not(.arcon) #pestanas, body.movil #panel:not(.con-extra) > .ventana:not(.arcon) .cab { flex: none; }
+/* fase y oro: texto centrado de verdad dentro de su cápsula */
+body.movil #mZona, body.movil #mOro { display: flex !important; align-items: center; line-height: 1 !important; font-weight: 800; font-size: calc(var(--u) * 26px) !important; }
+body.movil #mZona { justify-content: center; }
+body.movil #mOro { justify-content: flex-end; padding-right: calc(var(--u) * 24px) !important; }
+#cofresM .cm.nuevo { animation: cofreLlega .9s ease-out, latir 1.6s ease-in-out infinite .9s; filter: drop-shadow(0 0 10px var(--c)) brightness(1.4); }
+@keyframes cofreLlega { 0% { transform: translateY(18px) scale(.4); opacity: 0; } 55% { transform: translateY(-4px) scale(1.25); opacity: 1; } 100% { transform: none; } }

@@ -118,7 +118,7 @@ let vistaInv = 'equipo';
 
 // ---------- eclosión nueva: el huevo se posa en el terreno y eclosiona ahí (arte y sonidos de efectos-movil / sonidos-movil) ----------
 const SON_EC = {}; // sonidos reales y cortos de la eclosión
-function sonEclosion(n, vol) { if (E.mudo) return; let a = SON_EC[n]; if (!a) { a = SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); a.preload = 'auto'; } const b = a.cloneNode(); b.volume = vol == null ? 0.7 : vol; b.play().catch(() => {}); }
+function sonEclosion(n, vol) { if (E.mudo) return; let a = SON_EC[n]; if (!a) { a = SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); a.preload = 'auto'; } const b = a.cloneNode(); b.volume = (vol == null ? 0.7 : vol) * 0.5; /* más suave */ b.play().catch(() => {}); }
 ['tambaleo', 'golpecito-1', 'golpecito-2', 'golpecito-3', 'grieta', 'rotura', 'aparicion'].forEach((n) => { SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); SON_EC[n].preload = 'auto'; });
 const D_HUEVO = 70; // alto del huevo en la escena
 function pintarEclosionNueva(el, x, y, fr, caida, alfaHuevo) {
@@ -136,48 +136,72 @@ const EC_TIEMPOS = { cae: 1.0, grieta: 3.2, rompe: 7.4, destello: 8.6, sale: 9.2
     const t = S.t * VEL_NAC, x = AN / 2, col = ELEMENTOS[el].color, ev = (k, cond, fn) => { if (cond && !nacEv[k]) { nacEv[k] = 1; fn(); } };
     ev('silencio', t > 0.1, () => { if (typeof musica !== 'undefined' && musica) musica.parar(); });
     ev('posa', t > EC_TIEMPOS.cae, () => sonEclosion('tambaleo', 0.6));
-    [1.8, 2.6].forEach((m, i) => ev('tam' + i, t > m, () => sonEclosion('tambaleo', 0.5)));
-    [3.4, 4.3, 5.1, 5.8, 6.4].forEach((m, i) => ev('gol' + i, t > m, () => sonEclosion('golpecito-' + (1 + (i % 3)), 0.7)));
+    [3.6, 4.9, 6.1].forEach((m, i) => ev('gol' + i, t > m, () => sonEclosion('golpecito-' + (1 + (i % 3)), 0.7)));
     ev('grieta', t > 6.9, () => sonEclosion('grieta', 0.8));
     ev('rotura', t > EC_TIEMPOS.rompe, () => { sonEclosion('rotura', 0.85); for (let i = 0; i < 10; i++) S.part.push({ x, y: SUELO - 30, vx: (Math.random() - 0.5) * 60, vy: -25 - Math.random() * 40, t: 1.6, col: i % 2 ? '#f4ecd8' : col, g: 70 }); });
-    ev('aparece', t > EC_TIEMPOS.destello, () => sonEclosion('aparicion', 0.6));
+    ev('aparece', t > EC_TIEMPOS.rompe + 0.2, () => sonEclosion('aparicion', 0.6));
     ev('registro', t > 12.6, () => { sfx('registro'); mostrarRegistro(); });
   };
   dibujarNacimiento = function () {
     const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return dibAntes();
     if (!S.nacIni) { S.nacIni = 1; nacEv = {}; }
-    const t = S.t * VEL_NAC, x = AN / 2, y = SUELO, forma = LINEAS[S.nace].formas[0], Tm = EC_TIEMPOS;
-    // caída con un pequeño bote, luego tambaleo, grietas, rotura y destello
+    const t = S.t * VEL_NAC, x = AN / 2, y = SUELO, forma = LINEAS[S.nace].formas[0], Tm = EC_TIEMPOS, col = ELEMENTOS[el].color;
     let caida = 0; if (t < Tm.cae) { const u = t / Tm.cae; caida = 60 * (1 - u * u); } else if (t < Tm.cae + 0.25) caida = 6 * Math.sin(((t - Tm.cae) / 0.25) * Math.PI);
-    const fr = t < Tm.grieta ? Math.floor(((t - Tm.cae) / (Tm.grieta - Tm.cae)) * 3) % 3 : t < Tm.rompe ? 3 + Math.floor(((t - Tm.grieta) / (Tm.rompe - Tm.grieta)) * 4) : t < Tm.destello ? 7 + Math.floor(((t - Tm.rompe) / (Tm.destello - Tm.rompe)) * 2) : 9 + Math.floor(((t - Tm.destello) / 0.8) * 3);
+    const fr = t < Tm.grieta ? Math.floor(((t - Tm.cae) / (Tm.grieta - Tm.cae)) * 3) % 3 : 3 + Math.min(3, Math.floor(((t - Tm.grieta) / (Tm.rompe - Tm.grieta)) * 4));
+    efectosHuevo(x, y - D_HUEVO * 0.45 - caida, col, t < Tm.rompe ? Math.max(0, (t - Tm.cae) / (Tm.rompe - Tm.cae)) : 0, t > Tm.rompe ? (t - Tm.rompe) : -1);
     if (t > Tm.rompe) pintarCascara(el, x, y, t < 13 ? 1 : Math.max(0, 1 - (t - 13) / 1.5));
-    if (t > Tm.sale) { const u = Math.min(1, (t - Tm.sale) / 1.6), esc = 0.3 + 0.7 * (1 - Math.pow(1 - u, 3)); pintarCriatura(g, forma, x, y, t > 12 ? 0.3 : 0, T, { e: (E.grande ? 1 : 1.3) * esc, blanco: t < Tm.sale + 0.6, anim: t > 12 ? 'festejo' : null }); }
-    if (t < Tm.destello + 0.8) pintarEclosionNueva(el, x, y, Math.max(0, fr), caida);
+    if (t > Tm.rompe + 0.15) salidaKizuna(forma, x, y, t - Tm.rompe - 0.15, t > 12);
+    if (t < Tm.rompe) pintarEclosionNueva(el, x, y, fr, caida);
   };
 }
+// Efectos alrededor del huevo: aura que late cada vez más, chispas que suben, luz por las grietas; al romperse, destello y onda.
+function efectosHuevo(x, y, col, carga, tras) {
+  g.save();
+  if (tras < 0) {
+    const r = 26 + carga * 22 + Math.sin(T * (3 + carga * 9)) * 3 * carga, gl = g.createRadialGradient(x, y, 2, x, y, r);
+    gl.addColorStop(0, col + Math.round(40 + carga * 140).toString(16).padStart(2, '0')); gl.addColorStop(1, col + '00'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    if (Math.random() < 0.15 + carga * 0.6) S.part.push({ x: x + (Math.random() - 0.5) * 40, y: y + 20 - Math.random() * 10, vx: (Math.random() - 0.5) * 6, vy: -18 - Math.random() * 18 * (1 + carga), t: 0.9, col: Math.random() < 0.5 ? col : '#ffffff', g: 0 });
+    if (carga > 0.45) { g.globalAlpha = (carga - 0.45) * 1.6 * (0.7 + 0.3 * Math.sin(T * 20)); g.strokeStyle = '#fff8d8'; g.lineWidth = 1.2; for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.32 + Math.sin(T * 2 + i) * 0.05, l = 18 + carga * 26; g.beginPath(); g.moveTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }
+  } else if (tras < 1.2) {
+    const u = tras / 1.2; g.globalAlpha = 1 - u; const gl = g.createRadialGradient(x, y, 0, x, y, 30 + u * 90); gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.35, col + 'cc'); gl.addColorStop(1, col + '00'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, 30 + u * 90, 0, 7); g.fill();
+    g.globalAlpha = (1 - u) * 0.9; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5 * (1 - u) + 0.5; g.beginPath(); g.ellipse(x, y + 18, 10 + u * 110, 3 + u * 14, 0, 0, 7); g.stroke();
+    if (!efectosHuevo.estallo || efectosHuevo.estallo < T - 2) { efectosHuevo.estallo = T; chispas(x, y, '#ffffff', 40, 80); chispas(x, y, col, 30, 60); }
+  }
+  g.restore();
+}
+// Salida del Kizuna como antes: su silueta blanca crece desde el huevo y luego aparece con su color.
+function salidaKizuna(forma, x, y, u, festejo) { const v = Math.min(1, u / 1.4), esc = 0.3 + 0.7 * (1 - Math.pow(1 - v, 3)); pintarCriatura(g, forma, x, y, festejo ? 0.3 : 0, T, { e: (E.grande ? 1 : 1.3) * esc, blanco: u < 1.0, anim: festejo ? 'festejo' : null }); }
 // eclosión rápida de los huevos siguientes (en la escena o en el jardín)
 { const ecAntes = dibujarEclosion; dibujarEclosion = function () {
   const e = S.eclosion; if (!e) return; const el = LINEAS[e.linea].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return ecAntes();
   e.t += 1 / 60; const x = S.verJardin ? 46 : AN / 2, y = SUELO;
   if (!e.son) e.son = {}; const una = (k, t0, fn) => { if (e.t > t0 && !e.son[k]) { e.son[k] = 1; fn(); } };
-  una('a', 0.05, () => sonEclosion('golpecito-1', 0.6)); una('b', 0.5, () => sonEclosion('golpecito-2', 0.6)); una('c', 0.9, () => sonEclosion('grieta', 0.7)); una('d', 1.3, () => sonEclosion('rotura', 0.75)); una('e', 1.6, () => sonEclosion('aparicion', 0.5));
-  const fr = Math.floor((e.t / 1.9) * 12);
-  if (e.t > 1.3) pintarCascara(el, x, y, e.t < 2.6 ? 1 : Math.max(0, 1 - (e.t - 2.6) / 0.6));
-  if (e.t > 1.6) pintarCriatura(g, e.forma, x, y, 0.3, T, { anim: e.t > 2.2 ? 'festejo' : null, e: Math.min(1.3, 0.4 + (e.t - 1.6) * 1.5) * (E.grande ? 1 : 1) });
-  if (e.t < 1.9) pintarEclosionNueva(el, x, y, fr, 0);
+  una('a', 0.2, () => sonEclosion('golpecito-1', 0.6)); una('c', 0.9, () => sonEclosion('grieta', 0.6)); una('d', 1.3, () => sonEclosion('rotura', 0.6)); una('e', 1.45, () => sonEclosion('aparicion', 0.5));
+  const col = ELEMENTOS[el].color, rompe = 1.3, fr = Math.min(6, Math.floor((e.t / rompe) * 7));
+  efectosHuevo(x, y - D_HUEVO * 0.45, col, e.t < rompe ? e.t / rompe : 0, e.t > rompe ? e.t - rompe : -1);
+  if (e.t > rompe) pintarCascara(el, x, y, e.t < 2.6 ? 1 : Math.max(0, 1 - (e.t - 2.6) / 0.6));
+  if (e.t > rompe + 0.1) salidaKizuna(e.forma, x, y, e.t - rompe - 0.1, e.t > 2.6);
+  if (e.t < rompe) pintarEclosionNueva(el, x, y, fr, 0);
   if (e.t > 3.2) S.eclosion = null;
 }; }
 // se cargan ya, para que la eclosión nueva esté lista desde el primer fotograma
 for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efectos-movil/eclosion/${el}.png`); imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); } imagenArte('efectos-movil/eclosion/sombra.png');
 
 // ---------- captura de jefes: al vencer a un jefe se une a ti en su forma base y a nivel 5 ----------
-// La primera vez que vences a una especie la capturas siempre; después, a veces (25 %) y solo si cabe en el jardín, para poder criar.
+// Especie nueva: se captura el 35 % de las veces; repetida, el 8 % (y solo si cabe en el jardín, para poder criar).
 function capturarJefe(c) {
   const linea = c.linea, tenia = Object.values(E.cr).some((x) => x.linea === linea), nuevaDex = E.dex[linea + ':0'] !== 2;
-  if (tenia && (Math.random() > 0.25 || E.caja.length >= MAX_CAJA)) return;
+  if (Math.random() > (tenia ? 0.08 : 0.35) || (tenia && E.caja.length >= MAX_CAJA)) return; // especie nueva: 35 %; repetida: 8 %
   const k = crearCriatura(linea, 5);
   if (E.equipo.length < huecosEquipo()) E.equipo.push(k.id); else if (E.caja.length < MAX_CAJA) E.caja.push(k.id); else { delete E.cr[k.id]; return aviso('El jardín está lleno: no cabe el Kizuna capturado', '#ff8a7a'); }
   aviso(`¡Has capturado a ${nombreDe(k)}!`, ELEMENTOS[elemDe(k)].color); sucio = true;
   if (nuevaDex && typeof mostrarRegistro === 'function') { S.nace = linea; mostrarRegistro(); }
 }
 { const f = muereEnemigo; muereEnemigo = function (e) { const r = f(e); if (e && e.c && e.c.jefe && !S.duelo && LINEAS[e.c.linea]) capturarJefe(e.c); return r; }; }
+
+// huevos nuevos cargados desde el principio (sin huevo antiguo de reserva)
+for (const el of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${el}.png`);
+
+// ---------- especies por acto, en el orden de la Kizunadex: las primeras en el acto 1 y las últimas en el 10 ----------
+{ const orden = ordenDex().map((L) => L.id), n = orden.length, Z = Math.min(10, ZONAS.length);
+  for (let i = 0; i < Z; i++) { const l = orden.slice(Math.floor((i * n) / Z), Math.floor(((i + 1) * n) / Z)); if (l.length) ZONAS[i].salvajes = l; } }

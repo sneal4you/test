@@ -239,7 +239,7 @@ function pintarCriatura(dest, f, px, py, yaw, t, o) {
 }
 
 function pintarHuevo(dest, elem, px, py, t, o) {
-  const hv = imagenArte(`iconos/huevos/${elem}.png`) || imagenArte('iconos/huevo.png'); if (hv) { o = o || {}; const k = (o.k || 1) * 26, ag = Math.sin(t * (o.agita ? 22 : 2)) * (o.agita ? 0.14 * o.agita : 0.03); dest.save(); dest.imageSmoothingEnabled = hv.naturalWidth > k * 1.2; dest.imageSmoothingQuality = 'high'; dest.translate(px, py); dest.rotate(ag); /* huevos en alta: se reducen suavizados */ dest.drawImage(hv, -k / 2, -k, k, k); dest.restore(); return; }
+  const hv = imagenArte(`iconos/huevos/${elem}.png`); if (!hv) return; /* sin huevo viejo de reserva: se espera a que cargue el nuevo */ if (hv) { o = o || {}; const k = (o.k || 1) * 26, ag = Math.sin(t * (o.agita ? 22 : 2)) * (o.agita ? 0.14 * o.agita : 0.03); dest.save(); dest.imageSmoothingEnabled = hv.naturalWidth > k * 1.2; dest.imageSmoothingQuality = 'high'; dest.translate(px, py); dest.rotate(ag); /* huevos en alta: se reducen suavizados */ dest.drawImage(hv, -k / 2, -k, k, k); dest.restore(); return; }
   o = o || {};
   const g = gs, col = ELEMENTOS[elem].color; g.clearRect(0, 0, SPR, SPR);
   g.save(); g.translate(SPR / 2, SPR_BASE); g.scale(o.k || 1, o.k || 1); g.rotate(Math.sin(t * (o.agita ? 22 : 2)) * (o.agita ? 0.14 * o.agita : 0.03));
