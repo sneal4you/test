@@ -33,13 +33,15 @@
       return;
     }
     const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 380 : RECORTE_AN; if (!ancha) panX = 190; const x0 = ancha ? panX : RECORTE_X;
-    const k = W / an, h = 96 * k, cs = getComputedStyle(document.body), barH = parseFloat(cs.getPropertyValue('--barH')) || 56, navH = parseFloat(cs.getPropertyValue('--navH')) || 64;
-    const top = panelAbierto ? barH : Math.round(barH + (H - barH - navH - h) * 0.68);
-    geo = { top, h, k, x0 }; { const f = $('filaBotin'); if (f) ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); } $('log').style.setProperty('width', '100vw', 'important');
+    // De arriba abajo (en unidades de una pantalla de 720 de ancho): notificaciones 140, menú, juego 380, barra de menús 140. El suelo queda a 280 del borde de abajo.
+    const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u), juegoH = Math.round(380 * u);
+    document.body.style.setProperty('--barH', barH + 'px'); document.body.style.setProperty('--navH', navH + 'px');
+    const sueloY = H - Math.round(280 * u), top = Math.round(sueloY - 81 * k);
+    geo = { top, h, k, x0 }; { const f = $('filaBotin'); if (f) ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); } $('log').style.setProperty('width', 'auto', 'important');
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
-    const panTop = Math.round(barH + h - 6); document.body.style.setProperty('--panTop', panTop + 'px');
+    const panTop = barH, panBot = navH + juegoH; document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
     const kp = Math.max(0.8, Math.min(1.6, W / 400)); document.body.style.setProperty('--kp', kp);
-    const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.style.minHeight = Math.floor((H - navH - panTop) / kp) + 'px';
+    const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.style.minHeight = Math.floor((H - panBot - panTop) / kp) + 'px';
     barra.classList.toggle('con-cofre', !!document.querySelector('#filaBotin .botin'));
   }
 
