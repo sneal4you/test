@@ -202,6 +202,30 @@ function capturarJefe(c) {
 // huevos nuevos cargados desde el principio (sin huevo antiguo de reserva)
 for (const el of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${el}.png`);
 
-// ---------- especies por acto, en el orden de la Kizunadex: las primeras en el acto 1 y las últimas en el 10 ----------
-{ const orden = ordenDex().map((L) => L.id), n = orden.length, Z = Math.min(10, ZONAS.length);
-  for (let i = 0; i < Z; i++) { const l = orden.slice(Math.floor((i * n) / Z), Math.floor(((i + 1) * n) / Z)); if (l.length) ZONAS[i].salvajes = l; } }
+// ---------- especies por dificultad y acto (orden de la Kizunadex) y tipo de cada bioma ----------
+// Normal: Kizuna 1-25 · Difícil: 26-50 · Infernal: 51-75 · Hardcore: 76-100 (número de la Kizunadex de su primera forma).
+// Dentro de cada dificultad, las primeras especies salen en el acto 1 y las últimas en el 10.
+// Además, en cada bioma hay una probabilidad extra de encontrar Kizuna de su tipo: 5 %, 7,5 %, 10 % y 12,5 % según la dificultad.
+const TIPO_BIOMA = ['planta', 'tierra', 'agua', 'aire', 'fuego', 'fisico', 'psiquico', 'sagrado', 'oscuro', 'rayo'];
+const EXTRA_BIOMA = [0.05, 0.075, 0.10, 0.125];
+const numDex = {}; { let n = 1; for (const L of ordenDex()) { numDex[L.id] = n; n += L.formas.length; } }
+const especiesDif = (d) => Object.keys(numDex).filter((id) => numDex[id] > 25 * d && numDex[id] <= 25 * (d + 1)).sort((a, b) => numDex[a] - numDex[b]);
+function aplicarEspecies() {
+  const pool = especiesDif(E.dif || 0), n = pool.length;
+  for (let i = 0; i < 10 && i < ZONAS.length; i++) {
+    // ventana de unas 3 especies que avanza con los actos: las primeras al principio y las últimas al final
+    const ini = Math.min(Math.max(0, n - 3), Math.floor((i * Math.max(0, n - 3)) / 9)), l = pool.slice(ini, ini + 3);
+    ZONAS[i].salvajes = l.length ? l : ZONAS[i].salvajes; ZONAS[i].tipo = TIPO_BIOMA[i];
+  }
+}
+aplicarEspecies();
+{ const f = cambiarDificultad; cambiarDificultad = function (k) { f(k); aplicarEspecies(); }; }
+function especieSalvaje(z, jefe) {
+  const d = E.dif || 0;
+  if (z.tipo && Math.random() < EXTRA_BIOMA[d]) { // extra del tipo del bioma: de su dificultad si hay, si no de cualquiera
+    const deTipo = especiesDif(d).filter((id) => LINEAS[id].elem === z.tipo), todos = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === z.tipo);
+    if (deTipo.length || todos.length) return elige(deTipo.length ? deTipo : todos);
+  }
+  const grandes = z.salvajes.filter((id) => LINEAS[id].formas.length >= 3);
+  return jefe ? elige(grandes.length ? grandes : z.salvajes) : elige(z.salvajes);
+}
