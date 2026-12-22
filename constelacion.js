@@ -56,6 +56,7 @@ if (E.constV !== 2) {
   if (E.arcon.length > 30) E.mejoras.arconEsp = Math.max(E.mejoras.arconEsp || 0, Math.ceil((E.arcon.length - 30) / 2));
   E.arbol = {}; E.oro += vuelta; E.constV = 2; if (vuelta) setTimeout(() => aviso(`Constelaciones nuevas: te devolvemos ${fmt(vuelta)} oro del árbol anterior`, '#ffd36b'), 3000);
 }
+CIELO.forEach((R) => R.efs.forEach((e) => { if (e[0].startsWith('desb_')) e[0] = 'codicia'; })); // los menús se abren por nivel: las estrellas que los abrían dan oro
 RAMAS.length = 0; NODOS.length = 1; // se queda el origen
 CIELO.forEach((R, ri) => {
   R.ang = -Math.PI / 2 + (ri * 2 * Math.PI) / CIELO.length; RAMAS.push(R);
@@ -81,11 +82,10 @@ NODOS[0].base = 40; E.arbol.origen = 1; // el origen viene encendido: desde él 
 
 // ---------- qué se desbloquea aquí ----------
 { const prev = desbloqueada; desbloqueada = function (k) {
-  if (k === 'equipo' || k === 'dex' || k === 'mejoras') return true;
-  if (k === 'hab' || k === 'mapa' || k === 'cubo' || k === 'aldea') return mej('desb_' + k) > 0;
-  return prev(k);
+  if (k === 'equipo') return true; if (k === 'cria') return false;
+  return nivDesb(k);
 }; }
-for (const k of ['hab', 'mapa', 'cubo', 'aldea']) REQ_TXT[k] = 'en la constelación (Mejoras)';
+for (const k in NIV_DESB) REQ_TXT[k] = `a nivel ${NIV_DESB[k]} (suma del equipo)`;
 
 // Cofres automáticos: si está desbloqueado y activado, se abre uno cada segundo y medio.
 setInterval(() => { if (mej('auto_cofres') > 0 && E.autoCofres !== false && (E.cofresP || []).length && Date.now() > (S._abriendo || 0)) { abrirObjeto(E.cofresP.shift()); pintarCofres(); sucio = true; } }, 1500);

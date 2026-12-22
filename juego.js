@@ -17,7 +17,7 @@ const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- estado guardado ----------
 function estadoNuevo() {
-  return { v: 2, oro: 0, prof: 0, profMax: 0, repetir: false, autoHab: true, autoEq: true, verMapa: true, sig: 1,
+  return { v: 2, tutosV: 2, oro: 0, prof: 0, profMax: 0, repetir: false, autoHab: true, autoEq: true, verMapa: true, sig: 1,
     equipo: [], caja: [], cr: {}, huevos: [], inv: [], mejoras: {}, dex: {}, maz: null, ultimo: Date.now() };
 }
 function cargar() { try { const e = JSON.parse(localStorage.getItem(CLAVE)); return e && e.v === 2 ? e : null; } catch { return null; } }

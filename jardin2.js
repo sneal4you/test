@@ -11,7 +11,7 @@ const ZONAS_J = [['cria', 'criadero', 'Criadero'], ['juego', 'juego', 'Zona de j
 { const z = document.createElement('div'); z.id = 'zonasJ'; z.innerHTML = '<div class="cartelJ"><span></span></div>' + ZONAS_J.map(([k, i, t]) => `<button data-z="${k}"><img src="jardin-movil/zona-${i}.png" alt="">${t}</button>`).join(''); document.body.append(z);
   setInterval(() => { const c = z.querySelector('.cartelJ span'); if (c && S.jardEl) c.textContent = 'Jardín de ' + ELEMENTOS[S.jardEl].nombre; }, 500);
   z.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; window.panoJ = [...z.querySelectorAll('button')].indexOf(b) / 3; if (k === 'cria') abrirCria(); else abrirZona(k); }); // el panorama se desliza hasta su zona
-  setInterval(() => { z.classList.toggle('ver', !!S.verJardin && !panelAbierto && S.fase !== 'nacer' && !(window.tuto && window.tuto.activo)); }, 250); }
+  setInterval(() => { z.classList.toggle('ver', !!S.verJardin && !panelAbierto && S.fase !== 'nacer' && !(window.tuto && window.tuto.activo && window.tuto.k !== 'jardin')); }, 250); }
 
 // ---------- Comedero ----------
 const COMIDAS = [

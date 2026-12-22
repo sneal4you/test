@@ -216,3 +216,22 @@ body.movil #pestanas button.nuevo { animation: menuNuevo 0.9s ease-in-out infini
 body.movil #juegoM #bFlotarM { pointer-events: auto !important; align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 130px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; }
 /* la caja del tutorial, arriba, queda por debajo de las dos líneas de botones (Flotar y Jardín/Aventura) para no taparlas */
 body.movil #tuto:not(.abajo) { top: calc(var(--barH, 80px) + var(--u, 0.57) * 160px); }
+
+/* ===== Ficha del Kizuna y casillas, más compacto y con el color de cada grado ===== */
+body.movil #panel .inv10, body.movil #panel .rejilla.inv10 { gap: 3px !important; }
+body.movil #panel .obj.vacio, body.movil #panel .inv10 .obj.vacio { background: #1d1a24 !important; border: 2px solid #0c0a10 !important; box-shadow: inset 0 0 0 1px #2e2a38 !important; border-image: none !important; border-radius: 3px !important; }
+body.movil #panel .obj .nvo { left: 3px; bottom: 2px; font: 900 10px 'Segoe UI'; letter-spacing: -.2px; }
+body.movil #panel .obj img.icono, body.movil #panel .obj canvas { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.55)); }
+body.movil #panel .ficha-heroe { gap: 5px !important; padding: 5px !important; background: linear-gradient(#b48a56, #9a7244) !important; border: 3px solid #2e1e0a !important; box-shadow: inset 0 0 0 2px #d6ae74, 0 2px 0 #000 !important; border-radius: 4px !important; }
+body.movil #panel .ficha-heroe .col-eq { gap: 4px !important; }
+body.movil #panel .ficha-heroe .nv-eq { background: #2a1c0c !important; border: 2px solid #e0a040 !important; color: #ffe9b0 !important; font-size: 11px !important; padding: 2px 4px !important; }
+body.movil #panel .ficha-heroe .retrato { position: relative; background: radial-gradient(circle at 50% 55%, rgba(255,255,255,.28), rgba(255,255,255,0) 62%), linear-gradient(#e2c592, #c9a46c) !important; border: 2px solid #2e1e0a !important; box-shadow: inset 0 0 0 2px #f2dcae !important; border-radius: 3px; padding-top: 2px; }
+body.movil #panel .ficha-heroe .retrato .nombre { order: 0 !important; margin: 0 0 -6px !important; display: flex; align-items: center; justify-content: center; gap: 4px; position: relative; z-index: 1; }
+body.movil #panel .ficha-heroe .retrato .nombre b { background: #3a2410; color: #ffe9b0 !important; border: 2px solid #1a0e04; box-shadow: inset 0 0 0 1px #8a5a2a; border-radius: 3px; padding: 2px 10px; font-size: 12px; text-shadow: 1px 1px 0 #000; }
+body.movil #panel .ficha-heroe .retrato .giro { order: 1 !important; margin: -6px auto -10px !important; }
+body.movil #panel .ficha-heroe .datos2 { gap: 3px !important; }
+body.movil #panel .ficha-heroe .dato { background: #2a1c0c !important; border: 2px solid #120a02 !important; box-shadow: inset 0 0 0 1px #5a3a18 !important; border-radius: 3px; padding: 2px 5px !important; }
+body.movil #panel .ficha-heroe .dato small { color: #c8a878 !important; font-size: 9px !important; }
+body.movil #panel .ficha-heroe .dato b { font-size: 15px !important; }
+body.movil #panel .ficha-heroe .dato:nth-child(1) b { color: #ff7a6a !important; } body.movil #panel .ficha-heroe .dato:nth-child(2) b { color: #7ee07a !important; }
+body.movil #panel .ficha-heroe .dato:nth-child(3) b { color: #7ab8ff !important; } body.movil #panel .ficha-heroe .dato:nth-child(4) b { color: #ffd84a !important; }

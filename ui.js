@@ -240,7 +240,7 @@ if (!E.equipo.length) {
 }
 
 // ---------- menús sencillos al estilo ventana de héroe ----------
-const fondoR = (it) => { const c = RAREZAS[it.r].color; return `background: radial-gradient(${c}66, ${c}22 60%, transparent 75%), url(ui/casilla.png) center / 100% 100%; border: none; box-shadow: inset 0 0 0 2px ${c}aa; border-radius: 9px; image-rendering: pixelated;`; };
+const fondoR = (it) => { const c = RAREZAS[it.r].color; return `background: linear-gradient(${tono(c, 0.9)}, ${tono(c, 0.62)} 45%, ${tono(c, 0.42)}); border: 2px solid ${tono(c, 0.2)}; box-shadow: inset 0 0 0 1px ${tono(c, 1.35)}66, inset 0 -3px 0 ${tono(c, 0.3)}; border-radius: 3px; image-rendering: pixelated;`; }; // casilla rellena del color de su grado, como en los RPG de píxel
 function selector() {
   const mini = (id) => { const c = E.cr[id]; return h('div', { class: 'mini-ficha' + (id === selId ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}`, onclick: () => { selId = id; pintarPanel(); } }, retrato(formaDe(c))); };
   return h('div', { class: 'fila' }, E.equipo.map(mini), E.caja.length ? h('span', { class: 'tenue' }, 'Jardín:') : null, E.caja.map(mini),
@@ -334,7 +334,7 @@ function pEquipo() {
       h('div', { class: 'eq2 datos2' }, dato('Daño', s.atq.toFixed(0)), dato('Vida', s.vida), dato('Resist.', s.def.toFixed(0)), dato('Veloc.', (1 / s.cad).toFixed(2)))),
     h('div', { class: 'fila equipo3' }, [0, 1, 2].map(hueco)),
     soltarEn(h('div', { class: 'rejilla inv10' }, lista), (a) => { if (a.src === 'arcon') tomarArcon(a.it); else if (a.src === 'eq') desequipar(c, a.it.tipo); }),
-    h('div', { class: 'subtabs' }, [['inv', `Arcón ${E.arcon.length}/${capArcon()}`], ['jardin', `Jardín ${E.caja.length}/${MAX_CAJA}`]].map(([k, t]) => (k === 'inv' ? mej('desb_arcon') > 0 : mej('desb_jardin') > 0) ? h('button', { class: (k === 'inv' ? arconAbierto : jardinAbierto) ? 'activo' : '', onclick: () => { if (k === 'inv') arconAbierto = !arconAbierto; else jardinAbierto = !jardinAbierto; pintarPanel(); } }, t) : h('button', { class: 'bloq', title: 'Se desbloquea en la constelación (Mejoras)' }, '🔒 ' + (k === 'inv' ? 'Arcón · constelación' : 'Jardín · constelación')))),
+    h('div', { class: 'subtabs' }, [['inv', `Arcón ${E.arcon.length}/${capArcon()}`], ['jardin', `Jardín ${E.caja.length}/${MAX_CAJA}`]].map(([k, t]) => (k === 'inv' ? nivDesb('arcon') : nivDesb('jardin')) ? h('button', { class: (k === 'inv' ? arconAbierto : jardinAbierto) ? 'activo' : '', onclick: () => { if (k === 'inv') arconAbierto = !arconAbierto; else jardinAbierto = !jardinAbierto; pintarPanel(); } }, t) : h('button', { class: 'bloq', title: 'Se desbloquea a nivel ' + NIV_DESB[k === 'inv' ? 'arcon' : 'jardin'] }, '🔒 ' + (k === 'inv' ? 'Arcón' : 'Jardín') + ' · nivel ' + NIV_DESB[k === 'inv' ? 'arcon' : 'jardin']))),
   ];
 }
 
@@ -685,7 +685,7 @@ E.desb = E.desb || { equipo: 1 };
 function desbloqueada(k) { return { equipo: true, dex: E.profMax >= 1, mejoras: E.profMax >= 2, hab: E.profMax >= 3 || Object.values(E.runas).some((x) => x > 0), mapa: E.profMax >= 5, cubo: E.profMax >= 10 }[k]; }
 setInterval(() => {
   for (const k in PEST) if (desbloqueada(k) && !E.desb[k]) { E.desb[k] = 2; /* 2 = recién abierta: su botón late hasta que se entra */ aviso('Nueva sección desbloqueada: ' + PEST[k], '#ffd36b'); if (panelAbierto) pintarPanel(); }
-  const j = $('bJardin'); if (j) j.style.display = S.verJardin || mej('desb_jardin') > 0 ? '' : 'none';
+  const j = $('bJardin'); if (j) j.style.display = S.verJardin || nivDesb('jardin') ? '' : 'none';
 }, 1000);
 
 for (const k in MENU_ARTE) imagenArte(`ui/menu-${MENU_ARTE[k]}.png`); for (let a = 1; a <= 10; a++) imagenArte(`ui/acto-${a}.png`); for (const t of ['pildora', 'aura']) for (let r = 0; r < 5; r++) imagenArte(`iconos/${t}-${r}.png`); for (const d of ['norte', 'sur', 'este', 'oeste']) for (let r = 0; r < 5; r++) imagenArte(`iconos/gemas/${d}-${r}.png`); for (const el in HABS) HABS[el].forEach((x) => { imagenArte(`iconos/hab/${el}-${x.k}.png`); imagenArte(`iconos/runas/${el}-${x.k}.png`); });
@@ -970,7 +970,8 @@ const REQ_TXT = { dex: 'en la fase 1-2', mejoras: 'en la fase 1-3', misiones: 'e
 
 // ---------- Desbloqueos por nivel del Kizuna (el más alto que tengas) ----------
 // Desbloqueo por nivel total: la suma de los niveles de todos tus Kizuna.
-const NIV_DESB = { dex: 2, mejoras: 3, misiones: 4, hab: 5, jardin: 6, mapa: 7, arcon: 9, cubo: 12, aldea: 24 };
+const NIV_DESB = { dex: 6, mejoras: 7, misiones: 8, hab: 9, jardin: 10, mapa: 11, arcon: 12, maz: 14, cubo: 16, aldea: 24 }; // todo se abre por nivel (suma del equipo); el Kizuna nace a nivel 5
+const nivDesb = (k) => nivelMax() >= (NIV_DESB[k] || 99);
 function nivelMax() { return E.equipo.reduce((n, id) => n + (E.cr[id] ? E.cr[id].nivel : 0), 0); } // solo el equipo (máximo 3)
 const faseTxt = (n) => `${n} (tienes ${nivelMax()})`;
 desbloqueada = function (k) { if (k === 'equipo') return true; if (k === 'cria') return false; if (k === 'hab' && Object.values(E.runas).some((x) => x > 0)) return true; return nivelMax() >= (NIV_DESB[k] || 99); };
