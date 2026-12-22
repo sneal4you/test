@@ -169,3 +169,15 @@ const EC_TIEMPOS = { cae: 1.0, grieta: 3.2, rompe: 7.4, destello: 8.6, sale: 9.2
 }; }
 // se cargan ya, para que la eclosión nueva esté lista desde el primer fotograma
 for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efectos-movil/eclosion/${el}.png`); imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); } imagenArte('efectos-movil/eclosion/sombra.png');
+
+// ---------- captura de jefes: al vencer a un jefe se une a ti en su forma base y a nivel 5 ----------
+// La primera vez que vences a una especie la capturas siempre; después, a veces (25 %) y solo si cabe en el jardín, para poder criar.
+function capturarJefe(c) {
+  const linea = c.linea, tenia = Object.values(E.cr).some((x) => x.linea === linea), nuevaDex = E.dex[linea + ':0'] !== 2;
+  if (tenia && (Math.random() > 0.25 || E.caja.length >= MAX_CAJA)) return;
+  const k = crearCriatura(linea, 5);
+  if (E.equipo.length < huecosEquipo()) E.equipo.push(k.id); else if (E.caja.length < MAX_CAJA) E.caja.push(k.id); else { delete E.cr[k.id]; return aviso('El jardín está lleno: no cabe el Kizuna capturado', '#ff8a7a'); }
+  aviso(`¡Has capturado a ${nombreDe(k)}!`, ELEMENTOS[elemDe(k)].color); sucio = true;
+  if (nuevaDex && typeof mostrarRegistro === 'function') { S.nace = linea; mostrarRegistro(); }
+}
+{ const f = muereEnemigo; muereEnemigo = function (e) { const r = f(e); if (e && e.c && e.c.jefe && !S.duelo && LINEAS[e.c.linea]) capturarJefe(e.c); return r; }; }

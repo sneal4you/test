@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.03, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.035, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.027, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.025, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.017, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -327,7 +327,7 @@ function actualizar(dt) {
     const h = E.huevos[i]; h.t -= dt;
     if (h.t > 0) continue;
     E.huevos.splice(i, 1);
-    const c = crearCriatura(h.linea, h.nivel || 1); // los criados nacen con parte del nivel de sus padres S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { c.genes = h.genes; verStats++; }
+    const c = crearCriatura(h.linea, 5); /* todos los Kizuna nacen a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { c.genes = h.genes; verStats++; }
     if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.oro += 200; }
     aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
   }
@@ -484,7 +484,7 @@ function dibujar() {
 
 // ---------- arranque, bucle y guardado ----------
 function elegirInicial(lineaId) {
-  const c = crearCriatura(lineaId, 1); E.equipo = [c.id];
+  const c = crearCriatura(lineaId, 5); E.equipo = [c.id]; // todos los Kizuna nacen a nivel 5
   S.nace = lineaId; S.fase = 'nacer'; S.t = 0; document.getElementById('elegir').style.display = 'none'; sucio = true;
 }
 function sinConexion() {
