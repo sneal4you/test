@@ -878,6 +878,8 @@ pCria = function () {
 // Repinta los huevos de la elección cuando ya han cargado sus imágenes.
 // Se repinta mientras se ve: así salen los huevos dibujados aunque la imagen tarde en cargar (móvil).
 setInterval(() => { const el = document.getElementById('elegir'); if (!el || el.style.display === 'none') return; el.querySelectorAll('canvas').forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); pintarHuevo(x, LINEAS[INICIALES[i]].elem, c.width / 2, c.height, 0, { k: c.width / 26 }); }); }, 400);
+// En el móvil el juego espera al primer toque (pantalla «Toca para empezar»): así la intro y la música arrancan juntas.
+function esperarToque(f) { if (!window.ESPERA_TOQUE) return f(); (window._colaToque = window._colaToque || []).push(f); }
 // ---------- Intro antes de elegir el primer huevo (en dos tiempos: historia y luego huevos) ----------
 if (!E.equipo.length) {
   const el = $('elegir'), intro = h('div', { id: 'intro' }); el.style.display = 'none'; $('franja').append(intro);
@@ -885,7 +887,7 @@ if (!E.equipo.length) {
   let i = 0, fin = false;
   const terminar = () => { if (fin) return; fin = true; intro.remove(); if (S.fase === 'elegir') el.style.display = 'flex'; if (typeof musica !== 'undefined' && musica) musica.melodia(); };
   const paso = () => { if (fin) return; if (i >= frases.length) return terminar(); intro.textContent = frases[i]; intro.classList.remove('ver'); void intro.offsetWidth; intro.classList.add('ver'); i++; setTimeout(paso, 4800); };
-  setTimeout(paso, 1200); // la intro no se puede saltar
+  esperarToque(() => setTimeout(paso, 1200)); // la intro no se puede saltar
 }
 
 // ---------- Música de la intro: melodía original generada en el momento (tranquila y con emoción) ----------
@@ -916,7 +918,7 @@ function musicaIntro() {
 }
 
 // La música arranca 1,2 s antes que la intro. 5 frases x 2 compases: los huevos salen en 25,2 s; la melodía entra a tempo en el compás 10 (24,2 s), justo un segundo antes.
-if (!E.equipo.length) { musicaIntro(); if (musica) musica.enCompas(10); }
+if (!E.equipo.length) esperarToque(() => { musicaIntro(); if (musica) musica.enCompas(10); });
 
 // Nombre del juego: Kizuna.
 PEST.equipo = 'Kizuna'; PEST.dex = 'Kizunadex';

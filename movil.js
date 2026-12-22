@@ -211,6 +211,12 @@
   let nivVisto = -1;
   setInterval(() => { colocar(); pintarBarra(); if (vert && !panelAbierto && typeof nivelMax === 'function' && nivelMax() !== nivVisto) { nivVisto = nivelMax(); try { pintarPanel(); } catch (e) {} } }, 250);
   window.addEventListener('resize', colocar);
+  // Pantalla «Toca para empezar»: el toque desbloquea el sonido y arranca la intro y la música a la vez.
+  if (window.ESPERA_TOQUE) {
+    const t = document.createElement('div'); t.id = 'toque'; t.innerHTML = '<div class="toque-logo">Kizuna</div><div class="toque-txt">Toca para empezar</div>'; document.body.append(t);
+    const empezar = () => { if (!window.ESPERA_TOQUE) return; (window.__acs || []).forEach((c) => c.state === 'suspended' && c.resume()); window.ESPERA_TOQUE = false; t.remove(); (window._colaToque || []).splice(0).forEach((f) => f()); };
+    ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((ev) => t.addEventListener(ev, empezar));
+  }
   colocar(); vestirPestanas(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
 
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.

@@ -130,3 +130,6 @@ body.movil #bSonido {
   image-rendering: pixelated;
 }
 body.movil #bSonido[aria-pressed="false"] { background-image: url(ui-movil/sonido-off.png); }
+#toque { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: radial-gradient(#2a2040, #0a0812); cursor: pointer; }
+#toque .toque-logo { font: 900 54px Georgia, serif; letter-spacing: 6px; color: #ffd36b; text-shadow: 0 0 18px #c9862a, 3px 3px 0 #3a0808; }
+#toque .toque-txt { font: 700 18px "Segoe UI"; color: #fff; opacity: .9; animation: latir 1.6s ease-in-out infinite; }
