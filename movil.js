@@ -5,7 +5,7 @@
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const frenteM = document.createElement('canvas'); frenteM.id = 'frenteM'; document.body.append(frenteM); // la capa más cercana a la cámara, por DELANTE de los Kizuna
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
-  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bFlotarM">Flotar</button><button id="bJardinM"></button>'; document.body.append(juegoM);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><img id="mClima" alt=""><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bFlotarM">Flotar</button><button id="bJardinM"></button>'; document.body.append(juegoM);
   window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
   let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
@@ -93,16 +93,67 @@
     const scale = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380);
     const y0 = geo.sueloY - 900 * scale;
     const cam = S.verJardin ? 0 : S.cam || 0;
+    let frenteC = null;
     for (const [nombre, im, vel] of capas) {
       const offset = cam * vel * 0.45 * scale + (nombre === 'cielo' ? performance.now() * 0.006 * scale : 0); /* las nubes avanzan solas aunque los Kizuna estén quietos */
       if (nombre === 'frente') {
-        pintaFrente((fg) => { fg.filter = 'brightness(.6) saturate(.82)'; pintarCapaCombate(fg, im, offset, scale, dpr, W, y0); fg.filter = 'none'; });
+        frenteC = [im, offset];
       } else {
         g.filter = BRILLO_CAPA[nombre] || 'none'; /* el fondo, más apagado: los Kizuna son los protagonistas */
         pintarCapaCombate(g, im, offset, scale, dpr, W, y0);
         g.filter = 'none';
       }
     }
+    const cl = S.verJardin ? null : climaActual();
+    if (cl) climaLejos(g, cl, W, H, cam);
+    pintaFrente((fg) => { if (frenteC) { fg.filter = 'brightness(.6) saturate(.82)'; pintarCapaCombate(fg, frenteC[0], frenteC[1], scale, dpr, W, y0); fg.filter = 'none'; } if (cl) climaCerca(fg, cl, W, H, cam); });
+  }
+
+  // ---------- Clima: cada bioma tiene los suyos y cambian cada pocos minutos ----------
+  // Capa lejana detrás de los Kizuna y capa cercana delante; extras: salpicaduras, rayos, copos, hojas y brasas.
+  const CLIMA_BIOMA = [['lluvia', 'viento'], ['arena', 'viento'], ['lluvia', 'tormenta', 'niebla'], ['nieve', 'ventisca', 'niebla'], ['ceniza'], ['viento', 'lluvia'], ['nieve', 'ventisca'], ['niebla', 'viento'], ['niebla', 'ceniza'], ['tormenta', 'viento']];
+  // velocidad de cada capa en px/s (x, y) y opacidad
+  const MOV_CLIMA = { lluvia: [-120, 900, .55, .8], tormenta: [-260, 1100, .6, .85], nieve: [-15, 70, .95, 1], ventisca: [-520, 160, .6, .85], viento: [-380, 10, .5, .7], niebla: [-14, 0, .5, .55], arena: [-420, 30, .55, .75], ceniza: [-10, 45, .6, .85] };
+  const imgsClima = {}; const imClima = (r) => { let im = imgsClima[r]; if (!im) { im = imgsClima[r] = new Image(); im.src = 'efectos-movil/clima/' + r + '.png'; } return im.complete && im.naturalWidth ? im : null; };
+  let climaE = { k: null, hasta: 0, zona: -1 };
+  function climaActual() {
+    const z = Math.floor((E.prof || 0) / PLANTAS_POR_ZONA) % CLIMA_BIOMA.length, ahora = Date.now();
+    if (z !== climaE.zona || ahora > climaE.hasta) { const L = CLIMA_BIOMA[z]; climaE = { zona: z, hasta: ahora + (120 + Math.random() * 120) * 1000, k: Math.random() < 0.35 ? null : L[(Math.random() * L.length) | 0], t0: performance.now() }; }
+    if (window.CLIMA_FORZADO !== undefined) climaE.k = window.CLIMA_FORZADO; // para probar
+    const ic = $('mClima'); if (ic) { const src = 'iconos-movil/clima/' + (climaE.k || 'despejado') + '.png'; if (!ic.src.endsWith(src)) ic.src = src; ic.title = climaE.k ? 'Clima: ' + climaE.k : 'Despejado'; }
+    return climaE.k;
+  }
+  window.climaActual = climaActual;
+  // una capa en mosaico desplazada con el tiempo (y un poco con la cámara)
+  function mosaico(g, im, W, H, dx, dy, alfa, esc) {
+    const w = im.naturalWidth * esc, hh = im.naturalHeight * esc; g.globalAlpha = alfa;
+    const ox = ((dx % w) + w) % w, oy = ((dy % hh) + hh) % hh;
+    for (let x = ox - w; x < W; x += w) for (let y = oy - hh; y < H; y += hh) g.drawImage(im, Math.round(x), Math.round(y), Math.ceil(w) + 1, Math.ceil(hh) + 1);
+    g.globalAlpha = 1;
+  }
+  function climaLejos(g, k, W, H, cam) {
+    const im = imClima(k + '/lejos'); if (!im) return; const t = performance.now() / 1000, [vx, vy, a] = MOV_CLIMA[k], u = geo.u || W / 720;
+    if (k === 'niebla') { mosaico(g, im, W, Math.round(geo.sueloY + 40 * u), vx * t * u - cam * 0.2 * u, geo.sueloY - 520 * u, a, u); return; }
+    mosaico(g, im, W, H, (vx * 0.6 * t - cam * 0.25) * u, vy * 0.6 * t * u, a, u);
+  }
+  const partC = []; let rayo = { t: 0, prox: 0, i: 0, x: 0 };
+  let climaPrevio = null;
+  function climaCerca(fg, k, W, H, cam) {
+    if (k !== climaPrevio) { climaPrevio = k; partC.length = 0; } // al cambiar de clima se van las partículas del anterior
+    const t = performance.now() / 1000, [vx, vy, , a] = MOV_CLIMA[k], u = geo.u || W / 720, im = imClima(k + '/cerca');
+    if (im) { if (k === 'niebla') mosaico(fg, im, W, H, vx * 1.6 * t * u - cam * 0.5 * u, geo.sueloY - 380 * u, a, u * 1.2); else mosaico(fg, im, W, H, (vx * t - cam * 0.6) * u, vy * t * u, a, u * 1.15); }
+    // salpicaduras en el suelo
+    if (k === 'lluvia' || k === 'tormenta') { const sp = imClima(k + '/salpicadura'); if (sp) { if (Math.random() < (k === 'tormenta' ? 0.5 : 0.3)) partC.push({ im: sp, x: Math.random() * W, y: geo.sueloY + (Math.random() * 60 - 10) * u, t0: t, dur: 0.4, n: 8, fs: 64, s: 0.8 + Math.random() * 0.5 }); } }
+    // partículas sueltas que cruzan la pantalla
+    const part = { nieve: 'nieve/copo', viento: (Math.floor((E.prof || 0) / PLANTAS_POR_ZONA) % 10) === 5 ? 'viento/hoja-otono' : 'viento/hoja', ceniza: 'ceniza/brasa' }[k];
+    if (part && partC.filter((p) => p.vuela).length < 7 && Math.random() < 0.03) { const pi = imClima(part); if (pi) { const sube = k === 'ceniza'; partC.push({ im: pi, vuela: 1, x: k === 'viento' ? W + 20 : Math.random() * W, y: sube ? geo.sueloY : k === 'viento' ? geo.sueloY - Math.random() * 400 * u : -20, vx: k === 'viento' ? -(160 + Math.random() * 120) * u : (Math.random() - 0.5) * 30 * u, vy: sube ? -(30 + Math.random() * 30) * u : k === 'viento' ? (Math.random() - 0.5) * 40 * u : (40 + Math.random() * 30) * u, t0: t, dur: 9, n: 8, fs: 32, s: 1.4 + Math.random() }); } }
+    for (let i = partC.length - 1; i >= 0; i--) { const p = partC[i], e = t - p.t0; if (e > p.dur || p.x < -60 || p.y > H + 40 || p.y < -60) { partC.splice(i, 1); continue; }
+      const f = p.vuela ? Math.floor(e * 10) % p.n : Math.min(p.n - 1, Math.floor((e / p.dur) * p.n)), x = p.vuela ? p.x + p.vx * e : p.x, y = p.vuela ? p.y + p.vy * e + Math.sin(e * 2 + p.x) * 8 * u : p.y, sz = p.fs * p.s * u * 1.4;
+      fg.drawImage(p.im, f * p.fs, 0, p.fs, p.fs, Math.round(x - sz / 2), Math.round(y - sz / 2), Math.round(sz), Math.round(sz)); }
+    // rayos de la tormenta: destello y rayo cada pocos segundos
+    if (k === 'tormenta') { const r = imClima('tormenta/rayo'); if (!rayo.prox) rayo.prox = t + 4 + Math.random() * 8;
+      if (t > rayo.prox) { rayo = { t, prox: t + 5 + Math.random() * 10, i: (Math.random() * 4) | 0, x: Math.random() * (W - 120 * u) }; }
+      const e = t - rayo.t; if (e < 0.35) { fg.globalAlpha = Math.max(0, 0.35 - e) * 1.6; fg.fillStyle = '#dfe8ff'; fg.fillRect(0, 0, W, H); fg.globalAlpha = e < 0.06 || (e > 0.12 && e < 0.2) ? 1 : 0; if (r) fg.drawImage(r, rayo.i * 240, 0, 240, 1280, rayo.x, geo.sueloY - 900 * u, 240 * u, 1280 * u * 0.82); fg.globalAlpha = 1; } }
   }
 
   // Cada plano tiene su propia velocidad. El espejo une los bordes sin inventar

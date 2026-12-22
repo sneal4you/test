@@ -979,7 +979,7 @@ ipcRenderer.on('lado', (_e, lado, px) => {
 // Cofres: cada objeto llega en un cofre que se queda a la izquierda de la franja hasta que se abre con un clic (máx. 10).
 const MAX_COFRES = 10, abrirObjeto = darObjeto;
 darObjeto = function (it) {
-  if (window.tuto && window.tuto.activo && !window.cofreTuto) return; // durante un tutorial solo cae el cofre que él da
+  if (window.tuto && window.tuto.activo && window.tuto.k === 'inicio' && !window.cofreTuto) return; // durante el tutorial de inicio solo cae el cofre que él da
   E.cofresP = E.cofresP || [];
   if (E.cofresP.length >= MAX_COFRES) { const v = valorVenta(it); E.oro += v; aviso('Cofres llenos: objeto vendido (+' + fmt(v) + ' oro)', '#c8c0d8'); return; }
   E.cofresP.push(it); aviso('¡Cofre ' + RAREZAS[it.r].nombre.toLowerCase() + '!', RAREZAS[it.r].color); sucio = true; pintarCofres();
