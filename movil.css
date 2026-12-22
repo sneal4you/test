@@ -139,3 +139,4 @@ body.movil #barraM { padding: 0 !important; justify-content: center; align-items
 body.movil #cofresM { overflow: visible; }
 body.movil #log { left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--navH) + 10px) !important; z-index: 6 !important; }
 body.movil.inicio #cofresM { display: none; }
+body.movil #panel > .ventana:not(.arcon) { flex: 0 0 auto !important; min-height: 0 !important; }

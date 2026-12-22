@@ -43,8 +43,14 @@
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     const panTop = barH, panBot = navH + Math.min(juegoH, Math.floor((H - barH - navH) * .44)); document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
     const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto);
-    const kp = Math.min(1.6, W / 440); document.body.style.setProperty('--kp', kp);
-    
+    // El menú entero a la vista: se reduce lo justo para que quepa en su hueco (sin bajar del 78 %; las listas muy largas, como la Kizunadex, se desplazan).
+    const kb = Math.min(1.6, W / 440); let kp = kb;
+    if (panelAbierto) {
+      const hueco = H - panTop - panBot, vs = [...panel.children].filter((c) => c.offsetParent);
+      const kAct = parseFloat(document.body.style.getPropertyValue('--kp')) || kb, alto = vs.reduce((n, c) => n + c.getBoundingClientRect().height, 0) / kAct; // alto sin zoom
+      if (alto > 0) kp = Math.max(kb * 0.78, Math.min(kb, (hueco - 6) / (alto + 8)));
+    }
+    if (Math.abs(kp - (parseFloat(document.body.style.getPropertyValue('--kp')) || 0)) > 0.005) document.body.style.setProperty('--kp', kp.toFixed(3));
   }
 
   // Fondo de pantalla completa: el cielo y las montañas de la zona en grande detrás de la franja, y el suelo continuado debajo.
