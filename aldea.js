@@ -191,7 +191,7 @@ aCambio = function () {
         conf ? h('button', { class: 'activo', onclick: () => { aceptarOferta(o); const n = E.cr[E.caja[E.caja.length - 1]]; if (n) n.genes = o.genes; ofertaConf = null; pintarPanel(); } }, 'Confirmar') : h('button', { disabled: !tengo, onclick: () => { ofertaConf = o.id; pintarPanel(); } }, 'Cambiar')); }),
     h('h3', null, 'Ofrecer uno de tu jardín'),
     h('div', { class: 'rejilla' }, mios.map((c) => h('div', { class: 'mini-ficha' + (ofertaSel === c.id ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}\nGenes ${c.genes.vida}/${c.genes.atq}/${c.genes.def}/${c.genes.vel}`, onclick: () => { ofertaSel = c.id; pintarPanel(); } }, retrato(formaDe(c))))),
-    E.cr[ofertaSel] ? gen(E.cr[ofertaSel].genes) : null,
+    E.cr[ofertaSel] ? gen(E.cr[ofertaSel].genes) : "",
     h('button', { disabled: !E.cr[ofertaSel] || !E.caja.includes(ofertaSel), onclick: () => { publicarOferta(E.cr[ofertaSel]); ofertaSel = null; pintarPanel(); } }, 'Publicar oferta')];
 };
 // misiones de gremio más difíciles

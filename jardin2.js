@@ -64,7 +64,7 @@ function empezarMemoria() {
   const mostrar = () => { m.mostrando = true; m.i = 0; pintarPanel(); setTimeout(() => { m.mostrando = false; pintarPanel(); }, 900 + m.sec.length * 600); };
   juegoActivo = { vista: () => h('div', { class: 'minij memoria' },
     h('div', { class: 'marcador' }, m.mostrando ? 'Mira: ' + m.sec.map((t) => ELEMENTOS[t].nombre).join(' → ') : `Repite la secuencia (${m.i}/${m.sec.length})`),
-    h('div', { class: 'botones-mem' }, tipos.map((t) => h('button', { style: `background:${ELEMENTOS[t].color};color:#1a1420`, disabled: m.mostrando, onclick: () => {
+    h('div', { class: 'botones-mem' }, tipos.map((t) => h('button', { style: `--c:${ELEMENTOS[t].color};background:${ELEMENTOS[t].color};color:#1a1420`, disabled: m.mostrando, onclick: () => {
       if (t !== m.sec[m.i]) return premioJuego('memoria', (m.ronda - 1) * 4);
       m.i++; if (m.i >= m.sec.length) { m.ronda++; if (m.ronda > 5) return premioJuego('memoria', 20); m.sec.push(elige(tipos)); mostrar(); } else pintarPanel(); } }, ELEMENTOS[t].nombre)))) };
   mostrar();

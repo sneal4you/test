@@ -184,3 +184,7 @@ body.movil .sale-objeto.sale-fijo small { position: absolute; left: 50%; transfo
 body.movil #juegoM #bJardinM { pointer-events: auto !important; } /* juegoM deja pasar los toques; el botón del jardín no */
 body.movil #panel #contenido button.activo:not(:disabled) { color: #ffe3a0 !important; text-shadow: 1px 1px 0 #1a0a04, 0 0 4px #000 !important; } /* botones activos: texto claro sobre el botón oscuro */
 #panel .mini-ficha { position: relative; } #panel .mini-ficha .descansa { position: absolute; left: 0; right: 0; bottom: -2px; font-size: 9px; text-align: center; color: #b8c8ff; background: rgba(10,8,20,.8); border-radius: 4px; }
+
+/* Memoria: cada botón con el color de su tipo (la piel de los botones lo tapaba) */
+body.movil #panel #contenido .botones-mem button:not(#_a):not(#_b) { border-image: none !important; border: 2px solid #000 !important; background: var(--c) !important; color: #1a1420 !important; text-shadow: none !important; }
+body.movil #panel #contenido .botones-mem button:disabled:not(#_a):not(#_b) { opacity: .55; }

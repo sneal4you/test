@@ -151,7 +151,7 @@
 
   // Botón jardín / aventura en la zona del juego (el jardín es el de tu primer Kizuna; se cambia de tipo desde el propio jardín).
   setInterval(() => { const b = $('bJardinM'); if (!b) return; const ver = mej('desb_jardin') > 0 || S.verJardin || (window.tuto && window.tuto.activo); b.style.display = ver && S.fase !== 'elegir' && S.fase !== 'nacer' ? '' : 'none'; b.textContent = S.verJardin ? '⚔ Aventura' : '🌿 Jardín'; }, 300);
-  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#bJardinM')) { /* también al tocar el icono o el texto de dentro */ if (!S.verJardin && E.equipo.length) S.jardEl = S.jardEl && [...E.equipo, ...E.caja].some((id) => elemDe(E.cr[id]) === S.jardEl) ? S.jardEl : elemDe(E.cr[E.equipo[0]]); S.verJardin = !S.verJardin; } });
+  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#bJardinM')) { /* también al tocar el icono o el texto de dentro */ if (!S.verJardin && E.equipo.length) S.jardEl = S.jardEl && [...E.equipo, ...E.caja].some((id) => elemDe(E.cr[id]) === S.jardEl) ? S.jardEl : elemDe(E.cr[E.equipo[0]]); S.verJardin = !S.verJardin; if (!S.verJardin && panelAbierto && (pest === "cria" || (window.SOLO_JARDIN || []).includes(pest))) abrirPanel(false); } });
   // Fase y oro en la zona del juego.
   function pintarBarra() {
     const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';
