@@ -972,7 +972,7 @@ const REQ_TXT = { dex: 'en la fase 1-2', mejoras: 'en la fase 1-3', misiones: 'e
 
 // ---------- Desbloqueos por nivel del Kizuna (el más alto que tengas) ----------
 // Desbloqueo por nivel total: la suma de los niveles de todos tus Kizuna.
-const NIV_DESB = { dex: 6, mejoras: 7, misiones: 8, hab: 9, jardin: 10, mapa: 11, arcon: 12, maz: 14, cubo: 16, aldea: 24 }; // todo se abre por nivel (suma del equipo); el Kizuna nace a nivel 5
+const NIV_DESB = { dex: 2, mejoras: 3, misiones: 4, hab: 5, jardin: 6, mapa: 7, arcon: 8, maz: 10, cubo: 12, aldea: 20 }; // todo se abre por nivel (suma del equipo); el primer Kizuna empieza a nivel 1
 const nivDesb = (k) => nivelMax() >= (NIV_DESB[k] || 99);
 function nivelMax() { return E.equipo.reduce((n, id) => n + (E.cr[id] ? E.cr[id].nivel : 0), 0); } // solo el equipo (máximo 3)
 const faseTxt = (n) => `${n} (tienes ${nivelMax()})`;

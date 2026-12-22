@@ -501,7 +501,7 @@ function dibujar() {
 
 // ---------- arranque, bucle y guardado ----------
 function elegirInicial(lineaId) {
-  const c = crearCriatura(lineaId, 5); E.equipo = [c.id]; // todos los Kizuna nacen a nivel 5
+  const c = crearCriatura(lineaId, 1); E.equipo = [c.id]; // el primero empieza a nivel 1 y sube poco a poco (los demás nacen a nivel 5)
   S.nace = lineaId; S.fase = 'nacer'; S.t = 0; document.getElementById('elegir').style.display = 'none'; sucio = true;
 }
 // Un huevo tarda 4 h en Normal, 8 en Difícil, 16 en Infernal y 24 en Hardcore (corre también con el juego cerrado).

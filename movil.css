@@ -299,3 +299,9 @@ body.movil:not(.menu-lleno) #tuto, body.movil:not(.menu-lleno) #tuto:not(.abajo)
 body.movil.menu-lleno.con-tuto #panel { bottom: var(--tutoH, 120px) !important; }
 body.movil .cielo-lleno { height: auto !important; }
 body.movil.menu-lleno #bSonido { visibility: hidden; }
+
+/* Sonido y Flotar: invisibles hasta pasar el ratón por encima (los dos a la vez). En pantallas táctiles, tenues. */
+body.movil #bSonido, body.movil #bFlotarM { opacity: 0; transition: opacity .25s; }
+body.movil:has(#bSonido:hover, #bFlotarM:hover) #bSonido, body.movil:has(#bSonido:hover, #bFlotarM:hover) #bFlotarM { opacity: 1; }
+@media (hover: none) { body.movil #bSonido, body.movil #bFlotarM { opacity: .45; } body.movil #bSonido:active, body.movil #bFlotarM:active { opacity: 1; } }
+body.movil #juegoM #mBarra { pointer-events: auto; } /* se puede tocar (el tutorial lo pide) */
