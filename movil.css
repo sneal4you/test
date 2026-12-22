@@ -4,10 +4,10 @@ body.movil { background: #0e0c16 !important; touch-action: manipulation; --barH:
 body.movil #fondoM { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 0; image-rendering: pixelated; }
 body.movil #raiz { position: static !important; transform: none !important; width: auto !important; }
 body.movil #franja { position: fixed !important; left: 0; top: 0; margin: 0 !important; zoom: 1 !important; width: 760px !important; transform-origin: 0 0; border-radius: 0; z-index: 2; transition: transform .28s ease;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 38%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 38%, #000 100%); }
+}
 body.movil #escena, body.movil #capa { margin: 0 !important; }
 body.movil #hud, body.movil #oroFranja, body.movil #infoArriba, body.movil #bMover, body.movil #bSalir, body.movil #bMenu, body.movil #botones { display: none !important; }
-body.movil #log { position: fixed !important; left: 72px; right: 8px; top: calc(var(--barH) - 30px) !important; bottom: auto !important; max-width: none !important; height: 26px !important; margin: 0 !important; z-index: 10; overflow: hidden; pointer-events: none; display: flex; justify-content: center; zoom: 1 !important; }
+body.movil #log { position: fixed !important; left: calc(var(--barH) + 4px); right: 8px; top: calc(var(--barH) - 30px) !important; bottom: auto !important; max-width: none !important; height: 26px !important; margin: 0 !important; z-index: 10; overflow: hidden; pointer-events: none; display: flex; justify-content: center; zoom: 1 !important; }
 body.movil #logTxt { flex: none !important; width: 100%; justify-content: flex-start; }
 body.movil #log .linea-log { position: static !important; transform: none !important; left: auto !important; right: auto !important; }
 body.movil #logTxt .linea-log { font-size: 13px !important; padding: 3px 10px !important; border-radius: 8px; max-width: 92vw !important; }
@@ -15,13 +15,13 @@ body.movil #logTxt .linea-log { font-size: 13px !important; padding: 3px 10px !i
 /* barra de arriba */
 body.movil #barraM { display: flex; position: fixed; left: 0; right: 0; top: 0; height: var(--barH); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 6px) 10px 0 12px; gap: 10px; align-items: flex-start; z-index: 9;
   background: linear-gradient(#0e0a16f0, #0e0a16b0); border-bottom: 2px solid #c9a24a; font: 800 15px "Segoe UI", sans-serif; color: #fff; text-shadow: 1px 1px 0 #000; }
-body.movil #barraM.con-cofre { padding-left: 74px; } body.movil #barraM > * { line-height: 30px; }
+body.movil #barraM.con-cofre { padding-left: calc(var(--barH) + 6px); } body.movil #barraM > * { line-height: 30px; }
 body.movil #mZona { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 body.movil #mOro { margin-left: auto; color: #ffd36b; white-space: nowrap; }
 body.movil #mBotones button { font-size: 13px; padding: 5px 10px; line-height: 1; }
 
 /* cofre: dentro de la barra, a la izquierda */
-body.movil #filaBotin { position: fixed !important; left: 6px !important; top: calc(env(safe-area-inset-top) + 3px) !important; bottom: auto !important; transform: none !important; zoom: .68; z-index: 10 !important; display: block !important; }
+body.movil #filaBotin { position: fixed !important; left: 6px !important; top: calc(env(safe-area-inset-top) + var(--barH) * .1) !important; bottom: auto !important; transform: none !important; zoom: .68; z-index: 10 !important; display: block !important; }
 
 /* pestañas abajo */
 body.movil #pestanas { position: fixed !important; left: 0; right: 0; bottom: 0; height: var(--navH); box-sizing: border-box; z-index: 9; display: flex !important; flex-direction: row !important; justify-content: space-evenly !important; align-items: center;
@@ -35,9 +35,9 @@ body.movil #panel { display: flex !important; position: fixed !important; left: 
   flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; opacity: 0; transform: translateY(-14px); transition: transform .22s ease, opacity .22s ease; visibility: hidden; }
 body.movil #panel.abierto { transform: none; opacity: 1; visibility: visible; }
 body.movil #panel > .ventana { zoom: var(--kp, 1); width: auto !important; margin: 0 !important; align-self: stretch !important; box-sizing: border-box; }
-body.movil #panel > .ventana:not(.arcon) { flex: 1 0 auto !important; height: auto !important; max-height: none !important; }
+body.movil #panel > .ventana:not(.arcon) { flex: 1 0 auto !important; height: auto !important; max-height: none !important; position: relative !important; }
 body.movil #panel > .ventana:not(.arcon) #contenido { flex: 1 0 auto !important; overflow: visible !important; }
-body.movil #panel > .ventana.arcon { order: 2; flex: none; }
+body.movil #panel > .ventana.arcon { order: 2; flex: none; position: relative !important; max-height: none !important; }
 body.movil .inv10 { grid-template-columns: repeat(8, 38px) !important; }
 body.movil .rejilla.inv10:has(.runa-cubo) { grid-template-columns: repeat(5, 50px) !important; }
 body.movil canvas.cielo { width: 100% !important; height: auto !important; aspect-ratio: 370 / 320; }
@@ -51,3 +51,67 @@ body.movil #elegir .huevo { flex-direction: row !important; gap: 16px; width: 74
 body.movil #elegir .huevo canvas { width: 96px !important; height: 96px !important; min-height: 96px; margin: -16px 0 -10px !important; }
 body.movil #elegir .huevo b { font-size: 20px !important; }
 body.movil > .registro { position: fixed !important; left: calc(50vw - 150px) !important; right: auto !important; top: auto !important; bottom: calc(var(--navH) + 12px) !important; width: 300px !important; z-index: 11; }
+
+/* ---------- arte del móvil (ui-movil/) ---------- */
+body.movil #barraM { background: url(ui-movil/notif-fondo.png) center / 100% 100% no-repeat; border: none; image-rendering: pixelated; }
+body.movil #filaBotin .botin { background: url(ui-movil/notif-cofre.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; image-rendering: pixelated; }
+body.movil #filaBotin .cuenta { background: url(ui-movil/notif-contador.png) center / 100% 100% no-repeat; border: none; min-width: 22px; height: 22px; line-height: 22px; top: auto !important; bottom: 1px; right: 1px; }
+body.movil #log .linea-log { background: none !important; border: 6px solid transparent; border-image: url(ui-movil/notif-mensaje.png) 18 fill / 6px stretch; border-radius: 0 !important; image-rendering: pixelated; padding: 0 8px !important; line-height: 16px; }
+body.movil > .registro { background: url(ui-movil/notif-kizuna.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; top: calc(var(--barH) * .08) !important; bottom: auto !important; width: 86vw !important; left: 7vw !important; height: calc(var(--barH) * .86); max-height: none !important; z-index: 12; }
+body.movil > .registro::after { display: none; } body.movil > .registro .reg-cab { background: none !important; color: #ffd36b; padding-left: 26% !important; }
+body.movil > .registro .reg-cuerpo { background: none !important; color: #fff; } body.movil > .registro .reg-cuerpo small { color: #d8c8a8; } body.movil > .registro .reg-desc { background: none !important; color: #e8e0f4; padding-left: 26% !important; }
+body.movil > .registro .reg-cuerpo canvas { background: none !important; }
+
+/* zona del juego: fase, oro y botón; marco cuando el menú está abierto */
+#juegoM { display: none; }
+body.movil #juegoM { display: flex; position: fixed; left: 0; right: 0; z-index: 6; pointer-events: none; align-items: flex-start; justify-content: space-between; box-sizing: border-box; padding: calc(var(--u) * 18px) calc(var(--u) * 20px) 0; gap: 8px; }
+body.movil #juegoM.marco { border: calc(var(--u) * 22px) solid transparent; border-image: url(ui-movil/juego-marco.png) 22 / calc(var(--u) * 22px) stretch; image-rendering: pixelated; padding-top: 2px; }
+body.movil #juegoM > * { pointer-events: auto; }
+body.movil #mZona { background: url(ui-movil/fase.png) center / 100% 100% no-repeat; min-width: calc(var(--u) * 140px); height: calc(var(--u) * 52px); line-height: calc(var(--u) * 52px); text-align: center; font: 800 15px "Segoe UI"; color: #fff; text-shadow: 1px 1px 0 #000; padding: 0 8px; box-sizing: border-box; }
+body.movil #mOro { background: url(ui-movil/oro.png) center / 100% 100% no-repeat; min-width: calc(var(--u) * 220px); height: calc(var(--u) * 52px); line-height: calc(var(--u) * 52px); text-align: right; padding: 0 12px 0 calc(var(--u) * 60px); box-sizing: border-box; font: 800 15px "Segoe UI"; color: #ffd36b; text-shadow: 1px 1px 0 #000; margin-left: 0; }
+body.movil #mBotones button, body.movil #bFlotar { background: url(ui-movil/boton-flotar.png) center / 100% 100% no-repeat !important; border: none !important; width: calc(var(--u) * 120px); height: calc(var(--u) * 52px); padding: 0 !important; font: 800 13px "Segoe UI"; color: #ffe9b8; }
+body.movil.inicio #juegoM { display: none !important; }
+
+/* barra de menús */
+body.movil #pestanas { background: url(ui-movil/barra-fondo.png) center / 100% 100% no-repeat !important; border: none !important; image-rendering: pixelated; }
+body.movil #pestanas button.pm { width: calc(var(--u) * 76px) !important; height: calc(var(--u) * 76px) !important; background: url(ui-movil/pestana.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; filter: none !important; padding: 0 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
+body.movil #pestanas button.pm.activo { background-image: url(ui-movil/pestana-on.png) !important; transform: translateY(-3px); }
+body.movil #pestanas button.pm.bloq { background-image: url(ui-movil/pestana-bloq.png) !important; }
+body.movil #pestanas .ico-m { width: 64%; height: 64%; image-rendering: pixelated; pointer-events: none; }
+body.movil #pestanas button.bloq .ico-m { width: 46%; height: 46%; filter: grayscale(1) brightness(.6); margin-top: -4px; }
+body.movil #pestanas button.bloq .nv-bloq { font-size: 9px; line-height: 1; margin-top: 1px; }
+
+/* menú abierto */
+body.movil #panel > .ventana { border: 24px solid transparent !important; border-image: url(ui-movil/menu-marco.png) 48 fill / 24px stretch !important; background: none !important; image-rendering: pixelated; }
+body.movil #panel .cab { background: url(ui-movil/menu-cabecera.png) center / 100% 100% no-repeat !important; margin: 0 34px 0 0 !important; flex-shrink: 0; height: 36px !important; }
+body.movil #bCerrar { background: url(ui-movil/menu-cerrar.png) center / 100% 100% no-repeat !important; width: 32px !important; height: 32px !important; right: 0 !important; top: 0 !important; }
+body.movil #contenido { background: transparent !important; }
+body.movil .obj.vacio, body.movil .mini-ficha, body.movil .rejilla3 .obj.vacio, body.movil .inv7 .obj.vacio, body.movil .inv10 .obj.vacio, body.movil .jard .obj, body.movil .eq2 .obj.vacio, body.movil .runa-cubo { background: url(ui-movil/casilla.png) center / 100% 100% no-repeat !important; }
+body.movil #panel button:not(.obj):not(.huevo):not(#bCerrar):not(.cerrar-arcon):not(.mas):not(.check) { background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 24 fill / 6px stretch !important; image-rendering: pixelated; }
+body.movil #panel button.activo:not(.obj) { border-image-source: url(ui-movil/boton-on.png) !important; color: #2a1404; text-shadow: none; }
+body.movil #panel .subtabs button, body.movil #panel .actos button { border-image: url(ui-movil/subpestana.png) 18 fill / 6px stretch !important; }
+body.movil #panel .subtabs button.activo, body.movil #panel .actos button.activo { border-image-source: url(ui-movil/subpestana-on.png) !important; }
+body.movil .col.fija, body.movil .ficha-mejora, body.movil .info-estrella { background: none !important; border: 10px solid transparent !important; border-image: url(ui-movil/recuadro.png) 24 fill / 10px stretch !important; box-shadow: none !important; }
+body.movil.jardin #franja { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%); mask-image: linear-gradient(to bottom, transparent 0, #000 45%); }
+body.movil #mZona:empty { visibility: hidden; }
+body.movil #elegir .huevo { background: none !important; border: 12px solid transparent !important; border-image: url(ui-movil/recuadro.png) 24 fill / 12px stretch !important; border-radius: 0 !important; }
+
+/* Reflujo vertical de las fichas y barras de escritorio. */
+body.movil #panel.abierto { justify-content: flex-start !important; }
+body.movil #panel > .ventana { min-width: 0 !important; align-self: stretch !important; }
+body.movil #panel > .ventana:not(.arcon) #contenido {
+  flex-direction: column;
+  min-width: 0;
+  overflow: visible !important;
+  margin: 8px 0 0;
+}
+body.movil #panel .col.fija { flex: none; width: auto; min-width: 0; }
+body.movil #panel .actos, body.movil #panel .subtabs { flex-wrap: wrap; }
+body.movil #panel .actos button { min-width: 30px; }
+body.movil #panel .runas5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+body.movil #panel .cerrar-arcon { inset: 0 0 auto auto; width: 32px; height: 32px; background: url(ui-movil/menu-cerrar.png) center / contain no-repeat; }
+body.movil #pestanas button[hidden] { display: none !important; }
+body.movil #pestanas button.pm { flex: 0 1 calc(var(--u) * 76px); min-width: 0; }
+body.movil #pestanas button.pm .ico-m { width: 77%; height: auto; aspect-ratio: 1; object-fit: contain; }
+body.movil #pestanas button.pm.bloq .ico-m { width: 57%; }
+body.movil #mZona, body.movil #mOro { line-height: calc(var(--u) * 52px); }

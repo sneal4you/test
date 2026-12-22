@@ -459,7 +459,7 @@ function dibujar() {
   go.clearRect(0, 0, AN * 2, 192);
   if (!fondo) fondo = crearFondo(zonaDe(E.prof));
   g.save(); if (S.temblor > 0 && !S.verJardin) g.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
-  if (S.verJardin) dibujarJardin(); else { pintarFondo(g, fondo, S.cam, T, S.frontal, 0); dibujarCamino(); g.fillStyle = 'rgba(8,6,20,.28)'; g.fillRect(0, 0, AN, AL); }
+  if (S.verJardin) dibujarJardin(); else if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); else { pintarFondo(g, fondo, S.cam, T, S.frontal, 0); dibujarCamino(); g.fillStyle = 'rgba(8,6,20,.28)'; g.fillRect(0, 0, AN, AL); } // FONDO_FUERA: el móvil pinta su propio fondo detrás
   if (S.verJardin) {} else if (S.fase === 'nacer') dibujarNacimiento();
   else if (S.fase !== 'elegir') {
     if (S.prop) dibujarProp();
@@ -471,7 +471,7 @@ function dibujar() {
     for (const i of S.imp) { const im = fx(i.el, 'impacto'); if (im) cuadroFx(im, Math.floor(i.t / 0.06), i.x, i.y, false); }
   }
   for (const p of S.part) { g.fillStyle = p.col; g.fillRect(Math.round(p.x), Math.round(p.y), p.t > 0.2 ? 2 : 1, p.t > 0.2 ? 2 : 1); }
-  if (!S.verJardin) pintarFrente(g, fondo, S.cam); g.restore();
+  if (!S.verJardin && !window.FONDO_FUERA) pintarFrente(g, fondo, S.cam); g.restore();
   if (S.fundido > 0) { g.fillStyle = `rgba(10,8,20,${Math.min(1, S.fundido)})`; g.fillRect(0, 0, AN, AL); }
 
   go.textAlign = 'center';
@@ -851,8 +851,8 @@ function KT() { const z = parseFloat(document.getElementById('franja').style.zoo
 const NACER_DUR = 17;
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
 // En el móvil (vista recortada al centro) el combate va más junto.
-function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 36 : 210 - Math.max(0, i) * 72; }
-function XE(j) { return window.MOVIL ? 410 + Math.max(0, j) * 36 : AN - 210 + Math.max(0, j) * 72; }
+function XA(i) { return window.MOVIL ? 356 - Math.max(0, i) * 28 : 210 - Math.max(0, i) * 72; }
+function XE(j) { return window.MOVIL ? 404 + Math.max(0, j) * 28 : AN - 210 + Math.max(0, j) * 72; }
 let nacEv = {};
 // Sonidos sintetizados (sin archivos): crujido, temblor, brillo y fanfarria de registro.
 const pistasEclosion = new Map();

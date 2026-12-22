@@ -270,7 +270,9 @@ function fotogramaAnim2(o, t) {
 function pintarSprite(dest, f, px, py, yaw, t, o) {
   const s = Math.sin(yaw), cs = Math.cos(yaw), as = Math.abs(s), col = cs < 0 && as < 0.6 ? 0 : as < 0.35 ? 0 : as < 0.8 ? 1 : 2, fase = o.fase || 0;
   let sy = 1, salto = Math.round(Math.max(0, Math.sin(t * 2.5 + fase)) * 1) * 0.5;
-  if (o.anim === 'andar') salto = Math.round(Math.abs(Math.sin(t * 7 + fase)) * 3) * 0.5;
+  // Andar: en vez de fotogramas de paso, la figura quieta avanza a botecitos, como una bola (se aplasta al tocar el suelo).
+  const bote = o.anim === 'andar'; let sx = 1;
+  if (bote) { const p = (t * 3.2 + fase) % 1; salto = Math.sin(p * Math.PI) * 6; const aplast = Math.max(0, 1 - Math.min(p, 1 - p) / 0.12); sy = 1 - 0.16 * aplast + 0.06 * Math.sin(p * Math.PI); sx = 1 + 0.14 * aplast; o = Object.assign({}, o, { anim: 'quieto' }); }
   else if (o.anim === 'festejo') salto = Math.round(Math.abs(Math.sin(t * 9 + fase)) * 5) * 0.5;
   else if (o.anim === 'ataque') salto = -0.5; else if (o.anim === 'ko') sy = 0.5;
   let dx = 0, brillo = 0; const u = o.u || 0, dir = s < 0 ? -1 : 1;
@@ -284,11 +286,11 @@ function pintarSprite(dest, f, px, py, yaw, t, o) {
   const larga = animado && (col !== 0 || o.anim === 'ko' || o.aparece != null) ? imagenArte(`${prefijo}/anim2/${f._linea}.png`) : null;
   const celLarga = larga ? larga.naturalHeight / filas : 0;
   const extendida = !!(larga && celLarga > 0 && larga.naturalWidth === 32 * celLarga);
-  if (extendida) { salto = 0; sy = 1; dx = 0; }
+  if (extendida && !bote) { salto = 0; sy = 1; dx = 0; }
   let e = (o.e || (pequeno || (typeof E !== 'undefined' && E.grande) ? 1 : 1.3));
   // Franja pequeña: en la escena todos los Kizuna miden lo mismo de alto para que se vean bien.
   if (!pequeno && !o.e && 'anim' in o && typeof E !== 'undefined' && !E.grande && typeof cajaForma === 'function') { const b = cajaAnim(f) || cajaForma(f); if (b) e = 1.4; }
-  const W = 64 * e, H = 64 * e * sy;
+  const W = 64 * e * sx, H = 64 * e * sy;
   dest.save(); dest.imageSmoothingEnabled = cel > 64; dest.imageSmoothingQuality = 'high';
   if (o.alfa != null) dest.globalAlpha = o.alfa;
   if (o.blanco) dest.filter = 'brightness(0) invert(1)'; else if (brillo) dest.filter = 'brightness(1.6) saturate(1.6)'; else if ('anim' in o) dest.filter = 'drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) saturate(1.15)';

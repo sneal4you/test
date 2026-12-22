@@ -1,11 +1,13 @@
-// Versión móvil en vertical: escenario a pantalla completa, barra arriba, pestañas abajo y los menús como una hoja que sube.
+// Versión móvil en vertical. De arriba abajo: notificaciones, menú abierto, juego y barra de menús. Arte en ui-movil/ y fondos-movil/.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const RECORTE_X = 240, RECORTE_AN = 280; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
+  const RECORTE_X = 270, RECORTE_AN = 220; // trozo de la escena (760 de ancho) que se ve en vertical: el combate
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
-  const barra = document.createElement('div'); barra.id = 'barraM'; barra.innerHTML = '<span id="mZona"></span><span id="mOro"></span><span id="mBotones"></span>'; document.body.append(barra);
+  const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><span id="mBotones"></span><span id="mOro"></span>'; document.body.append(juegoM);
+  window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
-  let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
+  let panX = 230; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
   let geo = { top: 0, h: 96, k: 1, x0: RECORTE_X }, vert = null;
 
   // Pestañas: tocar una abre el menú en ella; tocar la activa lo cierra.
@@ -17,31 +19,32 @@
 
   { let x = null, px = 0;
     fr.addEventListener('touchstart', (e) => { if (vert && (S.verJardin || S.modoLiga)) { x = e.touches[0].clientX; px = panX; } }, { passive: true });
-    fr.addEventListener('touchmove', (e) => { if (x == null) return; panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
+    fr.addEventListener('touchmove', (e) => { if (x == null) return; panX = Math.max(0, Math.min(460, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
     fr.addEventListener('touchend', () => { x = null; }, { passive: true }); }
   function colocar() {
     const m = window.innerHeight > window.innerWidth; window.MOVIL = m; document.body.classList.toggle('movil', m);
     const raiz = $('raiz');
     if (m !== vert) {
       vert = m;
-      if (m) { document.body.append(pes); document.body.append(elegir); }
-      else { const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.append(pes); fr.append(elegir); fr.style.transform = ''; }
+      if (m) { document.body.append(pes); document.body.append(elegir); vestirPestanas(); }
+      else { const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.append(pes); fr.append(elegir); fr.style.transform = ''; if (E.equipo.length) pintarPanel(); }
     }
     if (!m) { // horizontal: la franja de siempre, escalada para que quepa
       const w = raiz.offsetWidth || 760, hh = raiz.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh);
       Object.assign(raiz.style, { left: '50%', right: 'auto', width: 'max-content', transformOrigin: 'bottom center', transform: 'translateX(-50%) scale(' + k + ')' });
       return;
     }
-    const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 380 : RECORTE_AN; if (!ancha) panX = 190; const x0 = ancha ? panX : RECORTE_X;
-    // De arriba abajo (en unidades de una pantalla de 720 de ancho): notificaciones 140, menú, juego 380, barra de menús 140. El suelo queda a 280 del borde de abajo.
+    document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 300 : RECORTE_AN; if (!ancha) panX = 230; const x0 = ancha ? panX : RECORTE_X;
+    // De arriba abajo (en unidades de una pantalla de 720 de ancho): notificaciones 140, menú, juego 380 y barra de menús 140.
     const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u), juegoH = Math.round(380 * u);
-    document.body.style.setProperty('--barH', barH + 'px'); document.body.style.setProperty('--navH', navH + 'px');
-    const sueloY = H - Math.round(280 * u), top = Math.round(sueloY - 81 * k);
-    geo = { top, h, k, x0 }; { const f = $('filaBotin'); if (f) ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); } $('log').style.setProperty('width', 'auto', 'important');
+    document.body.style.setProperty('--barH', barH + 'px'); document.body.style.setProperty('--navH', navH + 'px'); document.body.style.setProperty('--u', u);
+    const sueloY = H - navH - Math.round(110 * u), top = Math.round(sueloY - 81 * k);
+    geo = { top, h, k, x0, u, sueloY }; { const f = $('filaBotin'); if (f) { ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); f.style.setProperty('zoom', (barH * 0.8 / 74).toFixed(3), 'important'); } } $('log').style.setProperty('width', 'auto', 'important');
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
-    const panTop = barH, panBot = navH + juegoH; document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
-    const kp = Math.max(0.8, Math.min(1.6, W / 400)); document.body.style.setProperty('--kp', kp);
-    const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.style.minHeight = Math.floor((H - panBot - panTop) / kp) + 'px';
+    const panTop = barH, panBot = navH + Math.min(juegoH, Math.floor((H - barH - navH) * .44)); document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
+    const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto);
+    const kp = Math.min(1.6, W / 440); document.body.style.setProperty('--kp', kp);
+    
     barra.classList.toggle('con-cofre', !!document.querySelector('#filaBotin .botin'));
   }
 
@@ -57,29 +60,35 @@
     const g = fondoM.getContext('2d'); g.imageSmoothingEnabled = false;
     const esc = $('escena');
     if (performance.now() - tCol > 500 && esc) { tCol = performance.now(); if (S.verJardin) try { const d = esc.getContext('2d').getImageData(0, 94, 760, 1).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } colSuelo = `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})`; } catch (e) {} }
-    const cieloH = geo.top + geo.h * 0.5;
-    g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, cieloH);
-    if (S.verJardin) { if (!colJardin && esc) { colJardin = 'rgb(110,80,120)'; try { const d = esc.getContext('2d').getImageData(380, 2, 1, 1).data; if (d[3]) colJardin = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) {} } const gj = g.createLinearGradient(0, 0, 0, geo.top + geo.h * 0.3); gj.addColorStop(0, '#0e0a16'); gj.addColorStop(1, colJardin); g.fillStyle = gj; g.fillRect(0, 0, W, geo.top + geo.h * 0.3); } else colJardin = null;
-    let l = null; try { l = typeof fondo !== 'undefined' && fondo && !S.verJardin ? listas(fondo) : null; } catch (e) {}
-    if (l) { // capas lejanas un poco más grandes que la franja, apoyadas en ella: dan profundidad sin pixelarse demasiado
-      const s = geo.k * 2.3, hh = 96 * s, yb = cieloH - hh, cam = (typeof S !== 'undefined' && S.cam) || 0, t = typeof T !== 'undefined' ? T : 0;
-      for (const c of l) {
-        if (!['cielo', 'lejos', 'medio'].includes(c.n) || !c.im.naturalWidth) continue;
-        const w = 480 * s; let off = ((cam * c.vel * 0.6 + (c.n === 'cielo' ? t * 1.5 : 0)) * s) % w; if (off < 0) off += w;
-        for (let x = -off; x < W; x += w) g.drawImage(c.im, x, yb, w, hh);
-        if (c.n === 'cielo') { const col = colorArriba(c.im); if (yb > 0) { const gf = g.createLinearGradient(0, 0, 0, yb); gf.addColorStop(0, mezclar(col, 0.55)); gf.addColorStop(1, col); g.fillStyle = gf; g.fillRect(0, 0, W, yb + 1); } }
-      }
-      g.fillStyle = 'rgba(8,6,20,.3)'; g.fillRect(0, 0, W, cieloH);
-      const su = l.find((c) => c.n === 'suelo'); if (su && su.im.naturalWidth) colSuelo = mezclar(colorArriba(su.im, true), 0.74);
+    if (S.verJardin) { // el jardín trae su propio dibujo en la franja: cielo y suelo a juego
+      window.FONDO_FUERA = true;
+      const cj = capasMovil(1); g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
+      if (cj) { const sc = Math.max(geo.u, (geo.top + geo.h * 0.6) / 900), y0c = geo.top + geo.h * 0.6 - 900 * sc, wc = 720 * sc; for (const [n, im] of cj) { if (n !== 'cielo' && n !== 'lejos') continue; for (let x = (W - wc) / 2 - wc; x < W; x += wc) g.drawImage(im, Math.round(x), Math.round(y0c), Math.ceil(wc) + 1, Math.round(1280 * sc)); } }
+      const y0 = geo.top + geo.h - 2, gr = g.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, colSuelo); gr.addColorStop(1, '#0a080e'); g.fillStyle = gr; g.fillRect(0, y0, W, H - y0); return;
     }
-    const y0 = geo.top + geo.h - 2, gr = g.createLinearGradient(0, y0, 0, H); gr.addColorStop(0, colSuelo); gr.addColorStop(1, '#0a080e');
-    g.fillStyle = gr; g.fillRect(0, y0, W, H - y0);
+    colJardin = null;
+    const capas = capasMovil(); if (!capas) { window.FONDO_FUERA = false; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); return; }
+    window.FONDO_FUERA = true;
+    // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
+    const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = geo.sueloY - 900 * s, w = 720 * s, cam = S.cam || 0, t = typeof T !== 'undefined' ? T : 0;
+    g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
+    for (const [n, im, vel] of capas) {
+      let off = ((cam * vel * 0.45 + (n === 'cielo' ? t * 1.5 : 0)) * s) % w; if (off < 0) off += w;
+      for (let x = (W - w) / 2 - off - w; x < W; x += w) g.drawImage(im, Math.round(x), Math.round(y0), Math.ceil(w) + 1, Math.round(1280 * s));
+    }
+  }
+  const VEL = { cielo: 0, lejos: 0.14, medio: 0.34, cerca: 0.68, suelo: 1, frente: 1.5 }, imgsMovil = {};
+  function capasMovil(fija) {
+    if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
+    const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona), n = i < 0 ? 1 : (i % 10) + 1; let l = imgsMovil[n];
+    if (!l) l = imgsMovil[n] = Object.keys(VEL).map((c) => { const im = new Image(); im.src = `fondos-movil/${n}-${c}.png`; return [c, im, VEL[c]]; });
+    return l.every(([, im]) => im.complete && im.naturalWidth) ? l : null;
   }
   requestAnimationFrame(pintarFondoM);
 
   // Barra de arriba: zona y oro; aquí van también los botones (Flotar).
   function pintarBarra() {
-    const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent + ' oro' : '';
+    const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';
     const fl = $('bFlotar'); if (fl && vert && fl.parentNode !== $('mBotones')) $('mBotones').append(fl); if (fl && !vert && fl.parentNode === $('mBotones')) $('botones').prepend(fl);
     if (!vert) $('log').style.setProperty('width', AN + 'px', 'important');
   }
@@ -95,11 +104,27 @@
   // El cofre: lo coloca el CSS; se anula la colocación de escritorio.
   setTimeout(() => { if (typeof colocarFila === 'function') { const orig = colocarFila; colocarFila = function () { if (!vert) return orig(); const f = $('filaBotin'); if (f) ['top', 'bottom', 'left'].forEach((p) => f.style.removeProperty(p)); }; } }, 0);
 
+  // Pestañas con el arte del móvil: fondo según estado e icono de cada sección.
+  const ICONOS_M = new Set(['equipo', 'dex', 'mejoras', 'misiones', 'hab', 'mapa', 'cubo', 'runas', 'aldea']);
+  function vestirPestanas() {
+    if (!vert || typeof PEST === 'undefined') return;
+    pes.querySelectorAll('button').forEach((b) => {
+      if (b._vestido) return; b._vestido = 1; const t = b.title || ''; const k = Object.keys(PEST).find((q) => t === PEST[q] || t.startsWith(PEST[q] + ' ·'));
+      if (!ICONOS_M.has(k)) { b.hidden = true; return; }
+      b.classList.remove('arte'); b.classList.add('pm'); b.dataset.k = k;
+      b.setAttribute('aria-label', t);
+      if (b.classList.contains('bloq')) { const nv = b.querySelector('.nv-bloq'); b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }), nv || ''); }
+      else b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }));
+      b.style.removeProperty('background');
+    });
+  }
+  new MutationObserver(vestirPestanas).observe(pes, { childList: true });
+
   // Las pestañas existen aunque el menú esté cerrado; se rehacen al subir de nivel.
   let nivVisto = -1;
   setInterval(() => { colocar(); pintarBarra(); if (vert && !panelAbierto && typeof nivelMax === 'function' && nivelMax() !== nivVisto) { nivVisto = nivelMax(); try { pintarPanel(); } catch (e) {} } }, 250);
   window.addEventListener('resize', colocar);
-  colocar();
+  colocar(); vestirPestanas();
 
   // Pantalla completa y vertical al primer toque (en Android).
   const completa = () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen && !matchMedia('(display-mode: fullscreen)').matches) d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} }).catch(() => {}); };
