@@ -43,8 +43,8 @@ const nombreDe = (c) => (c.jefe ? 'Gran ' : '') + formaDe(c).nombre;
 const expNec = (n) => Math.round(60 * Math.pow(n, 2.5)); // nivel 2 en pocos combates; después cuesta cada vez más
 // Huecos de equipo por nivel total del equipo: 2.º hueco con nivel total 4, 3.º con 9.
 const HUECO_NIVEL = [0, 3, 7];
-const huecosEquipo = () => { const n = E.equipo.reduce((a, id) => a + (E.cr[id] ? E.cr[id].nivel : 0), 0); return HUECO_NIVEL.filter((x) => n >= x).length; };
-const huecosMochila = () => 30 + 4 * mej('mochila');
+const huecosEquipo = () => 1 + Math.min(2, mej('vinculo')); // el 2.º y 3.er hueco se desbloquean en la constelación
+const huecosMochila = () => 30 + 2 * Math.min(10, mej('mochila')); // hasta 50 con la constelación
 const nivelProf = (d) => 1 + Math.floor(d / 4);
 const zonaDe = (d) => ZONAS[Math.min(ZONAS.length - 1, Math.floor(d / PLANTAS_POR_ZONA))];
 const nombrePlanta = (d) => { const z = Math.floor(d / PLANTAS_POR_ZONA); return z < ZONAS.length ? `${ZONAS[z].nombre} ${1 + (d % PLANTAS_POR_ZONA)}` : `Abismo ${d - ZONAS.length * PLANTAS_POR_ZONA + 1}`; };
@@ -101,9 +101,11 @@ function darExp(c, n) {
 }
 
 // ---------- objetos ----------
+// Grado máximo que puede caer de cada clase de objeto: sin la constelación, todo cae básico (común).
+const capGrado = (t) => Math.min(9, mej(t === 'pildora' ? 'grado_pildora' : t === 'aura' ? 'grado_aura' : 'grado_gema'));
 function crearObjeto(nivel, suerte, forzado) {
   let sabor = null; const tipo = forzado || elige(Object.keys(TIPOS_OBJ)), x = (Math.random() * 100) / (1 + (suerte || 0));
-  const r = Math.min(rarezaMax(), [40, 15, 5, 1, 0.4, 0.15, 0.06, 0.02, 0.007].filter((u) => x < u).length), pres = (5 + nivel * 1.6) * RAREZAS[r].mult, s = {};
+  const r = Math.min(rarezaMax(), capGrado(tipo), [40, 15, 5, 1, 0.4, 0.15, 0.06, 0.02, 0.007].filter((u) => x < u).length), pres = (5 + nivel * 1.6) * RAREZAS[r].mult, s = {};
   if (tipo === 'pildora') { const k = elige(['atq', 'vida', 'def', 'vel', 'oro', 'exp']); if (k === 'atq') s.atq = Math.round(pres * 0.6); else if (k === 'vida') s.vida = Math.round(pres * 3); else if (k === 'def') s.def = Math.round(pres * 0.5); else s[k] = Math.round({ vel: 8, oro: 25, exp: 25 }[k] * (1 + r * 0.6)); sabor = { atq: 'de furia', vida: 'de vigor', def: 'de hierro', vel: 'de rapidez', oro: 'de fortuna', exp: 'de saber' }[k]; }
   else if (tipo === 'cristal_n') { s.atq = Math.max(1, Math.round(pres * 0.42)); sabor = 'del Norte'; }
   else if (tipo === 'cristal_s') { s.vida = Math.round(pres * 2.6); sabor = 'del Sur'; }
@@ -237,13 +239,13 @@ function darRuna() {
   const c = E.cr[elige(E.equipo)], el = elemDe(c), k = elige(['h1', 'h1', 'h2', 'p']), clave = el + ':' + k, H = habsDe(c);
   E.runas[clave] = (E.runas[clave] || 0) + 1;
   S.cofres.push({ col: '#e8302a', txt: 'Runa: ' + H[k].nombre, t: 3, runa: [el, k] }); if (S.cofres.length > 3) S.cofres.shift();
-  if (E.autoHab) { const d = E.equipo.map((id) => E.cr[id]).find((x) => elemDe(x) === el && x.hab[k] < RANGO_MAX); if (d) subirHabilidad(d, k); }
+  if (E.autoHab && mej('auto_runas') > 0) { const d = E.equipo.map((id) => E.cr[id]).find((x) => elemDe(x) === el && x.hab[k] < RANGO_MAX); if (d) subirHabilidad(d, k); }
   sucio = true;
 }
 function muereEnemigo(e) {
   const c = e.c, vivos = equipoVivo(), bonoOro = vivos.reduce((a, x) => a + st(x).oro, 0), bonoExp = vivos.reduce((a, x) => a + st(x).exp, 0);
-  const oro = Math.round(4 * c.nivel * (c.jefe ? 6 : 1) * (1 + 0.08 * mej('codicia') + bonoOro / 100));
-  const exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + bonoExp / 100));
+  const oro = Math.round(4 * c.nivel * (c.jefe ? 6 : 1) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
+  const exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], exp));
   E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.3)));
@@ -256,7 +258,7 @@ function muereEnemigo(e) {
   if (Math.random() < (c.jefe ? 0.25 : 0.008) * (1 + 0.08 * mej('runico'))) darRuna();
   if (c.jefe && Math.random() < 0.05) darRuna();
   if (c.jefe) { darObjeto(crearObjeto(c.nivel, suerte, 'pildora')); if (Math.random() < 0.6) darObjeto(crearObjeto(c.nivel, suerte, 'aura')); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
-  E.equipo.forEach((id) => { const x = E.cr[id]; x.afinidad = Math.min(100, (x.afinidad || 0) + 0.02); });
+  // la amistad ya no sube combatiendo: solo en el jardín (jugar, comer, criar)
   if (!c.jefe && Math.random() < 0.05 * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
   if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); }
 }
@@ -554,7 +556,7 @@ function darRuna() {
   const c = E.cr[elige(E.equipo)], el = elemDe(c), d = runaAlAzar(el), clave = el + ':' + d.k;
   E.runas[clave] = (E.runas[clave] || 0) + 1;
   S.cofres.push({ col: '#e8302a', txt: 'Runa: ' + d.nombre, t: 3, runa: [el, d.k] }); if (S.cofres.length > 3) S.cofres.shift();
-  if (E.autoHab) { const x = E.equipo.map((id) => E.cr[id]).find((y) => elemDe(y) === el && rangoHab(y, d.k) < RANGO_MAX); if (x) subirHabilidad(x, d.k); }
+  if (E.autoHab && mej('auto_runas') > 0) { const x = E.equipo.map((id) => E.cr[id]).find((y) => elemDe(y) === el && rangoHab(y, d.k) < RANGO_MAX); if (x) subirHabilidad(x, d.k); }
   sucio = true;
 }
 function tickEstado(r, dt) {
@@ -625,11 +627,11 @@ function criar(a, b) {
   if (a.nivel !== b.nivel) return aviso('Tienen que tener el mismo nivel');
   if (E.huevos.length >= MAX_NIDO) return aviso('El nido está lleno');
   const genes = {}; for (const k of ['vida', 'atq', 'def', 'vel']) { genes[k] = Math.random() < 0.5 ? a.genes[k] : b.genes[k]; if (Math.random() < 0.12) genes[k] = Math.min(30, genes[k] + 2); }
-  E.huevos.push({ linea: a.linea, t: 120, genes }); aviso('¡Han puesto un huevo!', '#ffd36b'); sucio = true;
+  E.huevos.push({ linea: a.linea, t: 120, genes }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
 // Jardín: escena con los bichos sueltos; acariciarlos sube la afinidad.
 S.verJardin = false; const jard = {}; let fondoJardin = null;
-setInterval(() => { E.caja.forEach((id) => { const c = E.cr[id]; if (c) c.afinidad = Math.min(100, (c.afinidad || 0) + 0.5 * (1 + 0.1 * mej('afinidad'))); }); }, 60000);
+// (la amistad ya no sube sola con el tiempo en el jardín: hay que jugar con ellos, darles de comer o criarlos)
 function dibujarJardin() {
   if (!fondoJardin) fondoJardin = crearFondo(ZONAS[0]);
   pintarFondo(g, fondoJardin, 0, T, 0, 0);
@@ -817,7 +819,12 @@ function premioDeFase(d) {
   return p;
 }
 function premioFase(d) {
-  const p = premioDeFase(d); E.oro += p.oro; aviso(`Fase ${Math.floor(d / PLANTAS_POR_ZONA) + 1}-${(d % PLANTAS_POR_ZONA) + 1} superada: +${fmt(p.oro)} oro`, '#ffd36b');
+  const p = premioDeFase(d); p.oro = Math.round(p.oro * (1 + 0.15 * mej('oro_fase'))); E.oro += p.oro; aviso(`Fase ${Math.floor(d / PLANTAS_POR_ZONA) + 1}-${(d % PLANTAS_POR_ZONA) + 1} superada: +${fmt(p.oro)} oro`, '#ffd36b');
+  { const xf = Math.round(20 * nivelProf(d) * (1 + 0.15 * mej('exp_fase'))); E.equipo.forEach((id) => darExp(E.cr[id], xf)); } // experiencia por superar la fase
+  if ((d + 1) % PLANTAS_POR_ZONA === 0) { // acto completado: premio grande de oro y experiencia
+    const oa = Math.round(p.oro * 4 * (1 + 0.25 * mej('oro_acto'))), xa = Math.round(200 * nivelProf(d) * (1 + 0.25 * mej('exp_acto'))); E.oro += oa; E.equipo.forEach((id) => darExp(E.cr[id], xa));
+    aviso(`¡Acto ${Math.floor(d / PLANTAS_POR_ZONA) + 1} completado! +${fmt(oa)} oro y +${fmt(xa)} exp`, '#ffd36b');
+  }
   if (p.huevo) { E.huevos.push({ linea: elige(zonaDe(d).salvajes), t: 40 }); aviso('¡Recompensa: un huevo!', '#ffd36b'); }
   if (p.runa) darRuna(); if (p.objeto) darObjeto(forzarRareza(nivelProf(d) + 2, p.objeto)); if (p.piedra) darPiedra(); if (p.incubadora) E.incubadoras = (E.incubadoras || 0) + 1;
 }

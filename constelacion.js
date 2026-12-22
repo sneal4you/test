@@ -1,0 +1,97 @@
+// Constelaciones: todo el progreso pasa por aquí. Sin ellas solo hay lo básico (1 Kizuna, 30 huecos, objetos comunes...).
+// Siete constelaciones salen del origen; cada estrella sube una mejora y abre las siguientes de su rama.
+
+// ---------- mejoras nuevas (las demás ya existen en datos.js) ----------
+const NUEVAS = [
+  ['oro_bicho', 'Botín menor', '+15 % de oro por cada bicho'], ['oro_jefe', 'Botín de jefe', '+20 % de oro por cada jefe'],
+  ['oro_fase', 'Premio de fase', '+15 % de oro al superar una fase'], ['oro_acto', 'Premio de acto', '+25 % de oro al completar un acto'],
+  ['exp_bicho', 'Aprendiz', '+15 % de exp por cada bicho'], ['exp_jefe', 'Veterano', '+20 % de exp por cada jefe'],
+  ['exp_fase', 'Estudioso', '+15 % de exp al superar una fase'], ['exp_acto', 'Maestro', '+25 % de exp al completar un acto'],
+  ['grado_gema', 'Gemas', '+1 grado máximo de las gemas que caen'], ['grado_pildora', 'Píldoras', '+1 grado máximo de las píldoras que caen'],
+  ['grado_aura', 'Auras', '+1 grado máximo de las auras que caen'], ['forja', 'Forja', '−6 % al coste de mejorar objetos'],
+  ['mochila', 'Mochila', '+2 huecos de inventario (hasta 50)'], ['arconEsp', 'Arcón amplio', '+2 huecos por pestaña del arcón (hasta 50)'],
+  ['arconPest', 'Pestaña de arcón', '+1 pestaña en el arcón (hasta 5 extra)'], ['arconMat', 'Arcón de materiales', 'Pestaña de materiales en el arcón'],
+  ['desb_hab', 'Habilidades', 'Desbloquea las habilidades y las runas'], ['desb_mapa', 'Mapa', 'Desbloquea el mapa'],
+  ['desb_cubo', 'Cubo', 'Desbloquea el cubo (síntesis y mejora de objetos)'], ['desb_aldea', 'Aldea', 'Desbloquea la aldea'],
+  ['desb_jardin', 'Jardín', 'Desbloquea el jardín: jugar, dar de comer y criar'], ['desb_arcon', 'Arcón', 'Desbloquea el arcón'],
+  ['auto_runas', 'Runas automáticas', 'Las runas se usan solas'], ['auto_cofres', 'Cofres automáticos', 'Los cofres se abren solos'],
+  ['descanso', 'Descanso', '+15 % de lo que se gana sin jugar'],
+];
+for (const [id, nombre, desc] of NUEVAS) if (!MEJORAS.some((m) => m.id === id)) MEJORAS.push({ id, nombre, desc, max: 99 });
+{ const v = MEJORAS.find((m) => m.id === 'vinculo'); if (v) v.desc = 'Desbloquea un hueco más en el equipo (2.º y 3.er Kizuna)'; }
+// Total que da una mejora con n niveles (para la lista de bonos).
+const TOTAL_MEJORA = {
+  fuerza: (n) => `+${5 * n} % de daño`, vitalidad: (n) => `+${5 * n} % de vida`, coraza: (n) => `+${5 * n} % de resistencia`, reflejos: (n) => `+${3 * n} % de cadencia`,
+  critico: (n) => `+${n} % de crítico`, cazador: (n) => `+${5 * n} % de daño a jefes`, curacion: (n) => `+${6 * n} % a las curaciones`, escudos: (n) => `+${6 * n} % a las protecciones`,
+  codicia: (n) => `+${8 * n} % de oro`, sabiduria: (n) => `+${8 * n} % de exp`, oro_bicho: (n) => `+${15 * n} % de oro por bicho`, oro_jefe: (n) => `+${20 * n} % de oro por jefe`,
+  oro_fase: (n) => `+${15 * n} % de oro por fase`, oro_acto: (n) => `+${25 * n} % de oro por acto`, exp_bicho: (n) => `+${15 * n} % de exp por bicho`, exp_jefe: (n) => `+${20 * n} % de exp por jefe`,
+  exp_fase: (n) => `+${15 * n} % de exp por fase`, exp_acto: (n) => `+${25 * n} % de exp por acto`, botin: (n) => `+${8 * n} % de cofres`, runico: (n) => `+${8 * n} % de runas`,
+  piedra: (n) => `+${10 * n} % de piedras`, forja: (n) => `−${6 * n} % al mejorar objetos`, afinidad: (n) => `+${10 * n} % de amistad`, zancada: (n) => `+${6 * n} % de marcha`,
+  descanso: (n) => `+${15 * n} % sin jugar`, grado_gema: (n) => `Gemas hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, grado_pildora: (n) => `Píldoras hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`,
+  grado_aura: (n) => `Auras hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, mochila: (n) => `${30 + 2 * Math.min(10, n)} huecos de inventario`, arconEsp: (n) => `${30 + 2 * Math.min(10, n)} huecos por pestaña del arcón`,
+  arconPest: (n) => `${1 + Math.min(5, n)} pestañas de arcón`, vinculo: (n) => `${1 + Math.min(2, n)} Kizuna en el equipo`,
+};
+
+// ---------- el cielo: 7 constelaciones ----------
+// Cada rama: [mejora, niveles]. El orden es el camino: lo básico y barato primero.
+const CIELO = [
+  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['mochila', 2], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['desb_cubo', 1], ['vinculo', 1], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
+  { nombre: 'Fortuna', col: '#ffd36b', b: 70, efs: [['oro_bicho', 3], ['oro_fase', 3], ['codicia', 3], ['oro_jefe', 3], ['oro_acto', 3], ['oro_bicho', 5], ['oro_fase', 5], ['codicia', 5], ['oro_jefe', 5], ['oro_acto', 5], ['codicia', 7]] },
+  { nombre: 'Sabio', col: '#8fffb0', b: 70, efs: [['exp_bicho', 3], ['exp_fase', 3], ['sabiduria', 3], ['exp_jefe', 3], ['exp_acto', 3], ['exp_bicho', 5], ['exp_fase', 5], ['sabiduria', 5], ['exp_jefe', 5], ['exp_acto', 5], ['sabiduria', 7]] },
+  { nombre: 'Guerrero', col: '#ff7a6a', b: 90, efs: [['fuerza', 3], ['critico', 2], ['reflejos', 2], ['cazador', 3], ['fuerza', 5], ['critico', 3], ['reflejos', 3], ['cazador', 5], ['fuerza', 5], ['critico', 5], ['reflejos', 4], ['cazador', 5], ['fuerza', 7], ['critico', 5]] },
+  { nombre: 'Guardián', col: '#7fd4ff', b: 90, efs: [['vitalidad', 3], ['coraza', 3], ['curacion', 3], ['escudos', 3], ['vitalidad', 5], ['coraza', 5], ['curacion', 5], ['escudos', 5], ['vitalidad', 7], ['coraza', 7], ['curacion', 6], ['escudos', 6]] },
+  { nombre: 'Tesoro', col: '#ff9ad8', b: 110, efs: [['botin', 3], ['grado_gema', 1], ['grado_pildora', 1], ['grado_aura', 1], ['runico', 3], ['grado_gema', 2], ['grado_pildora', 2], ['grado_aura', 2], ['auto_cofres', 1], ['botin', 5], ['grado_gema', 3], ['grado_pildora', 3], ['grado_aura', 3], ['runico', 5], ['piedra', 5], ['grado_gema', 3], ['grado_pildora', 3], ['grado_aura', 3], ['forja', 5]] },
+  { nombre: 'Vínculo', col: '#c8a0ff', b: 100, efs: [['afinidad', 3], ['zancada', 3], ['auto_runas', 1], ['descanso', 3], ['afinidad', 4], ['zancada', 5], ['descanso', 5], ['afinidad', 3], ['descanso', 7]] },
+];
+// Antes de rehacer el árbol: lo gastado en el árbol antiguo se devuelve en oro y se regalan los desbloqueos que ya se tenían.
+const NODOS_VIEJOS = NODOS.slice();
+if (E.constV !== 2) {
+  let vuelta = 0; for (const n of NODOS_VIEJOS) for (let l = 0; l < (E.arbol[n.id] || 0); l++) vuelta += Math.round(n.base * Math.pow(1.5, l));
+  const nv = E.equipo.reduce((a, id) => a + (E.cr[id] ? E.cr[id].nivel : 0), 0), tenia = (k) => nv >= (NIV_DESB[k] || 99);
+  E.mejoras = E.mejoras || {}; E.mejoras.vinculo = Math.max(E.mejoras.vinculo || 0, Math.min(2, E.equipo.length - 1));
+  for (const k of ['hab', 'mapa', 'cubo', 'aldea', 'jardin', 'arcon']) if (tenia(k) || (k === 'jardin' && E.caja.length) || (k === 'arcon' && E.arcon.length)) E.mejoras['desb_' + k] = 1;
+  if (E.autoHab) E.mejoras.auto_runas = 1;
+  if (E.inv.length > 30) E.mejoras.mochila = Math.max(E.mejoras.mochila || 0, Math.ceil((E.inv.length - 30) / 2));
+  if (E.arcon.length > 30) E.mejoras.arconEsp = Math.max(E.mejoras.arconEsp || 0, Math.ceil((E.arcon.length - 30) / 2));
+  E.arbol = {}; E.oro += vuelta; E.constV = 2; if (vuelta) setTimeout(() => aviso(`Constelaciones nuevas: te devolvemos ${fmt(vuelta)} oro del árbol anterior`, '#ffd36b'), 3000);
+}
+RAMAS.length = 0; NODOS.length = 1; // se queda el origen
+CIELO.forEach((R, ri) => {
+  R.ang = -Math.PI / 2 + (ri * 2 * Math.PI) / CIELO.length; RAMAS.push(R);
+  let padre = 'origen', px = 0, py = 0;
+  R.efs.forEach(([ef, max], i) => {
+    const lado = i % 3 === 2 ? (i % 2 ? 1 : -1) : 0, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.32 + lado * 0.75, dist = 44 + (hashTxt(ri + '-' + i) % 14);
+    const x = px + Math.cos(a) * dist, y = py + Math.sin(a) * dist, id = `c${ri}-${i}`;
+    NODOS.push({ id, ef, x, y, padre, max, base: Math.round(R.b * Math.pow(1.8, i)), rama: ri });
+    if (lado === 0) { padre = id; px = x; py = y; }
+  });
+});
+NODOS[0].base = 40; E.arbol.origen = 1; // el origen viene encendido: desde él se abren las siete constelaciones
+
+// ---------- qué se desbloquea aquí ----------
+{ const prev = desbloqueada; desbloqueada = function (k) {
+  if (k === 'equipo' || k === 'dex' || k === 'mejoras') return true;
+  if (k === 'hab' || k === 'mapa' || k === 'cubo' || k === 'aldea') return mej('desb_' + k) > 0;
+  return prev(k);
+}; }
+for (const k of ['hab', 'mapa', 'cubo', 'aldea']) REQ_TXT[k] = 'en la constelación (Mejoras)';
+
+// Cofres automáticos: si está desbloqueado y activado, se abre uno cada segundo y medio.
+setInterval(() => { if (mej('auto_cofres') > 0 && E.autoCofres !== false && (E.cofresP || []).length && Date.now() > (S._abriendo || 0)) { abrirObjeto(E.cofresP.shift()); pintarCofres(); sucio = true; } }, 1500);
+// Runas automáticas: solo si la estrella está comprada.
+setInterval(() => { if (!mej('auto_runas')) E.autoHab = false; }, 1000);
+
+// ---------- pestaña Mejoras: el cielo, la estrella elegida, los automáticos y la lista de bonos ----------
+{ const cieloBase = pMejoras; pMejoras = function () {
+  const [, cv] = cieloBase(), n = NODOS.find((q) => q.id === nodoArbol) || NODOS[0], m = MEJORAS.find((x) => x.id === n.ef), lv = nivelNodo(n), tope = lv >= n.max, ab = abiertoNodo(n), coste = costeNodo(n), R = RAMAS[n.rama];
+  const info = h('div', { class: 'info-estrella' + (tope ? ' llena' : '') },
+    h('div', { class: 'ie-cab' }, h('b', { style: R ? `color:${R.col}` : '' }, n.rama < 0 ? 'Origen' : m.nombre), h('span', { class: 'ie-rama' }, R ? R.nombre : 'Centro del cielo')),
+    h('div', { class: 'ie-desc' }, n.rama < 0 ? 'El inicio del cielo: +8 % de oro' : m.desc + (n.max > 1 ? ' (por nivel)' : '')),
+    h('div', { class: 'ie-niv' }, Array.from({ length: n.max }, (_, i) => h('i', { class: i < lv ? 'on' : '' }))),
+    !ab ? h('div', { class: 'tenue' }, 'Enciende antes la estrella anterior') : h('button', { class: 'activo', disabled: tope || E.oro < coste, onclick: () => { comprarNodo(n); pintarPanel(); } }, tope ? 'Completa' : `Encender · ${fmt(coste)} oro`));
+  const autos = [['auto_runas', 'autoHab', 'Usar runas solo'], ['auto_cofres', 'autoCofres', 'Abrir cofres solo']].filter(([id]) => mej(id) > 0);
+  const bonos = [...new Set(NODOS.map((q) => q.ef))].filter((id) => mej(id) > 0).map((id) => { const mm = MEJORAS.find((x) => x.id === id), t = TOTAL_MEJORA[id]; return h('div', { class: 'bono' }, h('span', null, mm ? mm.nombre : id), h('b', null, t ? t(mej(id)) : '✓')); });
+  return [h('div', { class: 'cab-const' }, h('b', null, 'Constelaciones'), h('small', { class: 'tenue' }, window.MOVIL ? 'Arrastra · pellizca para acercar' : 'Arrastra · rueda para acercar')), cv, info,
+    autos.length ? h('div', { class: 'autos' }, h('h3', null, 'Automático'), autos.map(([, k, t]) => h('button', { class: E[k] !== false && (k !== 'autoHab' || E.autoHab) ? 'activo' : '', onclick: () => { E[k] = !(E[k] !== false && (k !== 'autoHab' || E.autoHab)); pintarPanel(); } }, `${t}: ${E[k] !== false && (k !== 'autoHab' || E.autoHab) ? 'sí' : 'no'}`))) : null,
+    h('h3', null, 'Bonos conseguidos'), bonos.length ? h('div', { class: 'bonos' }, bonos) : h('p', { class: 'tenue mini' }, 'Aún no has encendido ninguna estrella. Empieza por el Explorador: desbloquea el segundo Kizuna, las habilidades y el jardín.')].filter(Boolean);
+}; }

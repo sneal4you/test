@@ -26,7 +26,7 @@ const MOLDES_MISION = [
   { k: 'fases', txt: (n) => `Supera ${n} fases nuevas`, d: 2, s: 10 },
   { k: 'runas', txt: (n) => `Usa ${n} runas`, d: 3, s: 25 },
   { k: 'duelos', txt: (n) => `Gana ${n} combates de liga`, d: 3, s: 20 },
-  { k: 'crias', txt: (n) => `Cría ${n} huevos`, d: 1, s: 5 },
+  { k: 'crias', txt: (n) => `Cría ${n} ${n === 1 ? "huevo" : "huevos"}`, d: 1, s: 5 },
 ];
 const hoyM = () => new Date().toISOString().slice(0, 10);
 function renovarMisiones() {
@@ -34,8 +34,8 @@ function renovarMisiones() {
     return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: 300 + nivelProf(E.prof) * 60, xp: 150 } : { oro: 3000 + nivelProf(E.prof) * 400, runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };
   const malas = (l) => !l || new Set(l.map((m) => m.k)).size < l.length || l.some((m) => (m.k === 'duelos' && !desbloqueada('aldea')) || (m.k === 'kills' && m.meta > 900));
   if (malas(M.diarias) && M.diarias && M.diarias.every((m) => !m.hecha)) M.dia = null; if (malas(M.semanales) && M.semanales && M.semanales.every((m) => !m.hecha)) M.semana = null;
-  if (M.dia !== hoyM()) { M.dia = hoyM(); M.diarias = [0, 1, 2].map((i) => mk('d', i)); }
-  if (M.semana !== String(semanaActual())) { M.semana = String(semanaActual()); M.semanales = [0, 1, 2].map((i) => mk('s', i)); }
+  if (M.dia !== hoyM()) { M.dia = hoyM(); M.diarias = [0, 1, 2].map((i) => mk('d', i)); M.hechasD = 0; }
+  if (M.semana !== String(semanaActual())) { M.semana = String(semanaActual()); M.semanales = [0, 1, 2].map((i) => mk('s', i)); M.hechasS = 0; }
 }
 renovarMisiones(); setInterval(renovarMisiones, 60000);
 const progreso = (m) => Math.min(m.meta, (E.cuenta[m.k] || 0) - m.base);
@@ -43,6 +43,15 @@ function cobrarMision(m) {
   if (m.hecha || progreso(m) < m.meta) return; m.hecha = true; const p = m.premio;
   E.oro += p.oro; E.pase.xp += p.xp || 0; for (let i = 0; i < (p.runas || 0); i++) darRuna(); if (p.mat) E.materiales[p.mat] = (E.materiales[p.mat] || 0) + 1;
   aviso('Misión completada: +' + fmt(p.oro) + ' oro', '#ffd36b'); sucio = true;
+  // Al cobrar sale otra en su lugar, un poco más exigente y mejor pagada, hasta el tope del día o de la semana.
+  const M = E.mis, d = M.diarias.includes(m), L = d ? M.diarias : M.semanales, i = L.indexOf(m), hechas = d ? (M.hechasD = (M.hechasD || 0) + 1) : (M.hechasS = (M.hechasS || 0) + 1);
+  if (i >= 0 && hechas + L.filter((x) => !x.hecha).length < (d ? TOPE_DIA : TOPE_SEMANA)) L[i] = misionNueva(d, hechas, L);
+}
+const TOPE_DIA = 15, TOPE_SEMANA = 12; // misiones como máximo: con margen de sobra
+function misionNueva(diaria, hechas, actuales) {
+  const ok = MOLDES_MISION.filter((q) => !actuales.some((x) => x.k === q.k && !x.hecha) && (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || desbloqueada('jardin')));
+  const m = ok[Math.floor(Math.random() * ok.length)] || MOLDES_MISION[0], f = 1 + 0.25 * hechas, meta = Math.max(1, Math.round((diaria ? m.d : m.s) * f)), g = 1 + 0.15 * hechas;
+  return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: diaria ? { oro: Math.round((300 + nivelProf(E.prof) * 60) * g), xp: Math.round(150 * g) } : { oro: Math.round((3000 + nivelProf(E.prof) * 400) * g), runas: 3, mat: 'nucleo', xp: Math.round(1200 * g) }, hecha: false };
 }
 
 // ---------- pase de temporada ----------
@@ -66,9 +75,9 @@ function pMisiones() {
   const pase = h('div', { class: 'pase' }, Array.from({ length: NIVELES_PASE }, (_, i) => { const n = i + 1, p = premioPase(n), ok = n <= np, cob = n <= E.pase.cobrado;
     return h('div', { class: 'paso-pase' + (cob ? ' cobrado' : ok ? ' listo' : ''), title: p.txt, onclick: () => { if (ok && n === E.pase.cobrado + 1) { p.dar(); E.pase.cobrado = n; pintarPanel(); } } }, h('b', null, n), h('small', null, p.txt)); }));
   return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, 'Aparecen más bichos de este tipo y sueltan runas extra de su tipo.')),
-    h('h3', null, 'Misiones diarias'), ...E.mis.diarias.map(fila),
-    h('h3', null, 'Misiones semanales'), ...E.mis.semanales.map(fila),
+    h('h3', null, `Misiones diarias · ${E.mis.hechasD || 0} / ${TOPE_DIA} hoy`), ...E.mis.diarias.filter((m) => !m.hecha).map(fila), (E.mis.hechasD || 0) >= TOPE_DIA || !E.mis.diarias.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de hoy. Mañana salen más.') : null,
+    h('h3', null, `Misiones semanales · ${E.mis.hechasS || 0} / ${TOPE_SEMANA} esta semana`), ...E.mis.semanales.filter((m) => !m.hecha).map(fila), !E.mis.semanales.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de la semana.') : null,
     h('h3', null, `Pase de temporada ${E.pase.temporada} · nivel ${np} / ${NIVELES_PASE}`), medidor((E.pase.xp % XP_NIVEL_PASE) / XP_NIVEL_PASE, '#c77dff'),
     h('small', { class: 'tenue' }, 'Ganas experiencia de pase luchando, superando fases, usando runas, criando y con las misiones. Haz clic en cada premio desbloqueado, en orden.'),
-    pase, h('div', { class: 'nota' }, 'Pase premium: próximamente.')];
+    pase, h('div', { class: 'nota' }, 'Pase premium: próximamente.')].filter(Boolean);
 }

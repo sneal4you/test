@@ -57,9 +57,11 @@
   let colSuelo = '#2a2a20', colJardin = null, tCol = 0; const coloresArriba = new Map();
   const colorArriba = (im, abajo) => { let c = coloresArriba.get(abajo ? im.src : im); if (!c) { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const x = cv.getContext('2d'); x.drawImage(im, 0, abajo ? im.naturalHeight - 4 : 0, im.naturalWidth, 2, 0, 0, 1, 1); let d = [40, 60, 110]; try { d = x.getImageData(0, 0, 1, 1).data; } catch (e) {} c = [d[0], d[1], d[2]]; coloresArriba.set(abajo ? im.src : im, c); } return `rgb(${c})`; };
   const mezclar = (rgb, f) => rgb.replace(/\d+/g, (n) => Math.round(n * f));
-  const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM); // el fundido al cambiar de fase cubre toda la escena, no solo la franja
+  const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM);
+  const veloM = document.createElement('div'); veloM.id = 'veloM'; document.body.append(veloM); // con un menú abierto el paisaje se apaga y solo destacan los Kizuna // el fundido al cambiar de fase cubre toda la escena, no solo la franja
   function pintarFondoM() {
     requestAnimationFrame(pintarFondoM);
+    veloM.classList.toggle('on', !!(vert && panelAbierto));
     fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 ? Math.min(1, S.fundido).toFixed(2) : '0';
     if (!vert) return;
     const W = window.innerWidth, H = window.innerHeight;
@@ -160,11 +162,18 @@
       const d = document.createElement('div'); d.className = 'cm'; d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
       const im = document.createElement('img'); im.src = 'iconos/cofre-' + r + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
       const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
-      d.onclick = () => {
-        if (Date.now() < bloqC) return; const i = (E.cofresP || []).findIndex((o) => o.r === r); if (i < 0) return;
-        const o = E.cofresP.splice(i, 1)[0]; abrirObjeto(o); sucio = true; bloqC = Date.now() + 500; pintarCofres(); if (panelAbierto) pintarPanel();
-        const a = document.createElement('div'); a.className = 'sale-objeto'; a.style.setProperty('--c', RAREZAS[o.r].color); a.style.left = (d.offsetLeft + d.offsetWidth / 2) + 'px'; a.style.top = (d.offsetTop + d.offsetHeight / 2) + 'px';
-        const t = document.createElement('small'); t.textContent = o.nombre; a.append(iconoObjeto(o), t); cofresM.append(a); setTimeout(() => a.remove(), 1500); pintarCofresM();
+      d.onclick = () => { // abre todos los cofres de ese grado a la vez; cada objeto sale con su animación, en abanico
+        if (Date.now() < bloqC) return; const mios = (E.cofresP || []).filter((o) => o.r === r); if (!mios.length) return;
+        E.cofresP = E.cofresP.filter((o) => o.r !== r); bloqC = Date.now() + 600;
+        const cx = d.offsetLeft + d.offsetWidth / 2, cy = d.offsetTop + d.offsetHeight / 2, n = mios.length;
+        mios.forEach((o, k) => {
+          abrirObjeto(o);
+          const a = document.createElement('div'); a.className = 'sale-objeto'; a.style.setProperty('--c', RAREZAS[o.r].color);
+          const dx = n > 1 ? (k - (n - 1) / 2) * Math.min(44, 300 / n) : 0; a.style.left = (cx + dx) + 'px'; a.style.top = (cy + 18) + 'px'; a.style.animationDelay = (k * 0.07) + 's';
+          const t = document.createElement('small'); t.textContent = n > 4 ? '' : o.nombre; a.append(iconoObjeto(o), t); cofresM.append(a); setTimeout(() => a.remove(), 1600 + k * 70);
+        });
+        if (n > 4) aviso(`${n} objetos ${RAREZAS[r].nombre.toLowerCase()}s obtenidos`, RAREZAS[r].color);
+        sucio = true; pintarCofres(); if (panelAbierto) pintarPanel(); pintarCofresM();
       };
       cofresM.append(d);
     }
