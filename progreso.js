@@ -72,3 +72,8 @@ let verMaz = false;
 }; }
 // La mazmorra se abre en la constelación del Explorador, justo después del mapa.
 if (!MEJORAS.some((m) => m.id === 'desb_maz')) MEJORAS.push({ id: 'desb_maz', nombre: 'Mazmorras', desc: 'Desbloquea las mazmorras del mapa (oro y recursos)', max: 1 });
+
+// ---------- música de fondo: la melodía de la intro sigue sonando en bucle durante el juego ----------
+// (en el móvil no puede sonar hasta el primer toque; por eso espera a que haya habido uno)
+{ let tocado = false; ['pointerdown', 'touchend', 'keydown'].forEach((t) => document.addEventListener(t, () => { tocado = true; }, { capture: true, passive: true }));
+  setInterval(() => { if (!tocado || S.fase === 'nacer' || S.eclosion) return; if (!musica || musica.parado) { musica = null; musicaIntro(); } }, 3000); }

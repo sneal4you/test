@@ -192,7 +192,7 @@
   let nivVisto = -1;
   setInterval(() => { colocar(); pintarBarra(); if (vert && !panelAbierto && typeof nivelMax === 'function' && nivelMax() !== nivVisto) { nivVisto = nivelMax(); try { pintarPanel(); } catch (e) {} } }, 250);
   window.addEventListener('resize', colocar);
-  colocar(); vestirPestanas();
+  colocar(); vestirPestanas(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
 
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

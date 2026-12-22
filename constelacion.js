@@ -90,6 +90,15 @@ setInterval(() => { if (mej('auto_cofres') > 0 && E.autoCofres !== false && (E.c
 // Runas automáticas: solo si la estrella está comprada.
 setInterval(() => { if (!mej('auto_runas')) E.autoHab = false; }, 1000);
 
+// ---------- recolocar estrellas: se apagan todas y se devuelve el 90 % del oro, para repartirlas de otra forma ----------
+const oroEnEstrellas = () => NODOS.reduce((t, n) => { if (n.id === 'origen') return t; for (let l = 0; l < nivelNodo(n); l++) t += Math.round(n.base * Math.pow(n.crec || 2, l)); return t; }, 0);
+function recolocarEstrellas() {
+  const v = Math.round(oroEnEstrellas() * 0.9); if (!v) return;
+  E.arbol = { origen: 1 }; E.oro += v; verStats++;
+  while (E.equipo.length > huecosEquipo()) E.caja.push(E.equipo.pop()); // si se apagan los huecos, los que sobran van al jardín
+  aviso(`Estrellas recolocadas: +${fmt(v)} oro`, '#ffd36b'); sucio = true;
+}
+let confirmaRecolocar = 0;
 // ---------- pestaña Mejoras: el cielo, la estrella elegida, los automáticos y la lista de bonos ----------
 { const cieloBase = pMejoras; pMejoras = function () {
   const [, cv] = cieloBase(), n = NODOS.find((q) => q.id === nodoArbol) || NODOS[0], m = MEJORAS.find((x) => x.id === n.ef), lv = nivelNodo(n), tope = lv >= n.max, ab = abiertoNodo(n), coste = costeNodo(n), R = RAMAS[n.rama];
@@ -102,5 +111,6 @@ setInterval(() => { if (!mej('auto_runas')) E.autoHab = false; }, 1000);
   const bonos = [...new Set(NODOS.map((q) => q.ef))].filter((id) => mej(id) > 0).map((id) => { const mm = MEJORAS.find((x) => x.id === id), t = TOTAL_MEJORA[id]; return h('div', { class: 'bono' }, h('span', null, mm ? mm.nombre : id), h('b', null, t ? t(mej(id)) : '✓')); });
   return [h('div', { class: 'cab-const' }, h('b', null, 'Constelaciones'), h('small', { class: 'tenue' }, window.MOVIL ? 'Arrastra · pellizca para acercar' : 'Arrastra · rueda para acercar')), cv, info,
     autos.length ? h('div', { class: 'autos' }, h('h3', null, 'Automático'), autos.map(([, k, t]) => h('button', { class: E[k] !== false && (k !== 'autoHab' || E.autoHab) ? 'activo' : '', onclick: () => { E[k] = !(E[k] !== false && (k !== 'autoHab' || E.autoHab)); pintarPanel(); } }, `${t}: ${E[k] !== false && (k !== 'autoHab' || E.autoHab) ? 'sí' : 'no'}`))) : null,
+    oroEnEstrellas() ? h('button', { class: Date.now() < confirmaRecolocar ? 'activo' : '', onclick: () => { if (Date.now() < confirmaRecolocar) { confirmaRecolocar = 0; recolocarEstrellas(); } else { confirmaRecolocar = Date.now() + 4000; aviso('Toca otra vez para apagar todas las estrellas (recuperas el 90 % del oro)', '#ffd36b'); } pintarPanel(); } }, Date.now() < confirmaRecolocar ? '¿Seguro? Toca otra vez' : `Recolocar estrellas · +${fmt(Math.round(oroEnEstrellas() * 0.9))} oro`) : null,
     h('h3', null, 'Bonos conseguidos'), bonos.length ? h('div', { class: 'bonos' }, bonos) : h('p', { class: 'tenue mini' }, 'Aún no has encendido ninguna estrella. Empieza por el Explorador: desbloquea el segundo Kizuna, las habilidades y el jardín.')].filter(Boolean);
 }; }
