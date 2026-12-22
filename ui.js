@@ -215,7 +215,7 @@ if (!E.equipo.length) {
   const caja = $('elegir'); caja.style.display = 'flex';
   for (const id of INICIALES) {
     const L = LINEAS[id], c = lienzo(64, 64);
-    pintarHuevo(c.getContext('2d'), L.elem, 32, 63, 0, { k: 2.3 });
+    pintarHuevo(c.getContext('2d'), L.elem, 32, 64, 0, { k: 64 / 26 }); // la imagen de 64 a tamaño exacto: nítida
     caja.append(h('button', { class: 'huevo', onclick: () => elegirInicial(id) }, c, h('b', { style: `color:${ELEMENTOS[L.elem].color}` }, ELEMENTOS[L.elem].nombre)));
   }
 }
@@ -870,7 +870,7 @@ pCria = function () {
 
 // Repinta los huevos de la elección cuando ya han cargado sus imágenes.
 // Se repinta mientras se ve: así salen los huevos dibujados aunque la imagen tarde en cargar (móvil).
-setInterval(() => { const el = document.getElementById('elegir'); if (!el || el.style.display === 'none') return; el.querySelectorAll('canvas').forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 64, 64); pintarHuevo(x, LINEAS[INICIALES[i]].elem, 32, 63, 0, { k: 2.3 }); }); }, 400);
+setInterval(() => { const el = document.getElementById('elegir'); if (!el || el.style.display === 'none') return; el.querySelectorAll('canvas').forEach((c, i) => { const x = c.getContext('2d'); x.clearRect(0, 0, 64, 64); pintarHuevo(x, LINEAS[INICIALES[i]].elem, 32, 64, 0, { k: 64 / 26 }); }); }, 400);
 // ---------- Intro antes de elegir el primer huevo (en dos tiempos: historia y luego huevos) ----------
 if (!E.equipo.length) {
   const el = $('elegir'), intro = h('div', { id: 'intro' }); el.style.display = 'none'; $('franja').append(intro);

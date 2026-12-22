@@ -48,7 +48,7 @@ body.movil #intro { position: fixed !important; inset: 0; z-index: 20; font-size
 body.movil #elegir { position: fixed !important; inset: 0; z-index: 20; flex-direction: column !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: center !important; gap: 26px !important; padding: 0 !important; background: radial-gradient(#2a2040e0, #0e0a16f4) !important; }
 body.movil #elegir h2 { display: block !important; max-width: none !important; width: auto !important; font-size: 26px !important; margin: 0 0 10px !important; align-self: center !important; }
 body.movil #elegir .huevo { flex-direction: row !important; gap: 16px; width: 74vw; padding: 10px 16px !important; border-radius: 12px; border: 2px solid #c9a24a; box-sizing: border-box; }
-body.movil #elegir .huevo canvas { width: 96px !important; height: 96px !important; min-height: 96px; margin: -16px 0 -10px !important; }
+body.movil #elegir .huevo canvas { width: 128px !important; height: 128px !important; min-height: 128px; margin: -4px 0 -4px !important; image-rendering: pixelated; }
 body.movil #elegir .huevo b { font-size: 20px !important; }
 body.movil > .registro { position: fixed !important; left: calc(50vw - 150px) !important; right: auto !important; top: auto !important; bottom: calc(var(--navH) + 12px) !important; width: 300px !important; z-index: 11; }
 
