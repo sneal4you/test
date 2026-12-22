@@ -91,7 +91,7 @@
     // Las capas lejanas de ChatGPT traen recortes con zonas estiradas: separadas dejarían rastro al desplazarse.
     const pl = document.createElement('canvas'); pl.width = w; pl.height = h; const px = pl.getContext('2d'); px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
     for (const [n, im] of capas) if (n !== 'suelo' && n !== 'frente') px.drawImage(im, 0, 0, w, h);
-    const pf = document.createElement('canvas'); pf.width = w; pf.height = h; const pxf = pf.getContext('2d'); pxf.filter = 'blur(1.2px) saturate(.8) brightness(.8)';
+    const pf = document.createElement('canvas'); pf.width = w; pf.height = h; const pxf = pf.getContext('2d'); pxf.filter = `blur(${(2.6 * dpr).toFixed(1)}px) saturate(.8) brightness(.8)`;
     for (const dx of [-w, 0, w]) pxf.drawImage(pl, dx, 0); /* tres copias: el desenfoque no deja costuras al repetir */
     const l = [['paisaje', pf, 0.12]].concat(capas.filter(([n]) => n === 'suelo' || n === 'frente').map(([n, im, vel]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return [n, cv, vel]; }));
     return (cacheCapas = { capas, w, h, l });
