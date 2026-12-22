@@ -53,7 +53,7 @@ function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = ETAPA_MULT[etapaDe(c)];
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.042, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.03, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.013, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < 2 ? 1.2 : E.prof < 5 ? 1.7 : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.048, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.019, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(1.013, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(2.2, E.dif); atq *= Math.pow(1.7, E.dif); def *= Math.pow(1.5, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -249,7 +249,7 @@ function muereEnemigo(e) {
   const exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], exp));
-  E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.5))); // los del jardín también crecen, a la mitad
+  { const tope = Math.max(...E.equipo.map((id) => E.cr[id].nivel)); E.caja.forEach((id) => { const c = E.cr[id]; darExp(c, Math.round(exp * 0.5 * Math.max(1, (tope - c.nivel) / 3))); }); } // los del jardín crecen a la mitad, y mucho más rápido si van por detrás del equipo (las crías se ponen al día)
   const suerte = E.prof * 0.04;
   darMaterial(c);
   if (Math.random() < (c.jefe ? 0.2 : 0.015)) { E.incubadoras = (E.incubadoras || 0) + 1; S.cofres.push({ col: '#ffd36b', txt: 'Incubadora', t: 3, icono: 'iconos/incubadora.png' }); aviso('¡Has encontrado una incubadora!', '#ffd36b'); }
@@ -697,14 +697,14 @@ dibujarJardin = function () {
   if (!fondoJardin || fondoJardin._el !== S.jardEl) { const el = S.jardEl, zj = Object.assign({}, ZONAS[0], { nombre: 'Jardín' }); zj._imgs = CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = () => { im.onerror = null; im.src = `fondos/1-${n}.png`; }; im.src = `fondos/jardin-${n}.png`; }; im.src = `fondos/jardin-${el}-${n}.png`; return { im, vel, n }; }); fondoJardin = crearFondo(zj); fondoJardin._el = el; }
   if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); /* en el móvil el fondo es el bioma de su tipo */ else { g.save(); g.translate(240, 96); g.scale(1.35, 1.35); g.translate(-240, -96); pintarFondo(g, fondoJardin, 0, T, 0, 0); g.restore(); }
   // criadero: cercado a la derecha con los huevos
-  const NI = imagenArte('jardin-movil/nido.png'), CR = imagenArte('ui/criadero.png'); if (NI) g.drawImage(NI, 0, SUELO - 40, 96, 64); /* nido nuevo */ else if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
+  const NI = imagenArte('jardin-movil/nido.png'), CR = imagenArte('ui/criadero.png'); if (NI) g.drawImage(NI, NIDO_X(), SUELO - 40, 96, 64); /* nido nuevo */ else if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
   for (let x = 4; x <= 88; x += 7) g.fillRect(x, 62, 2, 30); g.fillRect(4, 66, 86, 2); g.fillRect(4, 78, 86, 2); }
-  E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
+  E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, NIDO_X() + 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
   const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl);
   ids.forEach((id, i) => {
-    const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: 110 + Math.random() * (AN - 140), vx: 0, t: Math.random() * 3, mimo: 0 });
+    const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: JX0() + 6 + Math.random() * (JX1() - JX0() - 12), vx: 0, t: Math.random() * 3, mimo: 0 });
     if (j.corral != null) { j.x = 26 + j.corral * 38; j.vx = 0; } else if (j.arrastre) { j.vx = 0; } else { j.t -= 1 / 60; if (j.t <= 0) { j.vx = Math.random() < 0.4 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10); j.t = 1 + Math.random() * 3; }
-    j.x = lim(j.x + j.vx / 60, 104, AN - 16); if (j.x <= 104 || j.x >= AN - 16) j.vx = -j.vx; } j.mimo -= 1 / 60;
+    j.x = lim(j.x + j.vx / 60, JX0(), JX1()); if (j.x <= JX0() || j.x >= JX1()) j.vx = -j.vx; } j.mimo -= 1 / 60;
     const y = SUELO + 6 - (i % 3) * 4;
     pintarCriatura(g, formaDe(c), j.x, y, j.vx < 0 ? -1.1 : 1.1, T, { anim: j.mimo > 0 ? 'festejo' : j.vx ? 'andar' : null, e: E.grande ? 1 : 0, fase: id });
     if (j.mimo > 0 && Math.random() < 0.15) S.part.push({ x: j.x, y: y - 20, vx: (Math.random() - 0.5) * 10, vy: -25, t: 0.6, col: '#ff6a9a', g: 0 });
@@ -971,6 +971,9 @@ setTimeout(pintarCofres, 500);
 
 // ---------- Jardín: comedero (platos con comida) y pelota para jugar ----------
 const COMIDA_CD = 10 * 60 * 1000, JUEGO_CD = 5 * 60 * 1000, PLATOS = [AN - 96, AN - 70, AN - 44];
+// Zona del jardín según la pantalla: en el móvil solo se ve el centro de la escena (x 190..570), así que todo va ahí.
+function NIDO_X() { return window.MOVIL ? 194 : 0; } function JX0() { return window.MOVIL ? 296 : 104; } function JX1() { return window.MOVIL ? 560 : AN - 16; }
+setInterval(() => { const p = window.MOVIL ? [502, 528, 554] : [AN - 96, AN - 70, AN - 44]; for (let i = 0; i < 3; i++) PLATOS[i] = p[i]; }, 500);
 const pelota = { x: AN / 2, y: 0, vx: 0, vy: 0, hasta: 0 };
 let comiendo = 0;
 function hayComida() { return Date.now() - (E.jComida || 0) > COMIDA_CD; }
@@ -991,7 +994,7 @@ function pintarPelota() {
     const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl), dt = 1 / 60, jugando = Date.now() < pelota.hasta;
     // física de la pelota
     pelota.vy -= 260 * dt; pelota.y += pelota.vy * dt; pelota.x += pelota.vx * dt; if (pelota.y <= 0) { pelota.y = 0; pelota.vy = Math.abs(pelota.vy) > 30 ? -pelota.vy * 0.55 : 0; pelota.vx *= 0.9; }
-    if (pelota.x < 110 || pelota.x > AN - 120) { pelota.vx = -pelota.vx * 0.8; pelota.x = lim(pelota.x, 110, AN - 120); } pelota.vx *= 0.995;
+    if (pelota.x < JX0() + 6 || pelota.x > JX1() - 90) { pelota.vx = -pelota.vx * 0.8; pelota.x = lim(pelota.x, JX0() + 6, JX1() - 90); } pelota.vx *= 0.995;
     ids.forEach((id, i) => {
       const j = jard[id]; if (!j || j.arrastre || j.corral != null) return;
       let obj = null;

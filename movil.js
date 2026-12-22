@@ -167,8 +167,8 @@
         mios.forEach((o, k) => {
           abrirObjeto(o);
           const a = document.createElement('div'); a.className = 'sale-objeto'; a.style.setProperty('--c', RAREZAS[o.r].color);
-          const dx = n > 1 ? (k - (n - 1) / 2) * Math.min(44, 300 / n) : 0; a.style.left = (cx + dx) + 'px'; a.style.top = (cy + 18) + 'px'; a.style.animationDelay = (k * 0.07) + 's';
-          const t = document.createElement('small'); t.textContent = n > 4 ? '' : o.nombre; a.append(iconoObjeto(o), t); cofresM.append(a); setTimeout(() => a.remove(), 1600 + k * 70);
+          const dx = n > 1 ? (k - (n - 1) / 2) * Math.min(44, 300 / n) : 0; a.style.left = (cx + dx) + 'px'; a.style.top = cy + 'px'; // dentro de la franja de arriba, a la altura de los cofres a.style.animationDelay = (k * 0.07) + 's';
+          const t = document.createElement('small'); t.textContent = n > 1 ? '' : o.nombre; a.append(iconoObjeto(o), t); cofresM.append(a); setTimeout(() => a.remove(), 1600 + k * 70);
         });
         if (n > 4) aviso(`${n} objetos ${RAREZAS[r].nombre.toLowerCase()}s obtenidos`, RAREZAS[r].color);
         sucio = true; pintarCofres(); if (panelAbierto) pintarPanel(); pintarCofresM();

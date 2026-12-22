@@ -158,3 +158,11 @@ body.movil #panel #contenido .casa-rejilla .celda.llena:not(#bCerrar) { backgrou
 /* en el móvil no se selecciona texto al tocar (en la intro se seleccionaba todo) */
 body.movil, body.movil * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
 body.movil input, body.movil textarea { -webkit-user-select: text !important; user-select: text !important; }
+/* objetos que salen de los cofres: dentro de la franja de arriba, sin bajar al escenario */
+#cofresM .sale-objeto { animation: saleObjArriba 1.5s ease-out both !important; z-index: 12; }
+#cofresM .sale-objeto::before { left: -30px !important; top: -30px !important; width: 60px !important; height: 60px !important; }
+#cofresM .sale-objeto .icono, #cofresM .sale-objeto canvas { width: 36px !important; height: 36px !important; left: -18px !important; top: -18px !important; }
+#cofresM .sale-objeto small { top: auto !important; bottom: 14px; }
+@keyframes saleObjArriba { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(1.35); opacity: 1; } 45% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: translateY(-4px) scale(.95); opacity: 0; } }
+/* pestañas internas activas: texto claro para que se lea sobre su fondo */
+body.movil #panel .subtabs button.activo, body.movil #panel .actos button.activo, body.movil #panel .subtabs button.activo:disabled { color: #ffd36b !important; text-shadow: 1px 1px 0 #1a0a04 !important; filter: none !important; }
