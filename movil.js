@@ -5,7 +5,7 @@
   const fondoM = document.createElement('canvas'); fondoM.id = 'fondoM'; document.body.prepend(fondoM);
   const frenteM = document.createElement('canvas'); frenteM.id = 'frenteM'; document.body.append(frenteM); // la capa más cercana a la cámara, por DELANTE de los Kizuna
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
-  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><button id="bJardinM"></button><span id="mOro"></span>'; document.body.append(juegoM);
+  const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bJardinM"></button>'; document.body.append(juegoM);
   window.FONDO_FUERA = true;
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
   let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
@@ -42,8 +42,10 @@
     const sueloY = H - navH - Math.round(110 * u), top = Math.round(sueloY - 81 * k);
     geo = { top, h, k, x0, u, sueloY }; { const f = $('filaBotin'); if (f) { ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); f.style.setProperty('zoom', (barH * 0.8 / 74).toFixed(3), 'important'); } } $('log').style.setProperty('width', 'auto', 'important');
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
-    const panTop = barH, panBot = navH + Math.min(juegoH, Math.floor((H - barH - navH) * .44)); document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
-    const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto);
+    if (!panelAbierto) { document.body.classList.remove('menu-alto'); const c0 = $('contenido'); if (c0 && c0.style.zoom) c0.style.zoom = ''; }
+    const alto = panelAbierto && document.body.classList.contains('menu-alto'); /* un menú que no cabe ocupa también el hueco del combate */
+    const panTop = barH, panBot = alto ? navH + 4 : navH + Math.min(juegoH, Math.floor((H - barH - navH) * .44)); document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
+    const jt = panelAbierto ? H - panBot : barH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - navH - jt) + 'px' }); juegoM.classList.toggle('marco', !!panelAbierto); juegoM.style.visibility = alto ? 'hidden' : '';
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
     const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
     document.body.style.setProperty('--altoV', Math.floor(hueco / kp) + 'px'); // alto exacto del marco del menú (sin zoom)
@@ -154,6 +156,9 @@
   document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#bJardinM')) { /* también al tocar el icono o el texto de dentro */ if (!S.verJardin && E.equipo.length) S.jardEl = S.jardEl && [...E.equipo, ...E.caja].some((id) => elemDe(E.cr[id]) === S.jardEl) ? S.jardEl : elemDe(E.cr[E.equipo[0]]); S.verJardin = !S.verJardin; if (!S.verJardin && panelAbierto && (pest === "cria" || (window.SOLO_JARDIN || []).includes(pest))) abrirPanel(false); } });
   // Fase y oro en la zona del juego.
   function pintarBarra() {
+    { const b = $('mBarra'), N = PLANTAS_POR_ZONA, ver = !S.verJardin && !S.modoLiga && !S.duelo && S.fase !== 'elegir' && S.fase !== 'nacer'; b.style.visibility = ver ? '' : 'hidden';
+      if (ver) { const f = E.prof % N, m = b.lastChild; if (m.children.length !== N) m.replaceChildren(...Array.from({ length: N }, (_, i) => { const d = document.createElement('i'); d.style.left = (i / (N - 1)) * 100 + '%'; if (i === N - 1) d.className = 'jefe'; return d; }));
+        if (b._f !== f) { b._f = f; [...m.children].forEach((d, i) => { d.classList.toggle('hecha', i < f); d.classList.toggle('actual', i === f); }); b.firstChild.style.width = (f / (N - 1)) * 100 + '%'; } } } // barra del acto: se llena fase a fase hasta el jefe
     const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';
     if (!vert) $('log').style.setProperty('width', AN + 'px', 'important');
   }
@@ -242,6 +247,21 @@
     });
   };
   new MutationObserver(vestirBotonesMini).observe(panel, { childList: true, subtree: true });
+
+  // Cada menú se ve entero sin desplazar: si no cabe, el marco crece hasta la barra de menús y, si aún no cabe, el contenido se encoge.
+  let ajustando = false;
+  function ajustarMenu() {
+    const c = $('contenido'); if (ajustando || !c || !vert || !panelAbierto || panel.querySelector('.ventana.arcon')) return; ajustando = true;
+    try {
+      c.style.zoom = ''; document.body.classList.remove('menu-alto'); colocar();
+      if (c.scrollHeight > c.clientHeight + 2) {
+        document.body.classList.add('menu-alto'); colocar();
+        let z = 1; for (let i = 0; i < 10 && c.scrollHeight > c.clientHeight + 2 && z > 0.6; i++) { z = Math.max(0.6, z * Math.max(0.8, Math.min(0.98, c.clientHeight / c.scrollHeight))); c.style.zoom = z.toFixed(3); }
+      }
+    } finally { ajustando = false; }
+  }
+  window.ajustarMenu = ajustarMenu;
+  { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarMenu(); }); }).observe(panel, { childList: true, subtree: true }); }
 
   // Árbol de mejoras: pellizcar con dos dedos acerca o aleja.
   { let d0 = 0, z0 = 1; const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);

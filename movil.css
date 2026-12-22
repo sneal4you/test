@@ -188,3 +188,22 @@ body.movil #panel #contenido button.activo:not(:disabled) { color: #ffe3a0 !impo
 /* Memoria: cada botón con el color de su tipo (la piel de los botones lo tapaba) */
 body.movil #panel #contenido .botones-mem button:not(#_a):not(#_b) { border-image: none !important; border: 2px solid #000 !important; background: var(--c) !important; color: #1a1420 !important; text-shadow: none !important; }
 body.movil #panel #contenido .botones-mem button:disabled:not(#_a):not(#_b) { opacity: .55; }
+
+/* Barra del acto entre la fase y el oro: una marca por fase, se llena al avanzar; la última es el jefe. El botón del jardín baja a una segunda línea. */
+body.movil #juegoM { flex-wrap: wrap; align-content: flex-start; row-gap: calc(var(--u) * 10px); }
+body.movil #bJardinM { margin-left: auto; }
+body.movil #mBarra { flex: 1 1 0; min-width: 0; position: relative; align-self: center; height: calc(var(--u) * 14px); margin: 0 calc(var(--u) * 22px); border-radius: 99px; background: rgba(10, 8, 20, .75); box-shadow: 0 0 0 2px #6a4a1a, inset 0 1px 3px #000; }
+body.movil #mBarra .relleno { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px; background: linear-gradient(#ffe08a, #e09a2a); transition: width .6s ease; }
+body.movil #mBarra .marcas { position: absolute; inset: 0; }
+body.movil #mBarra i { position: absolute; top: 50%; width: calc(var(--u) * 10px); height: calc(var(--u) * 10px); transform: translate(-50%, -50%); border-radius: 50%; background: #3a3050; box-shadow: 0 0 0 1px #000; }
+body.movil #mBarra i.hecha { background: #fff3c8; }
+body.movil #mBarra i.actual { background: #ffd36b; width: calc(var(--u) * 18px); height: calc(var(--u) * 18px); box-shadow: 0 0 0 2px #2a1404, 0 0 8px #ffd36b; animation: latidoFase 1s ease-in-out infinite; }
+body.movil #mBarra i.jefe { width: calc(var(--u) * 26px); height: calc(var(--u) * 26px); border-radius: 4px; transform: translate(-50%, -50%) rotate(45deg); background: #8a1a2a; box-shadow: 0 0 0 2px #2a0408, 0 0 6px #ff4a4a; }
+body.movil #mBarra i.jefe.actual { background: #ff4a4a; animation: none; }
+@keyframes latidoFase { 50% { transform: translate(-50%, -50%) scale(1.3); } }
+body.movil #juegoM .saltoM { flex-basis: 100%; height: 0; }
+
+/* Tutorial interactivo: aro que señala dónde tocar; la caja se va abajo si lo señalado está arriba. */
+#tutoAro { position: fixed; z-index: 69; pointer-events: none; box-sizing: border-box; border: 3px solid #ffd36b; border-radius: 12px; box-shadow: 0 0 0 4000px rgba(0, 0, 0, .35), 0 0 14px #ffd36b; animation: aroTuto 1s ease-in-out infinite; transition: left .2s, top .2s, width .2s, height .2s; }
+@keyframes aroTuto { 50% { border-color: #fff3c8; box-shadow: 0 0 0 4000px rgba(0, 0, 0, .35), 0 0 24px #ffd36b; } }
+body.movil #tuto.abajo { top: auto; bottom: calc(var(--navH, 80px) + 16px); }

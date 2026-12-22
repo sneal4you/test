@@ -59,10 +59,13 @@ let panelAbierto = false, pest = 'equipo', selId = null, selObj = null, refGiro 
 const PEST = { equipo: 'Bicho', hab: 'Habilidades', cubo: 'Cubo', mejoras: 'Mejoras', mapa: 'Mapa', dex: 'Bichodex' }, ICO = { equipo: '✦', hab: '✪', mejoras: '▲', fusion: '▣', mapa: '◈', dex: '❖' };
 
 function abrirPanel(b) {
-  panelAbierto = b; $('panel').classList.toggle('abierto', b); $('bMenu').classList.toggle('activo', b);
+  panelAbierto = b; if (!b) pestVista = null; $('panel').classList.toggle('abierto', b); $('bMenu').classList.toggle('activo', b);
   ipcRenderer.send('panel', b, anchoPanel()); if (b) pintarPanel();
 }
+let pestVista = null; // la última pestaña que se vio abierta
 function pintarPanel() {
+  if (pest === 'mejoras' && pestVista !== 'mejoras' && typeof arbolCam !== 'undefined') { arbolCam = { x: 0, y: 0 }; arbolZoom = 1.6; nodoArbol = 'origen'; } /* las constelaciones se abren con zoom en el Origen */
+  pestVista = panelAbierto ? pest : null;
   sucio = false; refGiro = refMapa = null; vivos = [];
   const cont = $('contenido'), sc = cont.scrollTop;
   $('pestanas').replaceChildren(...Object.keys(PEST).filter((k) => k !== 'cria' && !(window.SOLO_JARDIN || []).includes(k)).sort((a, b) => (a === 'equipo' ? -1 : b === 'equipo' ? 1 : (NIV_DESB[a] || 99) - (NIV_DESB[b] || 99))).map((k) => desbloqueada(k) ? h('button', { title: PEST[k], class: k === pest ? 'activo' : '', onclick: () => { pest = k; pintarPanel(); } }, (k === 'misiones' && !imagenArte('ui/menu-misiones.png') ? h('b', { style: 'font-size:18px;color:#2a1404' }, '✦') : k === 'aldea' && !imagenArte('ui/menu-aldea.png') ? h('b', { style: 'font-size:20px;color:#2a1404' }, '⌂') : k === 'runas' ? (() => { const r = lienzo(28, 28); pintarRuna(r.getContext('2d'), 14, 14, 26, 'fuego', 'h1'); return r; })() : (k === 'fusion' ? hojaIcono('varios', 2, 0, 28) : (imagenArte(`ui/menu-${MENU_ARTE[k]}.png`) ? h('span', { class: 'icono', style: `width:30px;height:30px;background:url(ui/menu-${MENU_ARTE[k]}.png) center/contain no-repeat` }) : hojaIcono('menu', ['equipo', 'hab', 'mejoras', 'cubo', 'mapa', 'dex'].indexOf(k), 0, 28)))), h('span', null, PEST[k])) : h('button', { class: 'bloq', title: `${PEST[k]} · se desbloquea ${REQ_TXT[k] || 'más adelante'}`, onclick: () => aviso(`${PEST[k]}: se desbloquea ${REQ_TXT[k] || 'más adelante'} (tienes ${nivelMax()})`, '#ffd36b') }, h('i', { class: 'candado' }, '🔒'), h('b', { class: 'nv-bloq' }, '★'))));

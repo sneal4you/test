@@ -355,7 +355,7 @@ function actualizar(dt) {
     e.flash -= dt; e.tAnim -= dt; if (e.tAnim <= 0) e.anim = null;
   });
 
-  if (S.fase === 'nacer') { nacimientoPaso(); if (S.t * VEL_NAC > NACER_DUR) { const c = E.cr[E.equipo[0]]; aviso(`¡Ha nacido ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].claro); nuevaPlanta(0); S.jardEl = elemDe(c); S.verJardin = true; if (typeof empezarTutorial === 'function') empezarTutorial(); } /* tras nacer: a su jardín, con el tutorial */ return; }
+  if (S.fase === 'nacer') { nacimientoPaso(); if (S.t * VEL_NAC > NACER_DUR) { const c = E.cr[E.equipo[0]]; aviso(`¡Ha nacido ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].claro); nuevaPlanta(0); S.jardEl = elemDe(c); S.verJardin = !!E.tutoHecho; if (typeof empezarTutorial === 'function') empezarTutorial(); } /* tras nacer: el tutorial empieza en el combate y luego lleva al jardín */ return; }
   if (S.fase === 'andar') {
     const v = velMarcha();
     if (S.giro > 0) S.giro -= dt; else { S.paso.t += (dt * v) / 2.3; S.cam += S.lado * 62 * v * dt; }

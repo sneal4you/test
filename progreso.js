@@ -242,26 +242,51 @@ function especieSalvaje(z, jefe) {
   return jefe ? elige(grandes.length ? grandes : z.salvajes) : elige(z.salvajes);
 }
 
-// ---------- tutorial: tras el primer nacimiento, en el jardín ----------
-const PASOS_TUTO = [
-  { t: '¡Bienvenido a tu jardín!', d: 'Aquí viven tus Kizuna. Toca a tu Kizuna para mimarlo: así sube su amistad (♥).', jardin: true },
-  { t: 'Comida y juego', d: 'Los platos de comida y la pelota del jardín también suben la amistad. La amistad hace falta para evolucionar.', jardin: true },
-  { t: 'Criar', d: 'Con dos Kizuna del mismo tipo podrás criar aquí. Las crías heredan los mejores genes y a veces mutan: así se consiguen Kizuna perfectos.', jardin: true },
-  { t: '¡A la aventura!', d: 'Tu equipo lucha solo, fase tras fase. Vamos al camino.', salir: true },
-  { t: 'Cofres', d: 'Los enemigos sueltan cofres. Se juntan arriba, agrupados por grado: tócalos para abrirlos.' },
-  { t: 'Menús', d: 'Abajo están los menús: tus Kizuna y su equipo, la Kizunadex, las misiones, el mapa y más.' },
-  { t: 'Constelaciones', d: 'En Mejoras están las constelaciones: con oro desbloqueas todo — el segundo Kizuna, las habilidades, el jardín, el cubo — y mejoras al equipo.' },
-  { t: 'Captura jefes', d: 'Al vencer a un jefe a veces se une a ti. ¡Consigue los 100 Kizuna! Mucha suerte.' },
-];
-window.tuto = { activo: false, i: 0 };
-function empezarTutorial() { if (E.tutoHecho) return; window.tuto = { activo: true, i: 0 }; setTimeout(pintarTutorial, 1500); }
+// ---------- tutoriales interactivos: un aro señala dónde tocar y el paso avanza al hacerlo ----------
+// Cada paso: t (título), d (texto), el (qué señalar), ini (al empezar), hecho (avanza solo al cumplirse), boton (si se puede pasar sin hacerlo).
+const $q = (sel) => document.querySelector(sel), pestBtn = (k) => $q(`#pestanas button[title="${PEST[k]}"]`);
+const amistadEquipo = () => E.equipo.reduce((t, id) => t + ((E.cr[id] && E.cr[id].afinidad) || 0), 0);
+const TUTOS = {
+  inicio: [
+    { t: '¡Ha nacido tu primer Kizuna!', d: 'Lucha solo contra los Kizuna salvajes. Mira cómo gana su primer combate.', ini: (T2) => { T2.p0 = E.prof; }, hecho: (T2) => E.prof > T2.p0 || S.fase === 'festejo' },
+    { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada. Al final del acto te espera el jefe.', el: () => $q('#mBarra'), boton: 'Siguiente' },
+    { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) darObjeto(forzarRareza(nivelProf(E.prof), 1)); T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
+    { t: 'Tu Kizuna', d: 'Toca este botón para ver a tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
+    { t: 'Ficha del Kizuna', d: 'Aquí ves su nivel, sus estadísticas, su equipo y sus runas. Lo que sale de los cofres se equipa solo si es mejor.', el: () => $q('#contenido'), boton: 'Siguiente' },
+    { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
+    { t: 'El jardín', d: 'Toca Jardín para visitar a tus Kizuna.', el: () => $q('#bJardinM'), hecho: () => S.verJardin },
+    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, boton: 'Siguiente' },
+    { t: '¡A la aventura!', d: 'Toca Aventura para volver al camino.', el: () => $q('#bJardinM'), hecho: () => !S.verJardin },
+    { t: '¡Listo!', d: 'Con el oro que ganes se abrirán más menús: el primero, las constelaciones. Te las enseñaré cuando lleguen. ¡Mucha suerte!', boton: '¡Vamos!' },
+  ],
+  const: [
+    { t: '¡Constelaciones!', d: 'Se ha abierto el menú de las estrellas: con oro mejoras todo. Tócalo.', el: () => pestBtn('mejoras'), hecho: () => panelAbierto && pest === 'mejoras' },
+    { t: 'El Origen', d: 'Todo sale del Origen, en el centro. De él nacen siete constelaciones y cada estrella da una mejora.', el: () => $q('canvas.cielo'), boton: 'Siguiente' },
+    { t: 'Elige una estrella', d: 'Toca una de las estrellas que brillan junto al Origen para ver qué da.', el: () => $q('canvas.cielo'), hecho: () => nodoArbol !== 'origen' },
+    { t: 'Enciéndela', d: 'Si tienes oro, enciéndela. Cada estrella encendida abre las siguientes de su rama.', ini: (T2) => { T2.e0 = Object.values(E.arbol).reduce((a, b) => a + b, 0); }, el: () => $q('.info-estrella button'), hecho: (T2) => Object.values(E.arbol).reduce((a, b) => a + b, 0) > T2.e0, boton: 'Más tarde' },
+    { t: 'Muévete por el cielo', d: 'Arrastra para moverte y pellizca para acercar o alejar. Abajo tienes los bonos que llevas.', el: () => $q('canvas.cielo'), boton: '¡Entendido!' },
+  ],
+};
+window.tuto = { activo: false, i: 0, k: 'inicio' };
+function empezarTutorial(k = 'inicio') { if (k === 'inicio' ? E.tutoHecho : (E.tutos || {})[k]) return; window.tuto = { activo: true, i: 0, k }; setTimeout(pintarTutorial, k === 'inicio' ? 1500 : 300); }
+function acabarTutorial() { const T2 = window.tuto; T2.activo = false; T2.fin = Date.now(); if (T2.k === 'inicio') E.tutoHecho = true; else (E.tutos = E.tutos || {})[T2.k] = 1; sucio = true; pintarTutorial(); }
 function pintarTutorial() {
-  let d = document.getElementById('tuto'); const T2 = window.tuto;
-  if (!T2.activo) { if (d) d.remove(); return; }
-  const p = PASOS_TUTO[T2.i]; if (!d) { d = document.createElement('div'); d.id = 'tuto'; document.body.append(d); }
-  if (p.jardin && !S.verJardin) S.verJardin = true;
-  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${PASOS_TUTO.length}</small><span><button class="sec" data-a="saltar">Saltar</button> <button data-a="sig">${T2.i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></span></div>`;
-  d.onclick = (e) => { const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return;
-    if (a === 'saltar' || T2.i >= PASOS_TUTO.length - 1) { T2.activo = false; E.tutoHecho = true; S.verJardin = false; sucio = true; return pintarTutorial(); }
-    if (PASOS_TUTO[T2.i].salir) S.verJardin = false; T2.i++; pintarTutorial(); };
+  let d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); const T2 = window.tuto;
+  if (!T2.activo) { if (d) d.remove(); if (aro) aro.remove(); return; }
+  const L = TUTOS[T2.k], p = L[T2.i]; if (!d) { d = document.createElement('div'); d.id = 'tuto'; document.body.append(d); }
+  if (!aro) { aro = document.createElement('div'); aro.id = 'tutoAro'; document.body.append(aro); }
+  if (p.ini) p.ini(T2);
+  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${L.length}</small><span><button class="sec" data-a="saltar">Saltar</button>${p.boton || !window.MOVIL ? ` <button data-a="sig">${p.boton || 'Siguiente'}</button>` : ''}</span></div>`;
+  d.onclick = (e) => { const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return; if (a === 'saltar') return acabarTutorial(); sigTutorial(); };
+  colocarTutorial();
 }
+function sigTutorial() { const T2 = window.tuto; if (T2.i >= TUTOS[T2.k].length - 1) return acabarTutorial(); T2.i++; pintarTutorial(); }
+// Cada cuarto de segundo: el aro sigue a lo señalado, la caja se aparta de ello y el paso avanza si ya se hizo.
+function colocarTutorial() {
+  const T2 = window.tuto, d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); if (!T2.activo || !d || !aro) return;
+  const p = TUTOS[T2.k][T2.i], el = p.el && p.el(), r = el && el.getBoundingClientRect(), H = window.innerHeight;
+  if (r && r.width) { const m = 6; Object.assign(aro.style, { display: 'block', left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px' }); } else aro.style.display = 'none';
+  const abajo = r && r.width && r.top + r.height / 2 < H * 0.5; d.classList.toggle('abajo', !!abajo);
+}
+setInterval(() => { const T2 = window.tuto; if (!T2.activo) { if (!E.tutos || !E.tutos.const) { if (E.tutoHecho && E.equipo.length && Date.now() - (T2.fin || 0) > 20000 && S.fase !== 'elegir' && S.fase !== 'nacer' && desbloqueada('mejoras')) empezarTutorial('const'); } return; }
+  const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) sigTutorial(); else colocarTutorial(); }, 250);

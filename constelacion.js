@@ -102,6 +102,7 @@ function recolocarEstrellas() {
 }
 let confirmaRecolocar = 0;
 // ---------- pestaña Mejoras: el cielo, la estrella elegida, los automáticos y la lista de bonos ----------
+let verBonos = false; // la lista de bonos va plegada para que el menú se vea entero
 { const cieloBase = pMejoras; pMejoras = function () {
   const [, cv] = cieloBase(), n = NODOS.find((q) => q.id === nodoArbol) || NODOS[0], m = MEJORAS.find((x) => x.id === n.ef), lv = nivelNodo(n), tope = lv >= n.max, ab = abiertoNodo(n), coste = costeNodo(n), R = RAMAS[n.rama];
   const info = h('div', { class: 'info-estrella' + (tope ? ' llena' : '') },
@@ -114,5 +115,5 @@ let confirmaRecolocar = 0;
   return [h('div', { class: 'cab-const' }, h('b', null, 'Constelaciones'), h('small', { class: 'tenue' }, window.MOVIL ? 'Arrastra · pellizca para acercar' : 'Arrastra · rueda para acercar')), cv, info,
     autos.length ? h('div', { class: 'autos' }, h('h3', null, 'Automático'), autos.map(([, k, t]) => h('button', { class: E[k] !== false && (k !== 'autoHab' || E.autoHab) ? 'activo' : '', onclick: () => { E[k] = !(E[k] !== false && (k !== 'autoHab' || E.autoHab)); pintarPanel(); } }, `${t}: ${E[k] !== false && (k !== 'autoHab' || E.autoHab) ? 'sí' : 'no'}`))) : null,
     oroEnEstrellas() ? h('button', { class: Date.now() < confirmaRecolocar ? 'activo' : '', onclick: () => { if (Date.now() < confirmaRecolocar) { confirmaRecolocar = 0; recolocarEstrellas(); } else { confirmaRecolocar = Date.now() + 4000; aviso('Toca otra vez para apagar todas las estrellas (recuperas el 90 % del oro)', '#ffd36b'); } pintarPanel(); } }, Date.now() < confirmaRecolocar ? '¿Seguro? Toca otra vez' : `Recolocar estrellas · +${fmt(Math.round(oroEnEstrellas() * 0.9))} oro`) : null,
-    h('h3', null, 'Bonos conseguidos'), bonos.length ? h('div', { class: 'bonos' }, bonos) : h('p', { class: 'tenue mini' }, 'Aún no has encendido ninguna estrella. Empieza por el Explorador: desbloquea el segundo Kizuna, las habilidades y el jardín.')].filter(Boolean);
+    bonos.length ? h('button', { class: verBonos ? 'activo' : '', onclick: () => { verBonos = !verBonos; pintarPanel(); } }, `Bonos conseguidos (${bonos.length}) ${verBonos ? '▴' : '▾'}`) : h('h3', null, 'Bonos conseguidos'), bonos.length ? (verBonos ? h('div', { class: 'bonos' }, bonos) : null) : h('p', { class: 'tenue mini' }, 'Aún no has encendido ninguna estrella. Empieza por el Explorador: desbloquea el segundo Kizuna, las habilidades y el jardín.')].filter(Boolean);
 }; }
