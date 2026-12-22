@@ -144,3 +144,5 @@ body.movil #tip { display: none !important; } /* en el móvil no hay ratón: la 
 #fundidoM { position: fixed; inset: 0; background: #0a0814; opacity: 0; pointer-events: none; z-index: 3; }
 /* menú abierto translúcido: se ve el paisaje detrás */
 body.movil #panel > .ventana { border-image: url(ui-movil/menu-marco.png) 48 / 24px stretch !important; background: rgba(16, 14, 26, .58) !important; background-clip: padding-box !important; backdrop-filter: blur(2px); }
+/* barra de cofres translúcida, como el menú */
+body.movil #barraM { background: rgba(16, 14, 26, .55) !important; border-bottom: 3px solid #c9a24a !important; backdrop-filter: blur(2px); box-shadow: inset 0 -2px 0 #6a5226; }
