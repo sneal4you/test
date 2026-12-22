@@ -200,12 +200,12 @@
       d.onclick = () => { // abre todos los cofres de ese grado a la vez; cada objeto sale con su animación, en abanico
         if (Date.now() < bloqC) return; const mios = (E.cofresP || []).filter((o) => o.r === r); if (!mios.length) return;
         E.cofresP = E.cofresP.filter((o) => o.r !== r); bloqC = Date.now() + 600;
-        const cx = d.offsetLeft + d.offsetWidth / 2, cy = d.offsetTop + d.offsetHeight / 2, n = mios.length;
+        const rc = d.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, n = mios.length; /* centro del cofre en pantalla (la fila se recoloca al quitarlo) */
         mios.forEach((o, k) => {
           abrirObjeto(o);
           const a = document.createElement('div'); a.className = 'sale-objeto'; a.style.setProperty('--c', RAREZAS[o.r].color);
-          const dx = n > 1 ? (k - (n - 1) / 2) * Math.min(44, 300 / n) : 0; a.style.left = (cx + dx) + 'px'; a.style.top = cy + 'px'; // dentro de la franja de arriba, a la altura de los cofres a.style.animationDelay = (k * 0.07) + 's';
-          const t = document.createElement('small'); t.textContent = n > 1 ? '' : o.nombre; a.append(iconoObjeto(o), t); cofresM.append(a); setTimeout(() => a.remove(), 1600 + k * 70);
+          const dx = n > 1 ? (k - (n - 1) / 2) * Math.min(26, 160 / n) : 0; a.style.left = (cx + dx) + 'px'; a.style.top = cy + 'px'; a.style.animationDelay = (k * 0.07) + 's'; /* sale del sitio del cofre, en la franja de arriba */
+          const t = document.createElement('small'); t.textContent = n > 1 ? '' : o.nombre; a.append(iconoObjeto(o), t); a.classList.add('sale-fijo'); document.body.append(a); setTimeout(() => a.remove(), 1600 + k * 70);
         });
         if (n > 4) aviso(`${n} objetos ${RAREZAS[r].nombre.toLowerCase()}s obtenidos`, RAREZAS[r].color);
         sucio = true; pintarCofres(); if (panelAbierto) pintarPanel(); pintarCofresM();
