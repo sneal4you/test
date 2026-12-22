@@ -79,11 +79,11 @@
     window.FONDO_FUERA = true;
     // Fondo vertical (720x1280, suelo a 900): se escala para cubrir la pantalla con el suelo bajo los Kizuna.
     const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), cam = S.cam || 0;
-    const cache = capasListas(capas, s, dpr), w = cache.w / dpr;
+    const cache = capasListas(capas, s, dpr), w = 2 * cache.w / dpr; // periodo: original + espejo
     g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
     for (const [, cv, vel] of cache.l) {
       let off = ((cam * vel * 0.45) * s) % w; if (off < 0) off += w;
-      for (let x = (W - w) / 2 - off - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w, cache.h / dpr);
+      for (let x = (W - w / 2) / 2 - off - w; x < W; x += w) g.drawImage(cv, Math.round(x * dpr) / dpr, y0, w + 0.5, cache.h / dpr);
     }
     // Viñeta y luz sobre el suelo: el fondo se oscurece por arriba y por los lados y los Kizuna quedan iluminados.
     const vg = g.createRadialGradient(W / 2, geo.sueloY - 30 * geo.u, 40 * geo.u, W / 2, geo.sueloY - 30 * geo.u, Math.max(W, H) * 0.75);
@@ -97,11 +97,12 @@
     if (cacheCapas && cacheCapas.capas === capas && cacheCapas.w === w && cacheCapas.h === h) return cacheCapas;
     // Dos planos: el paisaje (cielo, lejos, medio y cerca juntos, tal como el cuadro original, algo desenfocado) y el suelo con lo de delante.
     // Las capas lejanas de ChatGPT traen recortes con zonas estiradas: separadas dejarían rastro al desplazarse.
-    const pl = document.createElement('canvas'); pl.width = w; pl.height = h; const px = pl.getContext('2d'); px.imageSmoothingEnabled = true; px.imageSmoothingQuality = 'high';
-    for (const [n, im] of capas) if (n !== 'suelo' && n !== 'frente') px.drawImage(im, 0, 0, w, h);
-    const pf = document.createElement('canvas'); pf.width = w; pf.height = h; const pxf = pf.getContext('2d'); pxf.filter = `blur(${(2.6 * dpr).toFixed(1)}px) saturate(.8) brightness(.8)`;
-    for (const dx of [-w, 0, w]) pxf.drawImage(pl, dx, 0); /* tres copias: el desenfoque no deja costuras al repetir */
-    const l = [['paisaje', pf, 0.12]].concat(capas.filter(([n]) => n === 'suelo' || n === 'frente').map(([n, im, vel]) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return [n, cv, vel]; }));
+    // Cada plano se repite en espejo (original + volteado): los bordes encajan siempre y no se nota el corte entre una copia y la siguiente.
+    const espejo = (pinta) => { const c = document.createElement('canvas'); c.width = 2 * w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; pinta(x); x.save(); x.translate(2 * w, 0); x.scale(-1, 1); pinta(x); x.restore(); return c; };
+    const pl = espejo((x) => { for (const [n, im] of capas) if (n !== 'suelo' && n !== 'frente') x.drawImage(im, 0, 0, w, h); });
+    const pf = document.createElement('canvas'); pf.width = 2 * w; pf.height = h; const pxf = pf.getContext('2d'); pxf.filter = `blur(${(2.6 * dpr).toFixed(1)}px) saturate(.8) brightness(.8)`;
+    for (const dx of [-2 * w, 0, 2 * w]) pxf.drawImage(pl, dx, 0); /* tres copias: el desenfoque no deja costuras al repetir */
+    const l = [['paisaje', pf, 0.12]].concat(capas.filter(([n]) => n === 'suelo' || n === 'frente').map(([n, im, vel]) => [n, espejo((x) => x.drawImage(im, 0, 0, w, h)), vel]));
     return (cacheCapas = { capas, w, h, l });
   }
   const VEL = { cielo: 0, lejos: 0.06, medio: 0.16, cerca: 0.34, suelo: 1, frente: 1.5 }, imgsMovil = {};
