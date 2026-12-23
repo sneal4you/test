@@ -118,7 +118,7 @@ function alCuadro(dt) {
     tHud = 0.25;
     $('hOro').textContent = fmt(E.oro);
     $('hZona').textContent = S.modoLiga ? 'Liga' : S.fase === 'elegir' || S.verJardin ? '' : `${Math.floor(E.prof / PLANTAS_POR_ZONA) + 1}-${(E.prof % PLANTAS_POR_ZONA) + 1}`;
-    $('hModo').textContent = S.fase === 'elegir' ? '' : (E.repetir ? '↻ repitiendo' : typeof entrenando === 'function' && entrenando() ? '↻ entrenando' : '▲ avanzando') + (E.huevos.length ? ` · ${E.huevos.length} huevo${E.huevos.length > 1 ? 's' : ''}` : '');
+    $('hModo').textContent = S.fase === 'elegir' ? '' : (E.repetir ? '↻ repitiendo' : '▲ avanzando') + (E.huevos.length ? ` · ${E.huevos.length} huevo${E.huevos.length > 1 ? 's' : ''}` : '');
     if (panelAbierto) { if (sucio && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('input, textarea'))) pintarPanel(); for (const f of vivos) f(); } // mientras escribes (chat, gremio) no se repinta: borraba lo escrito
   }
   if (!panelAbierto) return;
@@ -468,7 +468,7 @@ function pDex() {
 E.desb = E.desb || { equipo: 1 };
 function desbloqueada(k) { return { equipo: true, dex: E.profMax >= 1, mejoras: E.profMax >= 2, hab: E.profMax >= 3 || Object.values(E.runas).some((x) => x > 0), mapa: E.profMax >= 5, cubo: E.profMax >= 10 }[k]; }
 setInterval(() => {
-  for (const k in PEST) if (desbloqueada(k) && !E.desb[k]) { E.desb[k] = 2; /* 2 = recién abierta: su botón late hasta que se entra */ aviso('Nueva sección desbloqueada: ' + PEST[k], '#ffd36b'); if (panelAbierto) pintarPanel(); }
+  for (const k in PEST) if (desbloqueada(k) && !E.desb[k]) { E.desb[k] = 2; /* 2 = recién abierta: su botón late hasta que se entra */ if (!(window.tuto && window.tuto.activo)) aviso('Nueva sección desbloqueada: ' + PEST[k], '#ffd36b'); /* en pleno tutorial no: ya lo enseñará el suyo */ if (panelAbierto) pintarPanel(); }
   const j = $('bJardin'); if (j) j.style.display = S.verJardin || nivDesb('jardin') ? '' : 'none';
 }, 1000);
 

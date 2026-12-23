@@ -66,13 +66,13 @@ const nombrePlanta = (d) => { const z = Math.floor(d / PLANTAS_POR_ZONA); return
 // Números del equilibrio de los enemigos en un solo sitio (las simulaciones los cambian para comparar).
 // Ajustado con simulaciones (23-12): desde Difícil la vida enemiga crece algo menos por fase y cada dificultad multiplica menos (antes x2,2 de vida y la partida se quedaba parada en Difícil);
 // el oro de las fases ya no vuelve a casi cero al cambiar de dificultad, y caen más runas (las habilidades eran el cuello de botella). Valores de antes: prVidaDif 1.019, prAtqDif 1.013, difVida 2.2, difAtq 1.7, difDef 1.5, runaBicho 0.008, runaJefe 0.25.
-const AJUSTE = { prVida: 1.019, prAtq: 1.013, prVidaDif: 1.015, prAtqDif: 1.010, difVida: 1.5, difAtq: 1.3, difDef: 1.2, oroFaseDif: true, runaBicho: 0.02, runaJefe: 0.4 };
+const AJUSTE = { prVida: 1.019, prAtq: 1.013, prVidaDif: 1.015, prAtqDif: 1.010, difVida: 1.5, difAtq: 1.3, difDef: 1.2, oroFaseDif: true, runaBicho: 0.02, runaJefe: 0.4, kDef: 6, atqEnem: 1 }; // kDef: defensa de tu equipo frente al nivel del atacante (0 = como antes: casi inmune desde Normal acto 5)
 function multEtapa(c) { const F = LINEAS[c.linea].formas.length, e = etapaDe(c); if (c.salvaje || F >= 3) return ETAPA_MULT[e]; return F === 2 ? [1.1, 1.7][e] : c.nivel >= 30 ? 1.7 / 1.45 : 1; }
 function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = multEtapa(c);
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < PLANTAS_POR_ZONA ? 1.4 + 1.2 * (E.prof / PLANTAS_POR_ZONA) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prVidaDif : AJUSTE.prVida, Math.max(0, pr - 60)); atq *= (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prAtqDif : AJUSTE.prAtq, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(AJUSTE.difVida, E.dif); atq *= Math.pow(AJUSTE.difAtq, E.dif); def *= Math.pow(AJUSTE.difDef, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < PLANTAS_POR_ZONA ? 1.4 + 1.2 * (E.prof / PLANTAS_POR_ZONA) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prVidaDif : AJUSTE.prVida, Math.max(0, pr - 60)); atq *= AJUSTE.atqEnem * (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prAtqDif : AJUSTE.prAtq, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(AJUSTE.difVida, E.dif); atq *= Math.pow(AJUSTE.difAtq, E.dif); def *= Math.pow(AJUSTE.difDef, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -191,7 +191,7 @@ function nuevaPlanta(prof) {
 }
 function siguiente() {
   const m = E.maz, ruta = m.jefeHecho ? null : rutaSiguiente(m);
-  if (!ruta) { if (m.jefeHecho && E.prof < E.profMax) premioRepeticion(E.prof); return nuevaPlanta(E.repetir || entrenando() ? E.prof : E.prof + 1); }
+  if (!ruta) { if (m.jefeHecho && E.prof < E.profMax) premioRepeticion(E.prof); return nuevaPlanta(E.repetir ? E.prof : E.prof + 1); }
   S.ruta = ruta; darPaso();
 }
 function darPaso() {
@@ -221,15 +221,17 @@ function lanzar(at, ref, mult, o) {
   const rayo = at.elem === 'rayo';
   S.proy.push({ t0: o.retardo || 0, x0: o.arriba ? ref.x + (Math.random() - 0.5) * 30 : at.x, y0: o.arriba ? -6 : at.y, ref, t: 0, dur: rayo ? 0.14 : o.arriba ? 0.4 : 0.32, elem: at.elem, grande: o.grande, arriba: o.arriba, at, mult, o });
 }
+// Defensa: contra tu equipo se mide frente al nivel del enemigo que ataca (con mucha defensa ya no eras casi inmune desde el acto 5); el daño que haces tú sigue igual.
+const defensaK = (p) => (p.ref.jug && p.at.c && p.at.c.salvaje ? 100 + AJUSTE.kDef * Math.max(0, (p.at.c.nivel || 1) - 1) : 100);
 function impacto(p) {
   const d = p.ref.c, at = p.at; if (d.vida <= 0) return;
   const me0 = multElemento(at.elem, elemDe(d)), me = E.prof < 4 ? (me0 > 1 ? 1.35 : me0 < 1 ? 0.8 : 1) : me0, crit = p.o.crit || Math.random() * 100 < at.crit;
-  let dn = (d.jefe && !p.ref.jug ? 1 + 0.05 * mej('cazador') : 1) * Math.max(1, Math.round(at.atq * p.mult * me * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1) * 100 / (100 + st(d).def * 2.2)));
+  let dn = (d.jefe && !p.ref.jug ? 1 + 0.05 * mej('cazador') : 1) * Math.max(1, Math.round(at.atq * p.mult * me * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1) * defensaK(p) / (defensaK(p) + st(d).def * 2.2)));
   if (p.ref.escudo > 0) { const ab = Math.min(p.ref.escudo, dn); p.ref.escudo -= ab; dn -= ab; }
   dn = Math.max(0, Math.round(dn));
   d.vida = Math.max(0, d.vida - dn); p.ref.flash = 0.12;
   if (p.o.dot) onda(p.ref.x, SUELO - 12, ELEMENTOS[at.elem].color, 'nube');
-  if (p.o.dot) p.ref.dot = { v: at.atq * p.o.dot * me * 100 / (100 + st(d).def * 2.2), t: p.o.dur || 5, /* con defensa y tipo, como un golpe: si no, en las dificultades altas el daño por estado valía hasta diez golpes */ cond: p.o.cond || 'daño', col: ELEMENTOS[at.elem].color };
+  if (p.o.dot) p.ref.dot = { v: at.atq * p.o.dot * me * defensaK(p) / (defensaK(p) + st(d).def * 2.2), t: p.o.dur || 5, /* con defensa y tipo, como un golpe: si no, en las dificultades altas el daño por estado valía hasta diez golpes */ cond: p.o.cond || 'daño', col: ELEMENTOS[at.elem].color };
   const y = SUELO - altoDe(d);
   flotar(p.ref.x, y - altoDe(d) - 4, dn + (crit ? '!' : ''), crit ? '#ffe14d' : me > 1 ? '#ffb070' : me < 1 ? '#b0b8c8' : p.ref.jug ? '#ff8080' : '#ffffff', crit ? 16 : 13);
   chispas(p.ref.x, y, ELEMENTOS[at.elem].color, p.grande ? 6 : 3, 45); if (fxMovil(at.elem, 'impacto')) { if (p.o.k && !p.o.arriba && !(p.o.gl > 0)) efectoM(at.elem, p.o.k, p.ref.x, SUELO, false); else if (!p.o.k) efectoM(at.elem, 'impacto', p.ref.x, y + 20, false, 0.7); } else S.imp.push({ x: p.ref.x, y, el: at.elem, t: 0 });
@@ -287,11 +289,7 @@ function victoria() {
   S.proy = []; S.fase = 'festejo'; S.t = 0; sucio = true;
 }
 const LIMITE_ATASCO = 45; // segundos sin hacer daño de verdad antes de retirarse
-function derrota() { limpiarEstados(); S.fase = 'derrota'; S.t = 0; S.proy = []; aviso('El equipo se retira a descansar', '#ff9a8a');
-  // Entrenamiento automático: tras 3 retiradas seguidas en la fase más alta, el equipo vuelve a la anterior a entrenar 20 minutos y luego lo intenta otra vez (un muro no es tiempo perdido aunque no mires).
-  if (!S.duelo && !E.repetir && E.prof === E.profMax && (E.dif > 0 || E.prof >= 2 * PLANTAS_POR_ZONA)) { // no en los dos primeros actos: ahí repetir la fase ya basta y bajar de fase casi no da experiencia S.fallos = S.fallos && S.fallos.p === E.prof ? { p: E.prof, n: S.fallos.n + 1 } : { p: E.prof, n: 1 };
-    if (S.fallos.n >= 3) { S.fallos = null; S.entreno = T + 20 * 60; aviso('Esta fase aún puede con tu equipo: vuelve a la anterior a entrenar 20 minutos', '#ffb070'); } } }
-const entrenando = () => (S.entreno || 0) > T;
+function derrota() { limpiarEstados(); S.fase = 'derrota'; S.t = 0; S.proy = []; aviso('El equipo se retira a descansar', '#ff9a8a'); }
 // Repetir una fase ya superada da una parte de su premio (antes solo las bajas): entrenar sirve para algo.
 function premioRepeticion(d) { const p = premioDeFase(d), oro = Math.round(p.oro * 0.6 * 0.2 * (1 + 0.15 * mej('oro_fase'))); E.oro += oro; const xf = Math.round(4 * nivelProf(d) * (1 + 0.15 * mej('exp_fase'))); E.equipo.forEach((id) => darExp(E.cr[id], xf)); aviso(`Fase repetida: +${fmt(oro)} oro`, '#ffd36b'); }
 
@@ -358,7 +356,7 @@ function actualizar(dt) {
     }
     if (S.t > 1.7) { cel.hecho = true; sucio = true; siguiente(); }
   } else if (S.fase === 'derrota') {
-    if (S.t > 3) { E.equipo.forEach((id) => (E.cr[id].vida = st(E.cr[id]).vida)); nuevaPlanta(entrenando() && E.prof === E.profMax ? E.prof - 1 : E.prof); }
+    if (S.t > 3) { E.equipo.forEach((id) => (E.cr[id].vida = st(E.cr[id]).vida)); nuevaPlanta(E.prof); }
   }
 }
 
@@ -528,7 +526,7 @@ function cuadro() {
     if (!pausaTuto) for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
     if (TURBO === 1 || (cuadro.n = (cuadro.n || 0) + 1) % 20 === 0) dibujar(); // en las simulaciones casi no se dibuja: nadie lo ve
     if (typeof alCuadro === 'function') alCuadro(dt);
-  } catch (e) { console.error(e); } // un fallo en un fotograma no debe parar el juego entero
+  } catch (e) { console.error(e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e); } // un fallo en un fotograma no debe parar el juego entero (se apunta dónde fue)
   if (!PRUEBA) requestAnimationFrame(cuadro);
 }
 window.addEventListener('load', () => {

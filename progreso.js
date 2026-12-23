@@ -255,11 +255,11 @@ const tutoMenu = (k, titulo, texto) => [
 const pasoToca = (sel) => ({ el: () => $q(sel), toca: true, hecho: (T2) => T2.tocado });
 const TUTOS = {
   inicio: [
-    { t: '¡Ha nacido tu primer Kizuna!', d: 'Lucha solo contra los Kizuna salvajes. Mira cómo gana su primer combate.', ini: (T2) => { T2.p0 = E.prof; }, hecho: (T2) => E.prof > T2.p0 || S.fase === 'festejo' },
-    { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada; al final del acto te espera el jefe. Tócala.', ...pasoToca('#mBarra') },
+    { t: '¡Ha nacido tu primer Kizuna!', d: 'Tu Kizuna lucha solo contra los Kizuna salvajes. Mira cómo gana su primer combate.', ini: (T2) => { T2.p0 = E.prof; }, hecho: (T2) => E.prof > T2.p0 || S.fase === 'festejo' },
+    { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada; al final del acto te espera el jefe. Tócala.', ...pasoToca('#mBarra'), alTocar: () => aviso(`Acto ${Math.floor(E.prof / PLANTAS_POR_ZONA) + 1}, fase ${(E.prof % PLANTAS_POR_ZONA) + 1} de ${PLANTAS_POR_ZONA}: el jefe te espera en la última`, '#ffd36b') },
     { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) { window.cofreTuto = 1; darObjeto(forzarRareza(nivelProf(E.prof), 1)); window.cofreTuto = 0; } T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
     { t: 'Tu Kizuna', d: 'Toca este botón para ver a tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
-    { t: 'Ficha del Kizuna', d: 'Aquí ves su nivel, sus estadísticas y su equipo; lo que sale de los cofres va a su inventario: toca una pieza para ponérsela. Toca a tu Kizuna.', ...pasoToca('.ficha-heroe .retrato') },
+    { t: 'Su ficha y su equipo', d: 'Aquí ves su nivel y sus estadísticas. El objeto del cofre está en su inventario: tócalo para ponérselo.', ini: (T2) => { T2.it = E.inv[0] || null; }, el: () => (panelAbierto && pest === 'equipo' ? $q('#panel .rejilla.inv10 .obj:not(.vacio)') : pestBtn('equipo')), hecho: (T2) => !T2.it || !E.inv.includes(T2.it), botonTras: 25 }, /* si el menú se ha cerrado, el aro vuelve a señalar el botón para abrirlo */
     { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
     { t: '¡A subir de nivel!', d: 'Cada nivel de tu equipo abre algo nuevo: menús, el jardín, el mapa… Te lo enseñaré cada vez que se abra.', hecho: (T2) => Date.now() - T2.t0 > 6000 },
   ],
@@ -269,6 +269,7 @@ const TUTOS = {
     { t: 'Elige una estrella', d: 'Todo sale del Origen, en el centro, y cada estrella da una mejora. Toca una de las que brillan junto a él.', el: () => $q('canvas.cielo'), hecho: () => nodoArbol !== 'origen' },
     { t: 'Enciéndela', d: 'Dale dos toques seguidos a la estrella para subirla (si tienes oro). Cada estrella encendida abre las siguientes.', ini: (T2) => { T2.e0 = Object.values(E.arbol).reduce((a, b) => a + b, 0); }, el: () => $q('canvas.cielo'), hecho: (T2) => Object.values(E.arbol).reduce((a, b) => a + b, 0) > T2.e0, botonTras: 20 },
     { t: 'Muévete por el cielo', d: 'Arrastra el cielo con el dedo para moverte (y pellizca para acercar o alejar).', el: () => $q('canvas.cielo'), ini: (T2) => { T2.cam = arbolCam.x + ',' + arbolCam.y + ',' + arbolZoom; }, hecho: (T2) => arbolCam.x + ',' + arbolCam.y + ',' + arbolZoom !== T2.cam },
+    { t: 'Vuelve al combate', d: 'Cuando acabes, cierra el menú con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto }, // todos los tutoriales acaban igual: el siguiente espera a que cierres el menú
   ],
   misiones: tutoMenu('misiones', 'Misiones', 'Cada día y cada semana hay misiones nuevas. Cuando completes una, toca Cobrar para llevarte el premio.'),
   hab: tutoMenu('hab', 'Habilidades', 'Las runas que sueltan los enemigos enseñan habilidades. Cada Kizuna usa hasta 4 a la vez y las lanza solo.'),
@@ -283,6 +284,7 @@ const TUTOS = {
   arcon: [
     { t: '¡Nuevo: el Arcón!', d: 'Ahora puedes guardar objetos en el arcón. Abre el menú de tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
     { t: 'El Arcón', d: 'Toca Arcón para abrirlo: guarda lo que no quieras llevar encima.', el: () => conTexto('#contenido button', 'Arcón'), hecho: () => typeof arconAbierto !== 'undefined' && arconAbierto, botonTras: 15 },
+    { t: 'Vuelve al combate', d: 'Cuando acabes, cierra el menú con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto }, // todos los tutoriales acaban igual: el siguiente espera a que cierres el menú
   ],
   maz: [
     { t: '¡Nuevo: Mazmorras!', d: 'En el mapa se han abierto las mazmorras. Toca el mapa.', el: () => pestBtn('mapa'), hecho: () => panelAbierto && pest === 'mapa' },
@@ -297,7 +299,8 @@ const TUTOS = {
   const T2 = window.tuto; if (!T2 || !T2.activo || window.ESPERA_TOQUE) return;
   const p = TUTOS[T2.k] && TUTOS[T2.k][T2.i]; if (!p) return; const t = e.target; if (!t || !t.closest) return;
   if (t.closest('#tuto')) return;
-  const el = p.el && p.hecho ? p.el() : null; if (el && (el === t || el.contains(t))) { if (p.toca && (e.type === 'click' || e.type === 'pointerup')) T2.tocado = true; return; }
+  if (T2.pausa) { e.stopImmediatePropagation(); e.preventDefault(); return; } // en el respiro entre pasos no se toca nada (un doble toque cerraba el menú recién abierto)
+  const el = p.el && p.hecho ? p.el() : null; if (el && (el === t || el.contains(t))) { if (p.toca && (e.type === 'click' || e.type === 'pointerup')) { if (!T2.tocado && p.alTocar) p.alTocar(); T2.tocado = true; } return; }
   if (p.permitir && t.closest(p.permitir)) return;
   e.stopImmediatePropagation(); e.preventDefault();
 }, { capture: true, passive: false }));
@@ -318,9 +321,13 @@ function pintarTutorial() {
   colocarTutorial();
 }
 // Un paso con botonTras enseña «Siguiente» si pasados esos segundos aún no se ha hecho (para que nunca se quede atascado).
-function sigTutorial() { const T2 = window.tuto; if (T2.i >= TUTOS[T2.k].length - 1) return acabarTutorial(); T2.i++; pintarTutorial(); }
+function sigTutorial() { const T2 = window.tuto; if (T2.pausa) return; if (T2.i >= TUTOS[T2.k].length - 1) return acabarTutorial();
+  // un respiro entre pasos: se ve lo que acaba de pasar antes de la siguiente orden
+  T2.pausa = true; const d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); if (d) d.classList.add('oculto'); if (aro) aro.style.display = 'none';
+  setTimeout(() => { T2.pausa = false; if (!T2.activo) return; T2.i++; pintarTutorial(); const d2 = document.getElementById('tuto'); if (d2) d2.classList.remove('oculto'); }, 1100); }
 // Cada cuarto de segundo: el aro sigue a lo señalado, la caja se aparta de ello y el paso avanza si ya se hizo.
 function colocarTutorial() {
+  if (window.tuto && window.tuto.pausa) return; // entre dos pasos no se recoloca nada
   const T2 = window.tuto, d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); if (!T2.activo || !d || !aro) return;
   const p = TUTOS[T2.k][T2.i], el = p.el && p.el(), r = el && el.getBoundingClientRect(), H = window.innerHeight;
   if (el && r && r.width && el.closest('#panel') && !T2.visto) { const pr = document.getElementById('panel').getBoundingClientRect(); if (r.bottom > Math.min(H, pr.bottom) - 4 || r.top < pr.top) { T2.visto = 1; el.scrollIntoView({ block: 'center' }); } } /* si queda fuera del trozo visible del menú, se lleva a la vista */ // si queda fuera de la vista, se lleva a ella
@@ -331,8 +338,9 @@ function colocarTutorial() {
 setInterval(() => { const T2 = window.tuto; if (!T2.activo) {
     if (window.ESPERA_TOQUE) return; // en la portada no empieza ningún tutorial
     if (!E.tutoHecho) { if (E.profMax > 20) { E.tutoHecho = true; return; } if (E.equipo.length && S.fase !== 'elegir' && S.fase !== 'nacer' && !S.duelo && Date.now() - (T2.fin || 0) > 3000) empezarTutorial('inicio'); return; } // si la app se cerró en pleno tutorial de inicio, vuelve a empezar (antes no salía ningún tutorial más)
-    if (!E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 8000) return;
+    if (!E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 25000) return; // 25 s de juego libre entre un tutorial y el siguiente
+    if (S.eclosion || document.querySelector('body > .registro') || (window.registrosPendientes && window.registrosPendientes()) || (S.fase === 'combate' && E.maz && celdaEn(E.maz, E.maz.pos).tipo === 'jefe')) return; // y en un momento tranquilo: sin jefe, sin eclosión y sin tarjeta de registro
     E.tutos = E.tutos || {}; if (E.tutos.const) E.tutos.mejoras = 1;
     if (E.tutosV !== 2) { E.tutosV = 2; for (const k of ORDEN_TUTOS) if (nivDesb(k) && k !== 'mejoras') E.tutos[k] = 1; } // partidas de antes: no repetir lo que ya conocían
-    const k = ORDEN_TUTOS.find((q) => nivDesb(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') abrirPanel(false); empezarTutorial(k); } return; }
+    const k = ORDEN_TUTOS.find((q) => nivDesb(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') return; /* espera a que cierres el menú (antes te lo cerraba de golpe) */ empezarTutorial(k); } return; }
   const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) return sigTutorial(); if (p.botonTras && !p.boton && Date.now() - T2.t0 > p.botonTras * 1000) { const d = document.getElementById('tuto'); if (d && !d.querySelector('[data-a=sig]')) d.querySelector('.tuto-pie span').innerHTML = '<button data-a="sig">Siguiente</button>'; } colocarTutorial(); }, 250);

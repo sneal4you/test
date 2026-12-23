@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
-<link rel="stylesheet" href="movil.css?v=1798039211091">
+<link rel="stylesheet" href="movil.css?v=1798046194597">
 <style>html.pre body { visibility: hidden; }</style>
 <script>if (innerHeight > innerWidth) { document.documentElement.classList.add('pre'); window.ESPERA_TOQUE = true; } /* en vertical no se enseña nada hasta que el diseño móvil está listo */</script>
 <title>Kizuna</title>
@@ -384,18 +384,18 @@ window.ES_WEB = true;
 if (/[?&]borrar/.test(location.search)) { localStorage.removeItem('barrabichos-v2'); history.replaceState(null, '', location.pathname); }
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js?v=1798039211091"></script>
-<script src="datos.js?v=1798039211091"></script>
-<script src="criatura.js?v=1798039211091"></script>
-<script src="fondo.js?v=1798039211091"></script>
-<script src="mazmorra.js?v=1798039211091"></script>
-<script src="juego.js?v=1798039211091"></script>
-<script src="ui.js?v=1798039211091"></script>
-<script src="aldea.js?v=1798039211091"></script>
-<script src="misiones.js?v=1798039211091"></script>
-<script src="constelacion.js?v=1798039211091"></script>
-<script src="progreso.js?v=1798039211091"></script>
-<script src="jardin2.js?v=1798039211091"></script>
+<script src="disenos-web.js?v=1798046194597"></script>
+<script src="datos.js?v=1798046194597"></script>
+<script src="criatura.js?v=1798046194597"></script>
+<script src="fondo.js?v=1798046194597"></script>
+<script src="mazmorra.js?v=1798046194597"></script>
+<script src="juego.js?v=1798046194597"></script>
+<script src="ui.js?v=1798046194597"></script>
+<script src="aldea.js?v=1798046194597"></script>
+<script src="misiones.js?v=1798046194597"></script>
+<script src="constelacion.js?v=1798046194597"></script>
+<script src="progreso.js?v=1798046194597"></script>
+<script src="jardin2.js?v=1798046194597"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
 document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); wk.onmessage = () => { if (document.hidden && typeof actualizar === 'function') { try { const ahora = performance.now(), dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; actualizar(dt); } catch (e) {} } }; } /* oculta: solo avanza el juego, sin dibujar */ window.MOVIL = window.innerHeight > window.innerWidth; /* en segundo plano el juego sigue avanzando con el Worker */ 
@@ -409,6 +409,6 @@ document.addEventListener('touchcancel', () => { tocando = false; ultToque = Dat
 /* tras cada toque el navegador manda además su propio mousedown/mouseup: se descartan para que cada toque cuente una vez (antes un toque compraba una estrella y el doble toque dos o tres); el click no se toca */
 ['mousedown', 'mouseup', 'mousemove'].forEach((t) => window.addEventListener(t, (e) => { if (e.isTrusted && Date.now() - ultToque < 1000) e.stopImmediatePropagation(); }, true));
 </script>
-<script src="movil.js?v=1798039211091"></script>
+<script src="movil.js?v=1798046194597"></script>
 </body>
 </html>

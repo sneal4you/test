@@ -267,6 +267,15 @@
   }
   new MutationObserver(vestirPestanas).observe(pes, { childList: true });
 
+  // Tarjeta de nuevo registro en la Kizunadex: una cada vez y solo cuando no hay tutorial ni menú en pantalla (antes se montaba con todo).
+  if (typeof mostrarRegistro === 'function') { const orig = mostrarRegistro, cola = []; let libreDesde = 0;
+    mostrarRegistro = function () { if (!vert) return orig(); if (!cola.includes(S.nace)) cola.push(S.nace); };
+    window.registrosPendientes = () => cola.length > 0;
+    setInterval(() => { if (!vert) return;
+      for (const v of document.querySelectorAll('.registro')) if (panelAbierto && v._linea) { v.remove(); if (!cola.includes(v._linea)) cola.unshift(v._linea); } // se abre un menú con la tarjeta puesta: se retira y sale entera al cerrarlo (con un tutorial no hace falta: su caja va arriba y la tarjeta en el centro)
+      if (!cola.length) return; const ocupado = panelAbierto || (window.tuto && window.tuto.activo) || window.ESPERA_TOQUE || document.querySelector('.registro');
+      if (ocupado) { libreDesde = 0; return; } if (!libreDesde) { libreDesde = Date.now(); return; } if (Date.now() - libreDesde < 700) return; // medio segundo de calma antes de enseñarla
+      const antes = S.nace, ln = cola.shift(); S.nace = ln; try { orig(); const nueva = [...document.querySelectorAll('.registro')].pop(); if (nueva) nueva._linea = ln; } finally { if (S.fase !== 'nacer') S.nace = antes; } libreDesde = 0; }, 300); }
   // Cofres arriba, agrupados por grado: una casilla por tipo con su número; al tocarla se abre el más antiguo de ese tipo.
   const cofresM = document.createElement('div'); cofresM.id = 'cofresM'; barra.append(cofresM); let firmaC = '', bloqC = 0;
   function pintarCofresM() {
@@ -295,7 +304,15 @@
       cofresM.append(d);
     }
   }
-  setInterval(pintarCofresM, 300);
+  // Colocación: centrados en la pantalla; si así tocarían el botón del jardín (a la derecha), se corren a la izquierda lo justo y, si aun así no caben, se encogen.
+  function ajustarCofres() { if (!vert) return; const n = cofresM.querySelectorAll('.cm').length; if (!n) return;
+    const W = window.innerWidth, u = parseFloat(document.body.style.getPropertyValue('--u')) || 0.57, gap = 14 * u, b = document.getElementById('bJardinM'), conBoton = b && b.offsetWidth > 0, tope = conBoton ? b.getBoundingClientRect().left - 8 : W - 8;
+    let tam = Math.min(70 * u, (W - 24) / n - gap); const anchoDe = (t) => n * t + (n - 1) * gap, libre = 2 * (tope - W / 2); /* ancho que cabe centrado sin tocar el botón */
+    if (anchoDe(tam) > libre) { const t2 = (libre - (n - 1) * gap) / n; if (t2 >= 32) tam = t2; } // un poco más pequeños antes que descentrados
+    let ancho = anchoDe(tam), x0 = (W - ancho) / 2;
+    if (x0 + ancho > tope) { x0 = Math.max(8, tope - ancho); if (x0 + ancho > tope) { tam = Math.max(26, (tope - 8 - (n - 1) * gap) / n); ancho = anchoDe(tam); x0 = 8; } }
+    cofresM.style.setProperty('--tam', tam.toFixed(1) + 'px'); cofresM.style.transform = `translateX(${Math.round(x0 - (W - ancho) / 2)}px)`; }
+  setInterval(() => { pintarCofresM(); ajustarCofres(); }, 300);
   // Cofre nuevo: en el móvil no sale el cartel de abajo; su casilla de la barra de arriba destella.
   let cofreNuevo = { r: -1, hasta: 0 };
   { const avisoAntes = aviso; aviso = function (t, c, baja) { if (vert && typeof t === 'string' && t.startsWith('¡Cofre ')) { const o = (E.cofresP || [])[E.cofresP.length - 1]; if (o) { cofreNuevo = { r: o.r, hasta: Date.now() + 1300 }; firmaC = ''; pintarCofresM(); } return; } return avisoAntes(t, c, baja); }; }
