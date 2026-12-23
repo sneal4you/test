@@ -388,3 +388,4 @@ body.movil #panel .ficha-heroe .retrato img.retrato-hd { width: 100%; max-width:
 /* El retrato HD respira y flota (antes se movía el sprite) */
 body.movil #panel .ficha-heroe .retrato img.retrato-hd { animation: respiraHD 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
 @keyframes respiraHD { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-6px) scale(1.02, .985); } 50% { transform: translateY(-7px) scale(.99, 1.02); } 75% { transform: translateY(-2px) scale(1.01, .99); } }
+body:has(#toque) #bSonido, body:has(#toque) #bFlotarM { display: none !important; } /* en la portada no hacen falta */

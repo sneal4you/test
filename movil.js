@@ -131,7 +131,7 @@
   for (const k in ZONA_P) { const b = document.createElement('button'); b.dataset.z = k; b.textContent = ZONA_P[k][2]; zonasEsc.append(b); }
   zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; if (k === 'cria') abrirCria(); else abrirZona(k); });
   function colocarZonas() { const ver = vert && S.verJardin && !panelAbierto && window.panoPt && S.fase !== 'nacer'; zonasEsc.style.display = ver ? 'block' : 'none'; if (!ver) return;
-    for (const b of zonasEsc.children) { const [px, py0] = ZONA_P[b.dataset.z], py = window.jardinEsHD ? 885 : py0, p = panoPt(px, py); /* en el jardín HD, todos a la altura del camino */ b.style.left = Math.round(p.x) + 'px'; b.style.top = Math.round(p.y) + 'px'; b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
+    for (const b of zonasEsc.children) { const [px, py0] = ZONA_P[b.dataset.z], py = window.jardinEsHD ? 885 : py0, p = panoPt(px, py); /* en el jardín HD, todos a la altura del camino */ const mw = (b.offsetWidth || 80) / 2 + 4; b.style.left = Math.round(Math.max(mw, Math.min(window.innerWidth - mw, p.x))) + 'px'; b.style.top = Math.round(p.y) + 'px'; /* sin salirse por los bordes */ b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
   (function bucleZonas() { requestAnimationFrame(bucleZonas); colocarZonas(); })();
 
   // ---------- Clima: cada bioma tiene los suyos y cambian cada pocos minutos ----------
