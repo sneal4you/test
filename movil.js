@@ -102,7 +102,7 @@
     const cam = S.verJardin ? 0 : S.cam || 0;
     let frenteC = null;
     for (const [nombre, im, vel] of capas) {
-      const offset = cam * vel * 0.45 * scale + (nombre === 'cielo' ? performance.now() * 0.006 * scale : 0); /* las nubes avanzan solas aunque los Kizuna estén quietos */
+      const offset = nombre === 'cielo' ? -cam * 0.12 * scale - performance.now() * 0.012 * scale : cam * vel * 0.45 * scale; /* las nubes van al contrario que el mapa y avanzan solas aunque los Kizuna estén quietos */
       if (nombre === 'frente') {
         frenteC = [im, offset];
       } else {
