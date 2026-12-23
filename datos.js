@@ -89,7 +89,10 @@ const LINEAS = {};
   ]),
 ].forEach((l) => (LINEAS[l.id] = l));
 // Sprites dibujados (3x3 celdas de 64: filas = etapas, columnas = frente, tres cuartos, perfil).
-for (const id in LINEAS) { const img = new Image(); img.src = `sprites/${id}.png`; LINEAS[id].formas.forEach((f, i) => { f._img = img; f._fila = i; }); }
+// El dibujo pequeño de cada línea se pide la primera vez que alguien lo mira (antes se bajaban los 100 al abrir el juego, hicieran falta o no).
+const imgPerezosa = (src, alCargar) => { const im = new Image(); let pedida = false; if (alCargar) im.onload = alCargar; return () => { if (!pedida) { pedida = true; im.src = src; } return im; }; };
+const ponImg = (f, dame) => Object.defineProperty(f, '_img', { configurable: true, enumerable: true, get: dame, set(v) { Object.defineProperty(f, '_img', { value: v, writable: true, configurable: true, enumerable: true }); } });
+for (const id in LINEAS) { const dame = imgPerezosa(`sprites/${id}.png`); LINEAS[id].formas.forEach((f, i) => { ponImg(f, dame); f._fila = i; }); }
 const INICIALES = ['ascuo', 'gotin', 'brotin', 'voltin'];
 
 const HAB = (nombre, nivel, cd, mult, porRango, desc, extra) => Object.assign({ nombre, nivel, cd, mult, porRango, desc }, extra);
@@ -199,11 +202,11 @@ for (const b of repartir(DIS('bichos'))) {
   const base = /tanque|defens|muro|guardi/i.test(rol) ? { vida: 58, atq: 8, def: 8, cad: 1.3 } : /atac|asesin|rápid|ofens/i.test(rol) ? { vida: 34, atq: 12, def: 3, cad: 1.0 } : { vida: 44, atq: 10, def: 5, cad: 1.15 };
   if (b.formas.length === 1) { base.vida *= 1.45; base.atq *= 1.45; base.def *= 1.45; }
   const pool = ATAQUES.filter((a) => a.elemento === el && a.potenciaPorcentajeAtaque >= 60), area = pool.filter((a) => AREA.test(a.patron)), sol = pool.filter((a) => !AREA.test(a.patron));
-  const resp = LINEAS[(RESPALDO[el] || RESPALDO.fuego)[hs % 2]], img = resp.formas[0]._img;
+  const resp = LINEAS[(RESPALDO[el] || RESPALDO.fuego)[hs % 2]];
   const L = { id: b.id, elem: el, base, rasgo: b.rasgoCombate, historia: b.historia, bioma: b.bioma, especial: b.especial,
     hab: { h1: sol.length ? ataqueAHab(sol[hs % sol.length], 3) : HABILIDADES[el].h1, h2: area.length ? ataqueAHab(area[(hs >>> 3) % area.length], 8) : HABILIDADES[el].h2, p: HABILIDADES[el].p },
-    formas: b.formas.map((f, i) => ({ nombre: f.nombre, nivel: f.nivel, diseno: f.diseno, t: 8 + i * 2.5, rx: 1, ry: 1, rz: 1, col: ELEMENTOS[el].color, col2: '#ffffff', col3: ELEMENTOS[el].claro, _img: img, _fila: b.formas.length === 1 ? 1 : Math.min(i, 2) })) };
-  const propio = new Image(); propio.onload = () => L.formas.forEach((f, i) => { f._img = propio; f._fila = i; }); propio.src = `sprites/${b.id}.png`;
+    formas: b.formas.map((f, i) => ({ nombre: f.nombre, nivel: f.nivel, diseno: f.diseno, t: 8 + i * 2.5, rx: 1, ry: 1, rz: 1, col: ELEMENTOS[el].color, col2: '#ffffff', col3: ELEMENTOS[el].claro, _fila: b.formas.length === 1 ? 1 : Math.min(i, 2) })) };
+  const dame = imgPerezosa(`sprites/${b.id}.png`, () => L.formas.forEach((f, i) => { f._img = dame(); f._fila = i; })); L.formas.forEach((f) => ponImg(f, () => { dame(); return resp.formas[0]._img; })); /* mientras llega el suyo, el de una línea parecida */
   LINEAS[b.id] = L;
   const z = ZONAS.find((z) => z.nombre === b.bioma); if (z) z.salvajes.push(b.id);
 }
@@ -248,7 +251,7 @@ for (const el in NOMBRES_HAB) {
 ZONAS.forEach((z, i) => { if (z.fondoDe == null) z.fondoDe = i; });
 MEJORAS.push({ id: 'runico', nombre: 'Runista', desc: '+8 % de runas', max: 20, base: 900, factor: 1.6 }, { id: 'botin', nombre: 'Botín', desc: '+8 % de objetos', max: 20, base: 700, factor: 1.6 },
   { id: 'cazador', nombre: 'Cazador', desc: '+5 % de daño a jefes', max: 20, base: 1200, factor: 1.6 }, { id: 'curacion', nombre: 'Sanación', desc: '+6 % a las curaciones', max: 20, base: 1000, factor: 1.6 },
-  { id: 'escudos', nombre: 'Baluarte', desc: '+6 % a las protecciones', max: 20, base: 1000, factor: 1.6 }, { id: 'afinidad', nombre: 'Cariño', desc: '+10 % de afinidad', max: 10, base: 2000, factor: 1.8 },
+  { id: 'escudos', nombre: 'Baluarte', desc: '+6 % a las protecciones', max: 20, base: 1000, factor: 1.6 }, { id: 'afinidad', nombre: 'Cariño', desc: '+10 % de amistad', max: 10, base: 2000, factor: 1.8 },
   { id: 'piedra', nombre: 'Geólogo', desc: '+10 % de piedras de evolución', max: 10, base: 3000, factor: 1.8 });
 MEJORAS.push({ id: 'critico', nombre: 'Precisión', desc: '+1 % de crítico', max: 15, base: 800, factor: 1.6 }, { id: 'coraza', nombre: 'Coraza', desc: '+5 % de resistencia', max: 25, base: 150, factor: 1.55 });
 // Peso de cada runa al caer o salir del cubo: las habilidades más fuertes son más raras.
@@ -275,10 +278,11 @@ for (const el in HABS) HABS[el].forEach((d, i) => (d.nombre = NOMBRES_PROPIOS[el
 
 for (const id in LINEAS) LINEAS[id].formas.forEach((f) => (f._nf = LINEAS[id].formas.length));
 
-for (const id in LINEAS) LINEAS[id].formas.forEach((f) => (f._linea = id));
+for (const id in LINEAS) LINEAS[id].formas.forEach((f, i) => { f._linea = id; f._idx = i; });
+if (!window.ES_WEB) for (const id in LINEAS) void LINEAS[id].formas[0]._img; /* en el PC los archivos están en el disco: se cargan todos ya, como siempre */
 
 // Nombres de mejoras con estilo de entrenador de bichos.
-const NOMBRES_MEJORA = { vinculo: ['Hueco de equipo', '+1 bicho en el equipo'], fuerza: ['Ataque', '+5 % de daño'], vitalidad: ['PS', '+5 % de vida'], coraza: ['Defensa', '+5 % de resistencia'], reflejos: ['Velocidad', '+3 % de velocidad'], critico: ['Golpe crítico', '+1 % de crítico'], cazador: ['Cazajefes', '+5 % de daño a jefes'], curacion: ['Pociones', '+6 % a las curaciones'], escudos: ['Barreras', '+6 % a las protecciones'], codicia: ['Monedero', '+8 % de oro'], sabiduria: ['Experiencia', '+8 % de experiencia'], botin: ['Rastreador', '+8 % de objetos'], runico: ['Runólogo', '+8 % de runas'], piedra: ['Mineralogía', '+10 % de piedras de evolución'], afinidad: ['Amistad', '+10 % de afinidad'], zancada: ['Paso ligero', '+6 % de velocidad de marcha'] };
+const NOMBRES_MEJORA = { vinculo: ['Hueco de equipo', '+1 bicho en el equipo'], fuerza: ['Ataque', '+5 % de daño'], vitalidad: ['PS', '+5 % de vida'], coraza: ['Defensa', '+5 % de resistencia'], reflejos: ['Velocidad', '+3 % de velocidad'], critico: ['Golpe crítico', '+1 % de crítico'], cazador: ['Cazajefes', '+5 % de daño a jefes'], curacion: ['Pociones', '+6 % a las curaciones'], escudos: ['Barreras', '+6 % a las protecciones'], codicia: ['Monedero', '+8 % de oro'], sabiduria: ['Experiencia', '+8 % de experiencia'], botin: ['Rastreador', '+8 % de objetos'], runico: ['Runólogo', '+8 % de runas'], piedra: ['Mineralogía', '+10 % de piedras de evolución'], afinidad: ['Amistad', '+10 % de amistad'], zancada: ['Paso ligero', '+6 % de velocidad de marcha'] };
 for (const m of MEJORAS) if (NOMBRES_MEJORA[m.id]) [m.nombre, m.desc] = NOMBRES_MEJORA[m.id];
 
 const HISTORIAS_ORIGINALES = {

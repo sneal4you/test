@@ -14,7 +14,7 @@ const contar = (k, n) => { E.cuenta[k] = (E.cuenta[k] || 0) + (n || 1); E.pase.x
 { const f = evolucionar; evolucionar = function (c) { const e = c.etapa; f(c); if (c.etapa > e) contar('evos'); }; }
 
 // ---------- evento semanal: un tipo protagonista ----------
-const semanaActual = () => window.DIA_SIM != null ? Math.floor(window.DIA_SIM / 7) : Math.floor((Date.now() / 86400000 + 3) / 7);
+const semanaActual = () => window.DIA_SIM != null ? Math.floor(window.DIA_SIM / 7) : Math.floor(((Date.now() - desfaseLocal()) / 86400000 + 3) / 7); /* la semana cambia el lunes a medianoche de aquí */
 const eventoTipo = () => Object.keys(ELEMENTOS)[semanaActual() % 10];
 { const f = entrarSala; entrarSala = function (cel) {
   const z = zonaDe(E.prof), orig = z.salvajes, ev = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === eventoTipo());
@@ -37,7 +37,7 @@ const evosPendientes = () => [...E.equipo, ...E.caja].reduce((n, id) => { const 
 const misionPosible = (q, meta) => (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || (desbloqueada('jardin') && hayPareja())) && (q.k !== 'evos' || evosPendientes() >= meta);
 // Oro de las misiones: sigue al premio de las fases (antes una diaria a nivel 50 daba lo que un minuto de juego).
 const oroFaseRef = () => Math.round(premioDeFase(Math.max(0, E.profMax - 1)).oro * 0.6);
-const hoyM = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().toISOString().slice(0, 10);
+const hoyM = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : diaLocal();
 function renovarMisiones() {
   const M = E.mis, usados = {}, mk = (tipo, i) => { const r = rngSem(hashTxt(tipo + (tipo === 'd' ? hoyM() : semanaActual()) + i)), ok = MOLDES_MISION.filter((q) => !(usados[tipo] || []).includes(q.k) && misionPosible(q, Math.max(1, Math.round((tipo === 'd' ? q.d : q.s) * 1.3)))), m = ok[Math.floor(r() * ok.length)] || MOLDES_MISION[0]; (usados[tipo] = usados[tipo] || []).push(m.k); const meta = Math.max(1, Math.round((tipo === 'd' ? m.d : m.s) * 1.3)); /* algo más difíciles que antes */
     return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: Math.max(300 + nivelProf(E.prof) * 60, Math.round(oroFaseRef() * 0.25)), xp: 150 } : { oro: Math.max(3000 + nivelProf(E.prof) * 400, Math.round(oroFaseRef() * 1.5)), runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };
@@ -81,7 +81,7 @@ function pMisiones() {
   const fila = (m) => h('div', { class: 'linea' }, h('div', null, h('b', null, m.txt), medidor(progreso(m) / m.meta, '#ffd36b'), h('small', { class: 'tenue' }, `${fmt(progreso(m))} / ${fmt(m.meta)} · premio ${fmt(m.premio.oro)} oro${m.premio.runas ? ', ' + m.premio.runas + ' runas y un núcleo' : ''}`)),
     h('button', { class: !m.hecha && progreso(m) >= m.meta ? 'activo' : '', disabled: m.hecha || progreso(m) < m.meta, onclick: () => { cobrarMision(m); pintarPanel(); } }, m.hecha ? 'Hecha' : 'Cobrar'));
   const ev = eventoTipo(); // (el pase de temporada se quitó: ya no se construye)
-  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, 'Aparecen más bichos de este tipo y sueltan runas extra de su tipo.')),
+  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, 'Aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.')),
     h('h3', null, `Misiones diarias · ${E.mis.hechasD || 0} / ${TOPE_DIA} hoy`), ...E.mis.diarias.filter((m) => !m.hecha).map(fila), (E.mis.hechasD || 0) >= TOPE_DIA || !E.mis.diarias.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de hoy. Mañana salen más.') : null,
     h('h3', null, `Misiones semanales · ${E.mis.hechasS || 0} / ${TOPE_SEMANA} esta semana`), ...E.mis.semanales.filter((m) => !m.hecha).map(fila), !E.mis.semanales.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de la semana.') : null].filter(Boolean);
 }

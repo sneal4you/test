@@ -7,7 +7,7 @@ let almSel = null;
 function pAlmacen() {
   if (almSel && !E.caja.includes(almSel)) almSel = null; const c = E.cr[almSel];
   const fila = E.caja.map((id) => { const k = E.cr[id]; return h('div', { class: 'mini-ficha' + (id === almSel ? ' sel' : ''), title: `${nombreDe(k)} nv. ${k.nivel}`, onclick: () => { almSel = id; pintarPanel(); } }, retrato(formaDe(k)), h('b', null, k.nivel)); });
-  const meter = (sale) => { const j = E.caja.indexOf(almSel); if (j < 0 || (sale && !E.equipo.includes(sale)) || (!sale && E.equipo.length >= huecosEquipo())) return pintarPanel(); /* lo elegido ya no está: antes se perdía un Kizuna */ E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); E.cr[almSel].vida = st(E.cr[almSel]).vida; verStats++; aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); almSel = null; pintarPanel(); };
+  const meter = (sale) => { const j = E.caja.indexOf(almSel); if (j < 0 || (sale && !E.equipo.includes(sale)) || (!sale && E.equipo.length >= huecosEquipo())) return pintarPanel(); /* lo elegido ya no está: antes se perdía un Kizuna */ if (sale) saleDelEquipo(E.cr[sale]); E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); verStats++; entraEnEquipo(E.cr[almSel]); aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); almSel = null; pintarPanel(); };
   return [h('p', { class: 'tenue mini' }, `Kizuna guardados: ${E.caja.length} de ${MAX_CAJA}. Toca uno para meterlo en el equipo.`),
     h('div', { class: 'rejilla almacen' }, fila.length ? fila : h('p', { class: 'tenue' }, 'No tienes Kizuna guardados.')),
     c ? h('div', { class: 'cambio-eq' }, h('small', null, `${nombreDe(c)} · ${ELEMENTOS[elemDe(c)].nombre} · nv. ${c.nivel}`),
@@ -61,7 +61,7 @@ function pJuego() {
 }
 function premioJuego(k, puntos) {
   E.minij[k] = Date.now(); juegoActivo = null; const L = kizunaJardin(), n = Math.min(8, puntos * 0.5);
-  for (const c of L) darAfinidad(c, n); aviso(`¡${puntos} puntos! +${n.toFixed(1)} ♥ a los Kizuna del jardín`, '#ff8ab0'); sucio = true; pintarPanel();
+  for (const c of L) darAfinidad(c, n); aviso(`¡${puntos} puntos! +${(n * (1 + 0.1 * mej('afinidad')) * (1 + confortCasa() / 100)).toFixed(1).replace('.', ',')} ♥ a los Kizuna del jardín`, '#ff8ab0'); /* lo que de verdad se gana (con Cariño y el confort de la Casa) */ sucio = true; pintarPanel();
 }
 function empezarEstrella() {
   const est = { pts: 0, fin: Date.now() + 10000, x: 50, y: 50 };
@@ -119,7 +119,7 @@ function liberarKizuna(c) {
 { const criaAntes = pCria; pCria = function () {
   const r = criaAntes(), gsum = (c) => c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel;
   const L = E.caja.map((id) => E.cr[id]).filter((c) => c && elemDe(c) === S.jardEl).sort((a, b) => gsum(a) - gsum(b));
-  r.push(h('h3', null, `Liberar · jardín ${E.caja.length}/${MAX_CAJA}${E.huevos.length ? ` · ${E.huevos.length} huevo(s) en el nido` : ''}`),
+  r.push(h('h3', null, `Liberar · jardín ${E.caja.length}/${MAX_CAJA}${E.huevos.length ? ` · ${E.huevos.length} ${E.huevos.length === 1 ? 'huevo' : 'huevos'} en el nido` : ''}`),
     h('p', { class: 'tenue mini' }, 'Libera a los que no te sirvan para hacer sitio a las crías (dan polvo estelar). Los de peores genes salen primero.'),
     ...L.map((c) => h('div', { class: 'linea' }, retrato(formaDe(c)), h('div', null, h('b', null, `${nombreDe(c)} ${c.sexo === 'M' ? '♂' : '♀'} · nv. ${c.nivel}`), h('small', { class: 'tenue' }, ` genes ${gsum(c)}${c.mut ? ' · ✦' + c.mut : ''} · ♥ ${Math.floor(c.afinidad || 0)}`)),
       h('button', { class: confirmaLiberar === c.id ? 'activo' : '', onclick: () => { if (confirmaLiberar === c.id) { confirmaLiberar = null; liberarKizuna(c); } else { confirmaLiberar = c.id; setTimeout(() => { if (confirmaLiberar === c.id) { confirmaLiberar = null; pintarPanel(); } }, 4000); } pintarPanel(); } }, confirmaLiberar === c.id ? '¿Seguro?' : 'Liberar'))));

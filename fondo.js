@@ -185,9 +185,9 @@ var pintarFrente = function (g, F, cam) { pasarCapa(g, F.frente, cam * 1.5); }
 
 // Capas dibujadas: fondos/<zona>-<capa>.png (960x192, repetibles en horizontal). Si existen, sustituyen a las generadas.
 const CAPAS_IMG = [['cielo', 0], ['lejos', 0.14], ['medio', 0.34], ['cerca', 0.68], ['suelo', 1], ['frente', 1.5]];
-const imgsZona = ZONAS.map((z, i) => CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = null; im.src = `fondos/${(z.fondoDe != null ? z.fondoDe : i) + 1}-${n}.png`; }; im.src = `fondos/${i + 1}-${n}.png`; return { im, vel, n }; }));
+const imgsZona = [], capasZona = (i) => imgsZona[i] || (imgsZona[i] = CAPAS_IMG.map(([n, vel]) => { const z = ZONAS[i], im = new Image(); im.onerror = () => { im.onerror = null; im.src = `fondos/${(z.fondoDe != null ? z.fondoDe : i) + 1}-${n}.png`; }; im.src = `fondos/${i + 1}-${n}.png`; return { im, vel, n }; })); /* cada zona pide sus capas la primera vez que se pinta (antes se pedían las 60 al abrir, y el móvil ni las usa) */
 const _pintarFondo = pintarFondo, _pintarFrente = pintarFrente;
-const listas = (F) => { const l = F.zona._imgs || imgsZona[ZONAS.indexOf(F.zona)]; return l && l[0].im.complete && l[0].im.naturalWidth ? l : null; };
+const listas = (F) => { const i = ZONAS.indexOf(F.zona), l = F.zona._imgs || (i >= 0 ? capasZona(i) : null); return l && l[0].im.complete && l[0].im.naturalWidth ? l : null; };
 function pasarImg(g, im, off) {
   const w = im.naturalWidth / 2, h = im.naturalHeight / 2; off = ((off % w) + w) % w;
   g.imageSmoothingEnabled = true; for (let x = -off; x < 1024; x += w) g.drawImage(im, x, 0, w, h); g.imageSmoothingEnabled = false;

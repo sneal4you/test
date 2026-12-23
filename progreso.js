@@ -27,9 +27,9 @@ const FIN_DIF = ZONAS.length * PLANTAS_POR_ZONA - 1; // última fase del acto 10
 E.dif = E.dif || 0; E.difMax = E.difMax || 0; E.profD = E.profD || {};
 { const f = premioFase; premioFase = function (d) { const r = f(d); if (d === FIN_DIF && E.dif === E.difMax && E.difMax < DIFS.length - 1) { E.difMax++; aviso(`¡Dificultad ${DIFS[E.difMax].n} desbloqueada! Cámbiala en el mapa.`, DIFS[E.difMax].col); } return r; }; }
 function cambiarDificultad(k) {
-  if (k === E.dif || k > E.difMax || S.duelo) return;
+  if (k === E.dif || k > E.difMax || S.duelo || S.modoLiga) return;
   E.profD[E.dif] = { prof: E.prof, profMax: E.profMax }; const v = E.profD[k] || { prof: 0, profMax: 0 };
-  E.dif = k; E.profMax = v.profMax; nuevaPlanta(v.prof); aviso(`Dificultad: ${DIFS[k].n}`, DIFS[k].col); sucio = true;
+  E.dif = k; E.profMax = v.profMax; aplicarEspecies(); /* antes de crear la fase: si no, se precargaban las especies de la dificultad anterior */ nuevaPlanta(v.prof); aviso(`Dificultad: ${DIFS[k].n}`, DIFS[k].col); sucio = true;
 }
 
 // ---------- mazmorras: Fundición de Oro y Santuario de Recursos ----------
@@ -37,33 +37,34 @@ function cambiarDificultad(k) {
 const MAZMORRAS = {
   oro: { n: 'Fundición de Oro', desc: 'Mucho oro', col: '#ffd36b' },
   rec: { n: 'Santuario de Recursos', desc: 'Polvo, escamas, núcleos y runas', col: '#c8a0ff' },
-  jefe: { n: 'Guarida del Jefe', desc: 'Gasta 1 llave de jefe. Si ganas, capturas al jefe seguro', col: '#ff7a5a' },
+  jefe: { n: 'Guarida del Jefe', desc: 'Gasta 1 llave de jefe. Si ganas, capturas al jefe (si ya lo tienes, a veces deja un anillo o un colgante)', col: '#ff7a5a' },
 };
 // Llaves de jefe (idea de las Piedras del Alma de TBH): los jefes sueltan fragmentos de alma y con 3 + dificultad se fabrica una llave.
-const fragLlave = () => 3 + (E.dif || 0);
+const fragLlave = () => 3 + (E.difMax || 0); /* según la dificultad más alta abierta (antes, la puesta en ese momento: se fabricaban en Normal y se gastaban en Hardcore) */
 function fabricarLlave() { const M = E.materiales; if ((M.alma || 0) < fragLlave()) return aviso(`Necesitas ${fragLlave()} fragmentos de alma (los sueltan los jefes)`); M.alma -= fragLlave(); M.llave = (M.llave || 0) + 1; aviso('Has fabricado una llave de jefe', '#ff7a5a'); sucio = true; }
 { const f = muereEnemigo; muereEnemigo = function (e) { const r = f(e); if (e && e.c && e.c.jefe && !S.duelo && Math.random() < 0.4) { E.materiales.alma = (E.materiales.alma || 0) + 1; } return r; }; }
 const USOS_MAZ = 3;
 E.maz2 = E.maz2 || { dia: '', usos: {}, nv: { oro: 1, rec: 1 }, max: { oro: 1, rec: 1 } }; E.maz2.nv.jefe = E.maz2.nv.jefe || 1; E.maz2.max.jefe = E.maz2.max.jefe || 1;
-const hoyMaz = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().toISOString().slice(0, 10); // DIA_SIM: días de juego en las simulaciones
+const hoyMaz = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : diaLocal(); // DIA_SIM: días de juego en las simulaciones
 const usosMaz = (k) => { if (E.maz2.dia !== hoyMaz()) { E.maz2.dia = hoyMaz(); E.maz2.usos = {}; } return k === 'jefe' ? 99 : USOS_MAZ - (E.maz2.usos[k] || 0); }; // la Guarida no tiene límite diario: la limita la llave
 function entrarMazmorra(k) {
-  if (S.duelo || S.fase === 'elegir' || usosMaz(k) <= 0) return;
+  if (S.duelo || S.modoLiga || S.fase === 'elegir' || S.fase === 'nacer' || usosMaz(k) <= 0) return;
   if (k === 'jefe') { if ((E.materiales.llave || 0) < 1) return aviso('No tienes llaves de jefe'); E.materiales.llave--; E.llaveEnUso = 1; /* si se cierra la app en pleno duelo, se devuelve al volver */ const ln = elige(zonaDe(Math.min(FIN_DIF, Math.max(0, E.prof - 1))).salvajes), nvj = Math.max(5, nivelProf(E.prof) + 3 + 3 * E.maz2.nv.jefe);
     return retar({ maz: k, nivelMaz: E.maz2.nv.jefe, nombre: MAZMORRAS[k].n, elo: 0, jefeLinea: ln, equipo: [{ linea: ln, nivel: nvj, genes: { vida: 25, atq: 12, def: 12, vel: 4 } }] }); }
   const nv = E.maz2.nv[k], lineas = zonaDe(Math.min(FIN_DIF, (nv - 1) * 8)).salvajes, niv = 4 + 4 * nv + 50 * (E.dif || 0);
   const j = { maz: k, nivelMaz: nv, nombre: MAZMORRAS[k].n, elo: 0, equipo: [0, 1, 2].map((i) => ({ linea: lineas[i % lineas.length], nivel: niv, genes: { vida: 4 + nv, atq: 4 + nv, def: 4 + nv, vel: 2 + Math.floor(nv / 2) } })) };
+  E.maz2.usos[k] = (E.maz2.usos[k] || 0) + 1; /* la entrada se gasta al entrar (antes al acabar: recargando a media pelea no se gastaba) */
   retar(j);
 }
 { const f = finDuelo; finDuelo = function (gano) { E.llaveEnUso = 0;
   const j = S.duelo; if (!j || !j.maz) return f(gano);
-  S.duelo = null; const k = j.maz, nv = j.nivelMaz; E.maz2.usos[k] = (E.maz2.usos[k] || 0) + 1;
+  S.duelo = null; const k = j.maz, nv = j.nivelMaz;
   if (gano) {
     if (k === 'jefe') { const ln = j.jefeLinea, tenia = Object.values(E.cr).some((x) => x.linea === ln); if (tenia && Math.random() < 0.5) { const it = forzarRareza(nivelProf(E.prof), Math.min(RAREZAS.length - 1, 2 + Math.floor(nv / 2)), Math.random() < 0.5 ? 'anillo' : 'colgante'); aMochila(it); aviso(`Guarida del Jefe: ${it.nombre}`, RAREZAS[it.r].color); } else { const c = crearCriatura(ln, 5); if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.materiales.llave = (E.materiales.llave || 0) + 1; aviso('El jardín está lleno: te devuelvo la llave', '#ff8a7a'); } if (E.cr[c.id]) { aviso(`¡Has capturado a ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); if (E.dex[ln + ':0'] !== 2 && typeof mostrarRegistro === 'function') { S.nace = ln; mostrarRegistro(); } } } }
-    else if (k === 'oro') { const o = Math.round(1500 * Math.pow(nv, 1.7) * (1 + (E.dif || 0))); E.oro += o; aviso(`${MAZMORRAS[k].n} nv ${nv}: +${fmt(o)} oro`, MAZMORRAS[k].col); }
-    else { const M = E.materiales; M.polvo = (M.polvo || 0) + 4 + 2 * nv; M.escama = (M.escama || 0) + 1 + Math.floor(nv / 2); M.nucleo = (M.nucleo || 0) + Math.floor(nv / 3); for (let i = 0; i < 1 + Math.floor(nv / 3); i++) darRuna(); aviso(`${MAZMORRAS[k].n} nv ${nv}: materiales y runas`, MAZMORRAS[k].col); }
+    else if (k === 'oro') { const o = Math.round(1500 * Math.pow(nv, 1.7) * (1 + (E.dif || 0))); E.oro += o; aviso(`${MAZMORRAS[k].n} nv. ${nv}: +${fmt(o)} oro`, MAZMORRAS[k].col); }
+    else { const M = E.materiales; M.polvo = (M.polvo || 0) + 4 + 2 * nv; M.escama = (M.escama || 0) + 1 + Math.floor(nv / 2); M.nucleo = (M.nucleo || 0) + Math.floor(nv / 3); for (let i = 0; i < 1 + Math.floor(nv / 3); i++) darRuna(); aviso(`${MAZMORRAS[k].n} nv. ${nv}: materiales y runas`, MAZMORRAS[k].col); }
     if (nv >= E.maz2.max[k]) E.maz2.max[k] = nv + 1;
-  } else aviso(`Has perdido en ${MAZMORRAS[k].n} nv ${nv}`, '#ff8a7a');
+  } else aviso(`Has perdido en ${MAZMORRAS[k].n} nv. ${nv}`, '#ff8a7a');
   E.equipo.forEach((id) => { const c = E.cr[id]; c.vida = st(c).vida; }); nuevaPlanta(E.prof); sucio = true; // vuelve al camino donde estaba
 }; }
 
@@ -74,12 +75,13 @@ let verMaz = false;
   const difs = h('div', { class: 'actos difs' }, DIFS.map((d, k) => k <= E.difMax ? h('button', { class: k === E.dif ? 'activo' : '', style: `color:${d.col}`, onclick: () => { cambiarDificultad(k); pintarPanel(); } }, d.n) : h('button', { class: 'bloq', title: `Completa el acto 10 en ${DIFS[k - 1].n}`, onclick: () => aviso(`${d.n}: se abre al completar el acto 10 en ${DIFS[k - 1].n}`, '#ffd36b') }, '🔒 ' + d.n)));
   const tab = h('div', { class: 'subtabs' }, h('button', { class: !verMaz ? 'activo' : '', onclick: () => { verMaz = false; pintarPanel(); } }, 'Actos'), h('button', { class: (verMaz ? 'activo' : '') + (nivDesb('maz') ? '' : ' bloq'), onclick: () => { verMaz = true; pintarPanel(); } }, nivDesb('maz') ? 'Mazmorras' : '🔒 Mazmorras'));
   if (verMaz && !nivDesb('maz')) return [difs, tab, h('div', { class: 'maz-bloq' }, h('b', null, 'Mazmorras'), h('p', null, 'Se abren al completar el acto 10 en dificultad Normal. Dentro: la Fundición de Oro, el Santuario de Recursos y la Guarida del Jefe.'))];
-  if (!verMaz) return [difs, tab, ...mapaAntes()].filter(Boolean);
+  const volver = E.profMax >= ZONAS.length * PLANTAS_POR_ZONA && E.prof < E.profMax ? h('button', { class: 'activo', onclick: () => { if (S.duelo || S.modoLiga) return aviso('Termina antes el combate de la Liga o de la mazmorra', '#ff8a7a'); nuevaPlanta(E.profMax); pintarPanel(); } }, `Volver a ${nombrePlanta(E.profMax)}`) : null; /* más allá del acto 10 el mapa no llega: sin esto había que rehacer todas las fases */
+  if (!verMaz) return [difs, tab, volver, ...mapaAntes()].filter(Boolean);
   return [difs, tab, h('div', { class: 'mazs' }, Object.keys(MAZMORRAS).map((k) => { const M = MAZMORRAS[k], nv = E.maz2.nv[k], u = usosMaz(k);
     return h('div', { class: 'maz', style: `border-color:${M.col}` }, h('b', { style: `color:${M.col}` }, M.n), h('small', { class: 'tenue' }, M.desc + (k === 'jefe' ? '' : ` · entradas hoy: ${u} / ${USOS_MAZ}`)),
       k === 'jefe' ? h('div', { class: 'fila' }, h('small', null, `Llaves: ${E.materiales.llave || 0} · fragmentos de alma: ${E.materiales.alma || 0} / ${fragLlave()}`), h('button', { disabled: (E.materiales.alma || 0) < fragLlave(), onclick: () => { fabricarLlave(); pintarPanel(); } }, 'Fabricar llave')) : null,
       h('div', { class: 'fila' }, h('button', { disabled: nv <= 1, onclick: () => { E.maz2.nv[k]--; pintarPanel(); } }, '◀'), h('b', null, `Nivel ${nv}`), h('button', { disabled: nv >= E.maz2.max[k], onclick: () => { E.maz2.nv[k]++; pintarPanel(); } }, '▶'),
-        (() => { const sinLlave = k === 'jefe' && !(E.materiales.llave > 0); return h('button', { class: u > 0 && !sinLlave ? 'activo' : '', disabled: u <= 0 || !!S.duelo || sinLlave, onclick: () => entrarMazmorra(k) }, sinLlave ? 'Sin llave' : 'Entrar'); })())); }))].filter(Boolean);
+        (() => { const sinLlave = k === 'jefe' && !(E.materiales.llave > 0); return h('button', { class: u > 0 && !sinLlave ? 'activo' : '', disabled: u <= 0 || !!S.duelo || !!S.modoLiga || sinLlave, onclick: () => entrarMazmorra(k) }, sinLlave ? 'Sin llave' : 'Entrar'); })())); }))].filter(Boolean);
 }; }
 // La mazmorra se abre en la constelación del Explorador, justo después del mapa.
 if (!MEJORAS.some((m) => m.id === 'desb_maz')) MEJORAS.push({ id: 'desb_maz', nombre: 'Mazmorras', desc: 'Desbloquea las mazmorras del mapa (oro y recursos)', max: 1 });
@@ -105,7 +107,7 @@ if (!E.almV) { // partidas que ya existían: se regala el almacén justo para lo
   for (const k in E.materiales) { const x = E.materiales[k] - capMat(); if (x > 0) { E.materiales[k] -= x; oro += x * 20 * nivelProf(E.prof); } }
   for (const k in E.piedras) { const x = E.piedras[k] - capPiedras(); if (x > 0) { E.piedras[k] -= x; oro += x * 200 * nivelProf(E.prof); } }
   { const x = (E.incubadoras || 0) - capIncub(); if (x > 0) { E.incubadoras -= x; oro += x * 300 * nivelProf(E.prof); } }
-  if (oro) { E.oro += oro; if (Date.now() > avisado) { avisado = Date.now() + 20000; aviso(`Almacén lleno: lo que no cabe se vende (+${fmt(oro)} oro). Amplíalo en la constelación.`, '#ffb070'); } }
+  if (oro) { E.oro += oro; if (Date.now() > avisado) { avisado = Date.now() + 20000; aviso(`Almacén de runas y materiales lleno: lo que no cabe se vende (+${fmt(oro)} oro). Amplíalo en las constelaciones.`, '#ffb070'); } }
 }, 1000); }
 
 // ---------- inventario con tres vistas: equipo, runas y materiales (todo lo que tienes, a la vista) ----------
@@ -138,9 +140,11 @@ function pintarEclosionNueva(el, x, y, fr, caida, alfaHuevo) {
 function pintarCascara(el, x, y, alfa) { const c = imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); if (!c || alfa <= 0) return; g.save(); g.globalAlpha = alfa; g.imageSmoothingEnabled = true; g.drawImage(c, x - D_HUEVO / 2, y - D_HUEVO, D_HUEVO, D_HUEVO); g.restore(); }
 // línea de tiempo (en segundos de escena) del primer nacimiento
 const EC_TIEMPOS = { cae: 1.0, grieta: 3.2, rompe: 7.4, destello: 8.6, sale: 9.2 };
+// El arte de la eclosión se pide cuando hace falta: si aún está bajando, la escena espera (hasta 6 s) en vez de empezar con la animación antigua y cambiar a la nueva a medias.
+const esperaEclosion = (el) => { const im = ARTE[`efectos-movil/eclosion/${el}.png`]; if (!im || im._mal || (im.complete && im.naturalWidth)) return false; im._t0 = im._t0 || Date.now(); return Date.now() - im._t0 < 6000; };
 { const pasoAntes = nacimientoPaso, dibAntes = dibujarNacimiento;
   nacimientoPaso = function () {
-    const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return pasoAntes();
+    const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) { if (esperaEclosion(el)) { S.t = 0; return; } return pasoAntes(); }
     const t = S.t * VEL_NAC, x = AN / 2, col = ELEMENTOS[el].color, ev = (k, cond, fn) => { if (cond && !nacEv[k]) { nacEv[k] = 1; fn(); } };
     ev('silencio', t > 0.1, () => { if (typeof musica !== 'undefined' && musica) musica.parar(); });
     ev('posa', t > EC_TIEMPOS.cae, () => sonEclosion('tambaleo', 0.6));
@@ -151,7 +155,7 @@ const EC_TIEMPOS = { cae: 1.0, grieta: 3.2, rompe: 7.4, destello: 8.6, sale: 9.2
     ev('registro', t > 12.6, () => { sfx('registro'); mostrarRegistro(); });
   };
   dibujarNacimiento = function () {
-    const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return dibAntes();
+    const el = LINEAS[S.nace].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) { if (esperaEclosion(el)) return; return dibAntes(); }
     if (!S.nacIni) { S.nacIni = 1; nacEv = {}; }
     const t = S.t * VEL_NAC, x = AN / 2, y = SUELO + 8, forma = LINEAS[S.nace].formas[0], Tm = EC_TIEMPOS, col = ELEMENTOS[el].color; // apoyado en mitad del camino
     let caida = 0; if (t < Tm.cae) { const u = t / Tm.cae; caida = 60 * (1 - u * u); } else if (t < Tm.cae + 0.25) caida = 6 * Math.sin(((t - Tm.cae) / 0.25) * Math.PI);
@@ -181,7 +185,7 @@ function efectosHuevo(x, y, col, carga, tras) {
 function salidaKizuna(forma, x, y, u, festejo) { const v = Math.min(1, u / 1.4), esc = 0.3 + 0.7 * (1 - Math.pow(1 - v, 3)); pintarCriatura(g, forma, x, y, festejo ? 0.3 : 0, T, { e: (E.grande ? 1 : 1.3) * esc, blanco: u < 1.0, anim: festejo ? 'festejo' : null }); }
 // eclosión rápida de los huevos siguientes (en la escena o en el jardín)
 { const ecAntes = dibujarEclosion; dibujarEclosion = function () {
-  const e = S.eclosion; if (!e) return; const el = LINEAS[e.linea].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return ecAntes();
+  const e = S.eclosion; if (!e) return; const el = LINEAS[e.linea].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) { if (esperaEclosion(el)) { e.u = 0; return; } return ecAntes(); }
   { const ah = performance.now(); e.t += Math.min(0.1, (ah - (e.u || ah)) / 1000) || 1 / 60; e.u = ah; } /* tiempo real: a 120 Hz iba al doble */ const x = S.verJardin ? 46 : AN / 2, y = SUELO + 8;
   if (!e.son) e.son = {}; const una = (k, t0, fn) => { if (e.t > t0 && !e.son[k]) { e.son[k] = 1; fn(); } };
   una('a', 0.2, () => sonEclosion('golpecito-1', 0.6)); una('c', 0.9, () => sonEclosion('grieta', 0.6)); una('d', 1.3, () => sonEclosion('rotura', 0.6)); una('e', 1.45, () => sonEclosion('aparicion', 0.5));
@@ -193,7 +197,7 @@ function salidaKizuna(forma, x, y, u, festejo) { const v = Math.min(1, u / 1.4),
   if (e.t > 3.2) S.eclosion = null;
 }; }
 // se cargan ya, para que la eclosión nueva esté lista desde el primer fotograma
-for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efectos-movil/eclosion/${el}.png`); imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); } imagenArte('efectos-movil/eclosion/sombra.png');
+if (!window.ES_WEB) { for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efectos-movil/eclosion/${el}.png`); imagenArte(`efectos-movil/eclosion/${el}-cascara.png`); } imagenArte('efectos-movil/eclosion/sombra.png'); } /* en el navegador se piden con precargaEclosion (5,7 MB menos al abrir) */
 
 // ---------- captura de jefes: al vencer a un jefe se une a ti en su forma base y a nivel 5 ----------
 // Especie nueva: se captura el 35 % de las veces; repetida, el 8 % (y solo si cabe en el jardín, para poder criar).
@@ -208,7 +212,7 @@ function capturarJefe(c) {
 { const f = muereEnemigo; muereEnemigo = function (e) { const r = f(e); if (e && e.c && e.c.jefe && !S.duelo && LINEAS[e.c.linea]) capturarJefe(e.c); return r; }; }
 
 // huevos nuevos cargados desde el principio (sin huevo antiguo de reserva)
-for (const el of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${el}.png`);
+if (!window.ES_WEB) for (const el of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${el}.png`);
 
 // ---------- evoluciones repartidas por la partida: 3 formas → nivel 12 y 30; 2 formas → nivel 18 ----------
 for (const L of Object.values(LINEAS)) { const n = L.formas.length; L.formas.forEach((f, i) => { if (i) f.nivel = n >= 3 ? [0, 12, 30][i] : 18; }); }
@@ -259,7 +263,7 @@ const TUTOS = {
     { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada; al final del acto te espera el jefe. Tócala.', ...pasoToca('#mBarra'), alTocar: () => aviso(`Acto ${Math.floor(E.prof / PLANTAS_POR_ZONA) + 1}, fase ${(E.prof % PLANTAS_POR_ZONA) + 1} de ${PLANTAS_POR_ZONA}: el jefe te espera en la última`, '#ffd36b') },
     { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) { window.cofreTuto = 1; darObjeto(forzarRareza(nivelProf(E.prof), 1)); window.cofreTuto = 0; } T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
     { t: 'Tu Kizuna', d: 'Toca este botón para ver a tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
-    { t: 'Su ficha y su equipo', d: 'Aquí ves su nivel y sus estadísticas. El objeto del cofre está en su inventario: tócalo para ponérselo.', ini: (T2) => { T2.it = E.inv[0] || null; }, el: () => (panelAbierto && pest === 'equipo' ? $q('#panel .rejilla.inv10 .obj:not(.vacio)') : pestBtn('equipo')), hecho: (T2) => !T2.it || !E.inv.includes(T2.it), botonTras: 25 }, /* si el menú se ha cerrado, el aro vuelve a señalar el botón para abrirlo */
+    { t: 'Su ficha y su equipo', d: 'Aquí ves su nivel y sus estadísticas. El objeto del cofre está en su mochila: tócalo para ponérselo.', ini: (T2) => { T2.it = E.inv[0] || null; }, el: () => (panelAbierto && pest === 'equipo' ? $q('#panel .rejilla.inv10 .obj:not(.vacio)') : pestBtn('equipo')), hecho: (T2) => !T2.it || !E.inv.includes(T2.it), botonTras: 25 }, /* si el menú se ha cerrado, el aro vuelve a señalar el botón para abrirlo */
     { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
     { t: '¡A subir de nivel!', d: 'Cada nivel de tu equipo abre algo nuevo: menús, el jardín, el mapa… Te lo enseñaré cada vez que se abra.', hecho: (T2) => Date.now() - T2.t0 > 6000 },
   ],
@@ -275,8 +279,8 @@ const TUTOS = {
   hab: tutoMenu('hab', 'Habilidades', 'Las runas que sueltan los enemigos enseñan habilidades. Cada Kizuna usa hasta 4 a la vez y las lanza solo.'),
   jardin: [
     { t: '¡Nuevo: el Jardín!', d: 'Tus Kizuna tienen un jardín. Toca Jardín para visitarlo.', el: () => $q('#bJardinM') || $q('#bJardin'), hecho: () => S.verJardin },
-    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, botonTras: 15, permitir: '#franja, #escena, #capa, #fondoM, #frenteM, #juegoM' },
-    { t: 'Las zonas del jardín', d: 'En el Comedero, la Zona de juego y la Casa sube la amistad; en el Criadero crías Kizuna. Toca el Comedero.', ini: () => { window.panoJ = 0.56; } /* lleva la vista hasta el Comedero */, el: () => $q('#zonasEsc [data-z=comida]'), hecho: () => panelAbierto && pest === 'comida' },
+    { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, botonTras: 15, permitir: '#franja, #escena, #capa, #fondoM, #frenteM' }, /* sin #juegoM: dentro va el botón Aventura y, al salir del jardín en este paso, el siguiente se quedaba sin nada que tocar */
+    { t: 'Las zonas del jardín', d: 'En el Comedero, la Zona de juego y la Casa sube la amistad; en el Criadero crías Kizuna. Toca el Comedero.', ini: () => { window.panoJ = 0.56; } /* lleva la vista hasta el Comedero */, el: () => { if (!S.verJardin) { window._tutoFueraJ = 1; return $q('#bJardinM') || $q('#bJardin'); } if (window._tutoFueraJ) { window._tutoFueraJ = 0; window.panoJ = 0.56; } return $q('#zonasEsc [data-z=comida]'); }, hecho: () => panelAbierto && pest === 'comida' }, /* fuera del jardín, el aro vuelve al botón del jardín */
     { t: 'El Comedero', d: 'Cada comida sube una estadística para siempre. Ciérralo con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
     { t: '¡A la aventura!', d: 'Toca Aventura para volver al camino.', el: () => $q('#bJardinM') || $q('#bJardin'), hecho: () => !S.verJardin },
   ],
@@ -289,7 +293,7 @@ const TUTOS = {
   maz: [
     { t: '¡Nuevo: Mazmorras!', d: 'En el mapa se han abierto las mazmorras. Toca el mapa.', el: () => pestBtn('mapa'), hecho: () => panelAbierto && pest === 'mapa' },
     { t: 'Mazmorras', d: 'Toca Mazmorras.', el: () => conTexto('#contenido button', 'Mazmorras'), hecho: () => typeof verMaz !== 'undefined' && verMaz, botonTras: 15 },
-    { t: 'Mazmorras', d: 'Cada día puedes entrar unas veces a ganar oro y materiales; con fragmentos de alma de los jefes fabricas llaves para la Guarida del Jefe. Ciérralo con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
+    { t: 'Mazmorras', d: 'Cada día puedes entrar 3 veces en cada una a ganar oro y materiales; con fragmentos de alma de los jefes fabricas llaves para la Guarida del Jefe. Ciérralo con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
   ],
   cubo: tutoMenu('cubo', 'Cubo', 'Junta 3 objetos del mismo tipo y grado y sintetízalos en uno mejor. También mete en el cubo lo que no te sirva y rómpelo para sacar polvo estelar.'),
   aldea: tutoMenu('aldea', 'Aldea', 'Habla con otros jugadores, únete a un gremio, compite en la Liga y cambia Kizuna.'),
@@ -305,7 +309,7 @@ const TUTOS = {
   e.stopImmediatePropagation(); e.preventDefault();
 }, { capture: true, passive: false }));
 // En el tutorial de inicio el equipo no puede caer: todo sale siempre igual.
-setInterval(() => { const T2 = window.tuto; if (T2 && T2.activo && T2.k === 'inicio' && typeof E !== 'undefined') E.equipo.forEach((id) => { const c = E.cr[id]; if (c && c.vida < st(c).vida * 0.7) c.vida = st(c).vida; }); }, 200);
+setInterval(() => { const T2 = window.tuto; if (T2 && T2.activo && T2.k === 'inicio' && typeof E !== 'undefined' && E.profMax < 6) E.equipo.forEach( /* solo en las primeras fases: dejando el tutorial sin tocar, el equipo era inmortal para siempre */(id) => { const c = E.cr[id]; if (c && c.vida < st(c).vida * 0.7) c.vida = st(c).vida; }); }, 200);
 const ORDEN_TUTOS = ['dex', 'mejoras', 'misiones', 'hab', 'jardin', 'mapa', 'arcon', 'maz', 'cubo', 'aldea'];
 window.tuto = { activo: false, i: 0, k: 'inicio' };
 function empezarTutorial(k = 'inicio') { if (k === 'inicio' ? E.tutoHecho : (E.tutos || {})[k]) return; window.tuto = { activo: true, i: 0, k }; setTimeout(pintarTutorial, k === 'inicio' ? 1500 : 300); }
@@ -343,4 +347,4 @@ setInterval(() => { const T2 = window.tuto; if (!T2.activo) {
     E.tutos = E.tutos || {}; if (E.tutos.const) E.tutos.mejoras = 1;
     if (E.tutosV !== 2) { E.tutosV = 2; for (const k of ORDEN_TUTOS) if (nivDesb(k) && k !== 'mejoras') E.tutos[k] = 1; } // partidas de antes: no repetir lo que ya conocían
     const k = ORDEN_TUTOS.find((q) => nivDesb(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') return; /* espera a que cierres el menú (antes te lo cerraba de golpe) */ empezarTutorial(k); } return; }
-  const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) return sigTutorial(); if (p.botonTras && !p.boton && Date.now() - T2.t0 > p.botonTras * 1000) { const d = document.getElementById('tuto'); if (d && !d.querySelector('[data-a=sig]')) d.querySelector('.tuto-pie span').innerHTML = '<button data-a="sig">Siguiente</button>'; } colocarTutorial(); }, 250);
+  const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) return sigTutorial(); if (!p.boton && Date.now() - T2.t0 > (p.botonTras || 60) * 1000) { /* red de seguridad: ningún paso se queda sin salida (a los 60 s sale «Siguiente» aunque el paso no lo tuviera previsto) */ const d = document.getElementById('tuto'); if (d && !d.querySelector('[data-a=sig]')) d.querySelector('.tuto-pie span').innerHTML = '<button data-a="sig">Siguiente</button>'; } colocarTutorial(); }, 250);

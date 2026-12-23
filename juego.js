@@ -21,7 +21,8 @@ function estadoNuevo() {
     equipo: [], caja: [], cr: {}, huevos: [], inv: [], mejoras: {}, dex: {}, maz: null, ultimo: Date.now() };
 }
 function cargar() { const txt = localStorage.getItem(CLAVE); try { const e = JSON.parse(txt); if (e && e.v === 2) return e; } catch {} if (txt) try { localStorage.setItem(CLAVE + '-roto', txt); } catch {} return null; } // si la partida no se puede leer, se guarda una copia antes de empezar otra (si no, el guardado de los 10 s la machacaba)
-function guardar() { E.ultimo = Date.now(); localStorage.setItem(CLAVE, JSON.stringify(E, (k, v) => (k[0] === '_' ? undefined : v))); }
+let _avisoGuardar = 0; /* si el navegador no deja guardar (almacenamiento lleno o modo privado), se avisa en vez de perder la partida en silencio */
+function guardar() { if (window.ES_WEB && !window._arrancado) return; /* antes de arrancar no se guarda: si no, ocultar la página a media carga borraba el tiempo de ausencia */ E.ultimo = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(E, (k, v) => (k[0] === '_' ? undefined : v))); } catch (e) { if (Date.now() > _avisoGuardar) { _avisoGuardar = Date.now() + 120000; if (typeof aviso === 'function') aviso('No se puede guardar la partida: el almacenamiento del navegador está lleno o bloqueado', '#ff8a7a'); } } }
 let E = cargar() || estadoNuevo();
 // Las conversiones de partidas antiguas van antes de los filtros de abajo: si no, los objetos y Kizuna de antes se borraban sin llegar a convertirse.
 // Objetos de antes (gemas, píldoras y auras) pasan a las 8 piezas
@@ -66,13 +67,15 @@ const nombrePlanta = (d) => { const z = Math.floor(d / PLANTAS_POR_ZONA); return
 // Números del equilibrio de los enemigos en un solo sitio (las simulaciones los cambian para comparar).
 // Ajustado con simulaciones (23-12): desde Difícil la vida enemiga crece algo menos por fase y cada dificultad multiplica menos (antes x2,2 de vida y la partida se quedaba parada en Difícil);
 // el oro de las fases ya no vuelve a casi cero al cambiar de dificultad, y caen más runas (las habilidades eran el cuello de botella). Valores de antes: prVidaDif 1.019, prAtqDif 1.013, difVida 2.2, difAtq 1.7, difDef 1.5, runaBicho 0.008, runaJefe 0.25.
-const AJUSTE = { prVida: 1.019, prAtq: 1.013, prVidaDif: 1.015, prAtqDif: 1.010, difVida: 1.5, difAtq: 1.3, difDef: 1.2, oroFaseDif: true, runaBicho: 0.02, runaJefe: 0.4, kDef: 6, atqEnem: 1 }; // kDef: defensa de tu equipo frente al nivel del atacante (0 = como antes: casi inmune desde Normal acto 5)
+const AJUSTE = { prVida: 1.019, prAtq: 1.013, prVidaDif: 1.015, prAtqDif: 1.010, difVida: 1.5, difAtq: 1.3, difDef: 1.2, oroFaseDif: true, runaBicho: 0.02, runaJefe: 0.4, kDef: 6, atqEnem: 1, jefeRampa: 14 }; // kDef: defensa de tu equipo frente al nivel del atacante (0 = como antes: casi inmune desde Normal acto 5)
+// Primeros jefes de verdad (fases 6 a jefeRampa, solo en Normal): en la fase 6 les llegan a la vez dos niveles más, la forma evolucionada, tres habilidades y un acompañante; para que ese escalón no tumbe al jugador en el minuto 3, su ataque empieza al 75 % y sube fase a fase hasta el 100 %.
+const suaveJefe = () => (!E.dif && AJUSTE.jefeRampa > 5 && E.prof >= 5 && E.prof < AJUSTE.jefeRampa ? 0.75 + 0.25 * (E.prof - 5) / (AJUSTE.jefeRampa - 5) : 1);
 function multEtapa(c) { const F = LINEAS[c.linea].formas.length, e = etapaDe(c); if (c.salvaje || F >= 3) return ETAPA_MULT[e]; return F === 2 ? [1.1, 1.7][e] : c.nivel >= 30 ? 1.7 / 1.45 : 1; }
 function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = multEtapa(c);
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < PLANTAS_POR_ZONA ? 1.4 + 1.2 * (E.prof / PLANTAS_POR_ZONA) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prVidaDif : AJUSTE.prVida, Math.max(0, pr - 60)); atq *= AJUSTE.atqEnem * (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prAtqDif : AJUSTE.prAtq, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(AJUSTE.difVida, E.dif); atq *= Math.pow(AJUSTE.difAtq, E.dif); def *= Math.pow(AJUSTE.difDef, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < PLANTAS_POR_ZONA ? 1.4 + 1.2 * (E.prof / PLANTAS_POR_ZONA) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prVidaDif : AJUSTE.prVida, Math.max(0, pr - 60)); atq *= AJUSTE.atqEnem * (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) * suaveJefe() : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prAtqDif : AJUSTE.prAtq, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(AJUSTE.difVida, E.dif); atq *= Math.pow(AJUSTE.difAtq, E.dif); def *= Math.pow(AJUSTE.difDef, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -134,7 +137,7 @@ function aMochila(it) {
   E.inv.push(it);
   if (E.inv.length > huecosMochila()) {
     E.inv.sort((a, b) => b.r - a.r || b.poder - a.poder);
-    const peor = E.inv.pop(); E.oro += valorVenta(peor); aviso(`Mochila llena: ${peor.nombre} vendido (+${fmt(valorVenta(peor))})`);
+    const peor = E.inv.pop(); E.oro += valorVenta(peor); aviso(`Mochila llena: ${peor.nombre} vendido (+${fmt(valorVenta(peor))} oro)`);
   }
   sucio = true;
 }
@@ -171,12 +174,19 @@ const S = { fase: 'elegir', t: 0, cam: 0, lado: 1, ladoObj: 1, yawMag: YAW_LADO,
 const rts = {};
 function RT(id) { return rts[id] || (rts[id] = { x: AN / 2, yaw: 0, tAtq: Math.random(), tH1: 2, tH2: 4, flash: 0, anim: null, tAnim: 0, evo: 0 }); }
 let T = 0, fondo = null;
+// Día de calendario de aquí (no UTC): las misiones, las entradas de mazmorra y el aporte del gremio se renuevan a medianoche y no a la 1 o las 2 de la madrugada.
+const desfaseLocal = () => new Date().getTimezoneOffset() * 60000, diaLocal = () => new Date(Date.now() - desfaseLocal()).toISOString().slice(0, 10);
 
 function flotar(x, y, txt, col, tam) { S.flot.push({ x: x * 2, y: y * 2, txt: String(txt), col, tam: tam || 13, t: 0.9 }); }
 function chispas(x, y, col, n, v) {
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, k = (0.3 + Math.random() * 0.7) * (v || 40); S.part.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k - 15, t: 0.35 + Math.random() * 0.3, col, g: 90 }); }
 }
 const equipoVivo = () => E.equipo.map((id) => E.cr[id]).filter((c) => c.vida > 0);
+// Descanso en el jardín: quien sale del equipo herido o caído no vuelve curado al momento; se recupera del todo tras DESCANSO segundos de juego fuera
+// (antes, sacar y meter a un Kizuna en pleno jefe lo curaba y lo resucitaba gratis, sin límite).
+const DESCANSO = 60, _salioT = {};
+function saleDelEquipo(c) { if (c) _salioT[c.id] = { t: T, v: Math.max(0, c.vida || 0) / (st(c).vida || 1) }; }
+function entraEnEquipo(c) { const q = _salioT[c.id], v = st(c).vida; delete _salioT[c.id]; if (!q || T - q.t >= DESCANSO || T < q.t) { c.vida = v; return; } c.vida = Math.min(v, v * (q.v + (1 - q.v) * (T - q.t) / DESCANSO)); if (c.vida < v * 0.99) aviso(`${nombreDe(c)} aún no se ha recuperado: en el jardín se cura del todo en un minuto`, '#ffb070'); }
 const arranque = () => Math.max(0, 1 - (E.profMax || 0) / PLANTAS_POR_ZONA) * (E.dif ? 0 : 1); // 1 al empezar el juego y 0 al acabar el primer acto: el principio va más deprisa
 const velMarcha = () => (1 + 0.06 * mej('zancada')) * (1 + 0.6 * arranque());
 const altoDe = (c) => formaDe(c).t * formaDe(c).ry * KE * (c.jefe ? ESC_JEFE : 1);
@@ -184,7 +194,7 @@ const altoDe = (c) => formaDe(c).t * formaDe(c).ry * KE * (c.jefe ? ESC_JEFE : 1
 // ---------- exploración ----------
 function nuevaPlanta(prof) {
   const nueva = prof > E.profMax; E.prof = Math.max(0, prof); if (nueva) for (let d = E.profMax; d < E.prof; d++) premioFase(d); E.profMax = Math.max(E.profMax, E.prof);
-  E.maz = generarMazmorra(E.prof); fondo = crearFondo(zonaDe(E.prof));
+  E.maz = generarMazmorra(E.prof); fondo = crearFondo(zonaDe(E.prof)); precargaZona(E.prof);
   S.enemigos = []; S.proy = []; S.prop = null; S.fundido = 1;
   aviso(`${nombrePlanta(E.prof)} · salvajes nv. ${nivelProf(E.prof)}`, '#ffd36b'); sucio = true;
   siguiente();
@@ -212,7 +222,7 @@ function entrarSala(cel) {
   S.enemigos = lista.map((c, j) => ({ c, n: 50 + j, x: AN / 2 + S.ladoObj * 300, yaw: 0, flash: 0, anim: null, tAnim: 0, tAtq: 0.9 + Math.random() * 0.7 + j * 0.3, tH1: 5, tH2: 9, ko: 0, entra: 1 }));
   S.enemigos.forEach((e) => { if (e.c.jefe && E.prof >= PLANTAS_POR_ZONA) e.escudo = st(e.c).vida * 0.25; }); // en el primer acto los jefes van sin escudo
   if (cel.tipo === 'jefe') aviso(`¡${nombreDe(lista[0])} guarda la salida!`, '#ff7a6a');
-  S.fase = 'combate';
+  S.fase = 'combate'; precargaCombate();
 }
 
 // ---------- combate ----------
@@ -311,11 +321,11 @@ function actualizar(dt) {
 
   // huevos
   for (let i = E.huevos.length - 1; i >= 0; i--) {
-    const h = E.huevos[i]; h.t -= dt;
+    const h = E.huevos[i]; h.t -= dt; if (h.t < 20) precargaEclosion(h.linea); /* su arte, pedido unos segundos antes */
     if (h.t > 0) continue;
     if (E.equipo.length >= huecosEquipo() && E.caja.length >= MAX_CAJA) { h.t = 20; if (!h.avisado) { h.avisado = 1; aviso('Jardín lleno: el huevo espera en el nido. Libera algún Kizuna en el Criadero.', '#ffb070'); } continue; } // no se pierde
     E.huevos.splice(i, 1);
-    const c = crearCriatura(h.linea, h.nivel || 5); /* las crías nacen al 95 % del nivel de sus padres (lo guarda el huevo); los demás, a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; if (h.genes) { const { mut, ...gg } = h.genes; c.genes = gg; c.mut = mut || 0; verStats++; }
+    const c = crearCriatura(h.linea, h.nivel || 5); /* las crías nacen al 95 % del nivel de sus padres (lo guarda el huevo); los demás, a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; { const gh = h.genes || h.genesFijos; /* genesFijos: los del huevo de un intercambio (no ocupa incubadora) */ if (gh) { const { mut, ...gg } = gh; c.genes = gg; c.mut = mut || 0; verStats++; } }
     if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.oro += 200; }
     aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
   }
@@ -403,7 +413,14 @@ function dibujarFxM() {
   for (const f of S.fxM) { const im = fxMovil(f.el, f.k); if (!im) continue; const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)), c = im.naturalHeight, fr = Math.min(n - 1, Math.floor((T - f.t0) / f.dur * n)), d = (f.zona ? 190 : 96) * f.esc;
     g.save(); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.95; g.drawImage(im, fr * c, 0, c, c, Math.round(f.x - d / 2), Math.round(f.y - d * 0.9), d, d); g.restore(); }
 }
-for (const el in FX_TIPOS_M) for (const k of ['basico', 'impacto', 'golpe', 'zona', 'rafaga', 'cond', 'condz', 'cura', 'curaz', 'escudo', 'escudoz', 'poder']) imagenArte(`efectos-movil/${el}/${k}.png`);
+// Los efectos se piden cuando van a verse: los del equipo y los de los rivales del combate que empieza (antes se bajaban los 120 de los diez tipos al abrir el juego: 16 MB).
+function precargaCombate() { if (!window.MOVIL) return; const L = []; for (const c of [...E.equipo.map((id) => E.cr[id]), ...(S.enemigos || []).map((e) => e.c)]) { if (!c || !LINEAS[c.linea]) continue; const el = elemDe(c); L.push(hojaHD(formaDe(c)), `efectos-movil/${el}/basico.png`, `efectos-movil/${el}/impacto.png`); for (const x of skillsDe(c)) L.push(`efectos-movil/${el}/${x.d.k}.png`); } precargar(L); }
+// Al entrar en una fase se piden ya las especies que pueden salir en ella (unas tres por acto), los huevos que tengas y, lo último, el fondo de tu jardín.
+function precargaZona(prof) { if (!window.MOVIL) return; const L = []; for (const id of zonaDe(prof).salvajes || []) { if (!LINEAS[id]) continue; void LINEAS[id].formas[0]._img; L.push(hojaHD(formaDe({ linea: id, nivel: nivelProf(prof), salvaje: true })), `efectos-movil/${LINEAS[id].elem}/basico.png`, `efectos-movil/${LINEAS[id].elem}/impacto.png`); } for (const hv of E.huevos || []) if (LINEAS[hv.linea]) L.push(`iconos/huevos/${LINEAS[hv.linea].elem}.png`); if (prof % PLANTAS_POR_ZONA >= PLANTAS_POR_ZONA - 3) { const i = ZONAS.indexOf(zonaDe(prof + 3)); if (i >= 0) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`fondos-hd-w/combate/${(i % 10) + 1}/${n}.webp`); } /* al final de un acto, el fondo del siguiente */ if (S.jardEl) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`jardin-hd-w/${S.jardEl}/${n}.webp`); precargar(L); }
+// Arte de la eclosión de un tipo (tira del huevo, cáscara y sombra) y la hoja del Kizuna que va a salir.
+function precargaEclosion(linea) { if (!LINEAS[linea]) return; const el = LINEAS[linea].elem; precargar([`efectos-movil/eclosion/${el}.png`, `efectos-movil/eclosion/${el}-cascara.png`, 'efectos-movil/eclosion/sombra.png', window.MOVIL ? hojaHD(LINEAS[linea].formas[0]) : null]); }
+// Partida nueva: mientras pasa la intro se piden los cuatro huevos iniciales y el arte de su eclosión.
+function precargaIniciales() { const L = INICIALES.map((id) => `iconos/huevos/${LINEAS[id].elem}.png`); for (const id of INICIALES) L.push(`efectos-movil/eclosion/${LINEAS[id].elem}.png`, `efectos-movil/eclosion/${LINEAS[id].elem}-cascara.png`); L.push('efectos-movil/eclosion/sombra.png'); precargar(L); }
 function dibujarProyectil(p) {
   if (p.t0 > 0) return;
   { const imB = fxMovil(p.elem, 'basico'); if (imB) { if (p.o && p.o.k) return; const u = Math.min(1, p.t / p.dur); if (u >= 1) return; const tx = p.ref.x, ty = SUELO - altoDe(p.ref.c), c = imB.naturalHeight, n = Math.round(imB.naturalWidth / c), fr = Math.floor(T * 14) % n, x = p.x0 + (tx - p.x0) * u, y = p.y0 + (ty - p.y0) * u - Math.sin(u * 3.14) * 9; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (tx < p.x0) g.scale(-1, 1); g.drawImage(imB, fr * c, 0, c, c, -24, -24, 48, 48); g.restore(); return; } }
@@ -440,8 +457,8 @@ function dibujarCamino() {
 }
 // Efectos dibujados: efectos/<elemento>-<tipo>.png, tiras de celdas de 64.
 const FX = {};
-for (const el in ELEMENTOS) for (const t of ['basico', 'impacto', 'habilidad1', 'habilidad2']) { const im = new Image(); im.src = `efectos/${el}-${t}.png`; FX[el + t] = im; }
-const fx = (el, t) => { const im = FX[el + t]; return im && im.complete && im.naturalWidth ? im : null; };
+const fx = (el, t) => { let im = FX[el + t]; if (!im) { im = FX[el + t] = new Image(); im.src = `efectos/${el}-${t}.png`; } return im.complete && im.naturalWidth ? im : null; }; /* cada tira se pide la primera vez que se usa */
+if (!window.ES_WEB) for (const el in ELEMENTOS) for (const t of ['basico', 'impacto', 'habilidad1', 'habilidad2']) fx(el, t); /* en el PC, todas ya */
 function cuadroFx(im, n, x, y, voltear) {
   const k = im.naturalWidth / 64; g.save(); g.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); if (voltear) g.scale(-1, 1);
   g.drawImage(im, (Math.min(n, k - 1) | 0) * 64, 0, 64, 64, -16, -16, 32, 32); g.restore();
@@ -486,9 +503,11 @@ function dibujar() {
 function elegirInicial(lineaId) {
   const c = crearCriatura(lineaId, 1); E.equipo = [c.id]; // el primero empieza a nivel 1 y sube poco a poco (los demás nacen a nivel 5)
   S.nace = lineaId; S.fase = 'nacer'; S.t = 0; document.getElementById('elegir').style.display = 'none'; sucio = true;
+  precargaEclosion(lineaId); precargaZona(0); /* mientras eclosiona se piden su hoja y los primeros rivales */
 }
 // Un huevo tarda 4 h en Normal, 8 en Difícil, 16 en Infernal y 24 en Hardcore (corre también con el juego cerrado).
-function tiempoHuevo() { return [4, 8, 16, 24][Math.min(3, E.dif || 0)] * 3600; }
+// Incubación: 4, 8, 16 o 24 h según la dificultad a la que pertenece la especie (antes, según la dificultad puesta en ese momento: bastaba pasar a Normal antes de criar para que un huevo de Hardcore tardase 4 h).
+function tiempoHuevo(linea) { let n = 0; try { n = (linea && numDex[linea]) || 0; } catch (e) { n = 0; } /* numDex (progreso.js): número de Kizunadex de la especie; 25 por dificultad */ return [4, 8, 16, 24][Math.min(3, n ? Math.floor((n - 1) / 25) : E.dif || 0)] * 3600; }
 const textoTiempo = (s) => { s = Math.max(0, Math.ceil(s)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return hh ? `${hh} h ${mm} min` : mm ? `${mm} min` : `${s} s`; };
 function sinConexion() {
   const fuera = Math.max(0, (Date.now() - (E.ultimo || Date.now())) / 1000);
@@ -530,7 +549,7 @@ function cuadro() {
   if (!PRUEBA) requestAnimationFrame(cuadro);
 }
 window.addEventListener('load', () => {
-  arrancar();
+  arrancar(); window._arrancado = true;
   if (PRUEBA) setInterval(cuadro, 16); else requestAnimationFrame(cuadro);
   setInterval(guardar, 10000);
 });
@@ -636,7 +655,7 @@ function criar(a, b) {
   const genes = {}, ks = ['vida', 'atq', 'def', 'vel']; for (const k of ks) { const hi = Math.max(a.genes[k], b.genes[k]), lo = Math.min(a.genes[k], b.genes[k]); genes[k] = Math.random() < pMejor ? hi : lo; }
   let mut = 0; for (let i = 0; i < 3; i++) { const p = Math.random() < 0.5 ? a : b; if ((p.mut || 0) < 20 && Math.random() < pMut) { genes[elige(ks)] += 2; mut++; } }
   genes.mut = (a.mut || 0) + (b.mut || 0) + mut; if (mut) aviso(`¡Mutación! (+${2 * mut} en los genes)`, '#c77dff');
-  E.huevos.push({ linea: Math.random() < 0.5 ? a.linea : b.linea, t: tiempoHuevo(), genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
+  const lnH = Math.random() < 0.5 ? a.linea : b.linea; E.huevos.push({ linea: lnH, t: tiempoHuevo(lnH), genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
 // Jardín: escena con los bichos sueltos; acariciarlos sube la afinidad.
 S.verJardin = false; const jard = {}; let fondoJardin = null;
@@ -754,8 +773,8 @@ function pintarAuraOscura(c, r) {
   if (Math.random() < 0.7) S.part.push({ x: r.x + (Math.random() - 0.5) * an * 2.4, y: SUELO - Math.random() * hh, vx: (Math.random() - 0.5) * 10, vy: -40 - Math.random() * 40, t: 0.5, col: Math.random() < 0.6 ? '#3a0a4a' : '#ff3a6a', g: 0 });
 }
 
-for (const elem of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${elem}.png`);
-['iconos/huevo.png', 'ui/burbuja.png', 'iconos/cofre-runa.png', 'efectos/aura-jefe.png', 'efectos/cura.png', 'efectos/escudo.png', 'efectos/potenciar.png', 'efectos/estado.png'].forEach(imagenArte); for (let r = 0; r < 10; r++) { imagenArte(`iconos/cofre-${r}.png`); imagenArte(`efectos/aura-${r}.png`); } for (const id in LINEAS) imagenArte(`sprites/anim/${id}.png`);
+['iconos/huevo.png', 'ui/burbuja.png', 'iconos/cofre-runa.png', 'efectos/aura-jefe.png', 'efectos/cura.png', 'efectos/escudo.png', 'efectos/potenciar.png', 'efectos/estado.png'].forEach(imagenArte);
+if (!window.ES_WEB) { for (const elem of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${elem}.png`); for (let r = 0; r < 10; r++) { imagenArte(`iconos/cofre-${r}.png`); if (r < 5) imagenArte(`efectos/aura-${r}.png`); /* las auras 5-9 no existen: se pedían y fallaban */ } for (const id in LINEAS) imagenArte(`sprites/anim/${id}.png`); } /* en el navegador cada imagen se pide cuando hace falta */
 
 // Cría desde el jardín: arrastra dos bichos al cercado. Un clic sin arrastrar los acaricia.
 S.corral = [];
@@ -823,7 +842,7 @@ function premioFase(d) {
     const oa = Math.round(p.oro * 2 * (1 + 0.25 * mej('oro_acto'))), xa = Math.round(200 * nivelProf(d) * (1 + 0.25 * mej('exp_acto'))); E.oro += oa; E.equipo.forEach((id) => darExp(E.cr[id], xa));
     aviso(`¡Acto ${Math.floor(d / PLANTAS_POR_ZONA) + 1} completado! +${fmt(oa)} oro y +${fmt(xa)} exp`, '#ffd36b');
   }
-  if (p.huevo) { E.huevos.push({ linea: elige(zonaDe(d).salvajes), t: tiempoHuevo() }); aviso('¡Recompensa: un huevo!', '#ffd36b'); }
+  if (p.huevo) { const lnH = elige(zonaDe(d).salvajes); E.huevos.push({ linea: lnH, t: tiempoHuevo(lnH) }); aviso('¡Recompensa: un huevo!', '#ffd36b'); }
   if (p.runa) darRuna(); if (p.objeto) darObjeto(forzarRareza(nivelProf(d) + 2, p.objeto)); if (p.piedra) darPiedra(); if (p.incubadora) E.incubadoras = (E.incubadoras || 0) + 1;
 }
 // ---------- Materiales (para el cubo) ----------
@@ -879,6 +898,7 @@ function reproducirEclosion(elem, rapida, offset) {
 }
 let acSfx = null;
 function sfx(tipo) {
+  if (E.mudo) return;
   try { acSfx = acSfx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const ac = acSfx, t = ac.currentTime, sal = ac.createGain(); sal.connect(ac.destination);
   const tono = (f, t0, d, tipo2, v, f2) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = tipo2; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(v, t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0005, t0 + d); o.connect(gn); gn.connect(sal); o.start(t0); o.stop(t0 + d + 0.05); };
@@ -952,7 +972,7 @@ function fotogramaEclosion(t) {
   if (t < 9.6) return 16 + Math.min(2, Math.floor((t - 9) / 0.2));  // 17-19 salta la cáscara
   return 19 + Math.min(4, Math.floor((t - 9.6) / 0.28));            // 20-24 destello y fragmentos
 }
-for (const el of Object.keys(ELEMENTOS)) imagenArte(`efectos/eclosion/${el}.png`);
+if (!window.ES_WEB) for (const el of Object.keys(ELEMENTOS)) imagenArte(`efectos/eclosion/${el}.png`);
 
 // La ventana se ensancha por un lado para mostrar los cofres fuera de la franja.
 ipcRenderer.on('lado', (_e, lado, px) => {
@@ -1046,9 +1066,9 @@ function pintarPelota() {
       e.stopImmediatePropagation();
       pelota.vx = (Math.random() < 0.5 ? -1 : 1) * 110; pelota.vy = 150; pelota.hasta = Date.now() + 8000;
       if (Date.now() - (E.jJuego || 0) > JUEGO_CD) { E.jJuego = Date.now(); setTimeout(() => { [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl).forEach((id) => { const c = E.cr[id], j = jard[id]; c.afinidad = Math.min(100, (c.afinidad || 0) + 2); if (j) flotar(j.x, SUELO - 30, '♥ ' + Math.floor(c.afinidad), '#ff8ab0', 12); }); sucio = true; }, 8000); aviso('¡A jugar con la pelota!', '#ff8ab0'); }
-      else aviso('Juegan con la pelota (la afinidad sube cada 5 min)', '#c8c0d8');
+      else aviso('Juegan con la pelota (la amistad sube cada 5 min)', '#c8c0d8');
     }
   }, true);
   esc.addEventListener('mousemove', (e) => { if (!S.verJardin) return; const [x, y] = pos(e); esc.style.cursor = (x > PLATOS[0] - 16 && x < PLATOS[2] + 16 && y > SUELO - 20) || (Math.abs(x - pelota.x) < 12 && y > SUELO - 26 - pelota.y) ? 'pointer' : ''; });
 }
-for (const d of ['norte', 'sur', 'este', 'oeste']) for (let r = 0; r < 10; r++) imagenArte(`iconos/gemas/${d}-${r}.png`);
+if (!window.ES_WEB) for (const d of ['norte', 'sur', 'este', 'oeste']) for (let r = 0; r < 10; r++) imagenArte(`iconos/gemas/${d}-${r}.png`);

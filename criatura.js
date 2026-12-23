@@ -71,6 +71,7 @@ function cuerpo(g, tipo, cx, cy, w, b, t) {
 function pintarCriatura(dest, f, px, py, yaw, t, o) {
   o = o || {};
   if (f._img && f._img.complete && f._img.naturalWidth) return pintarSprite(dest, f, px, py, yaw, t, o);
+  if (window.MOVIL && 'anim' in o && f._linea && pintarSpriteMovil(dest, f, px, py, yaw, t, o)) return; /* móvil: la hoja buena no espera a que llegue el dibujo pequeño */
   const g = gs; g.clearRect(0, 0, SPR, SPR);
   const cs = Math.cos(yaw), sn = Math.sin(yaw), fase = o.fase || 0, ko = o.anim === 'ko';
   const K = o.k || 1;
@@ -269,16 +270,19 @@ function fotogramaAnim2(o, t) {
 
 // Hojas nuevas del móvil (ChatGPT): 32 fotogramas de 128 por forma, pies a 8 px del borde; tamaños 64/88/112 px.
 const SPR_MOVIL = new Proxy({}, { get: () => 1 }); /* todas las líneas tienen ya su hoja nueva */
+// Hoja HD de una forma: sprites-hd-w/f/<línea>-<forma>.webp, 4096x512 (las genera herramientas/hojas-forma.py). Una por forma: el móvil solo baja y descomprime la que se ve (8 MB en memoria en vez de 25).
+const hojaHD = (f) => `sprites-hd-w/f/${f._linea}-${f._idx != null ? f._idx : f._fila}.webp`;
 function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
-  const hd = imagenArte(`sprites-hd-w/${f._linea}.webp`), im = hd && hd.naturalWidth ? hd : imagenArte(`sprites-movil/${f._linea}.png`); if (!im || !im.naturalWidth) return false; // HD si ya cargó; si no, la de siempre
-  const cel = im.naturalWidth / 32, s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * 1.2 * (o.e || 1); /* un 20 % más grandes para que luzca el HD (con 6 en combate no caben más) */
+  const fila = f._idx != null ? f._idx : f._fila; /* su número de forma (la fila del dibujo pequeño puede ser la de un sustituto mientras carga) */
+  const rHD = hojaHD(f), rMv = `sprites-movil/${f._linea}.png`, hd = imagenArte(rHD), im = hd || (ARTE[rMv] || ARTE[rHD]._mal ? imagenArte(rMv) : null); if (!im) return false; /* la hoja HD de esta forma; la pequeña solo si ya estaba en memoria o si la HD no existe (antes se bajaban siempre las dos: 1,6 MB por especie) */
+  const cel = hd ? hd.naturalWidth / 16 : im.naturalWidth / 32, s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * 1.2 * (o.e || 1); /* un 20 % más grandes para que luzca el HD (con 6 en combate no caben más) */
   let dx = 0; const u = o.u || 0, dir = s < 0 ? -1 : 1;
   if (o.anim === 'ataque') dx = Math.sin((1 - u / 0.22) * Math.PI) * 5; else if (o.anim === 'hab1' || o.anim === 'hab2') dx = Math.sin((1 - u / 0.45) * Math.PI) * 9;
   dest.save(); dest.imageSmoothingEnabled = im === hd; dest.imageSmoothingQuality = 'high'; /* el HD se suaviza al reducir; el píxel no */
   if (o.alfa != null) dest.globalAlpha = o.alfa;
   dest.filter = o.blanco ? 'brightness(0) invert(1)' : 'drop-shadow(0 0 1px #000) saturate(1.1)';
   dest.translate(Math.round(px + dx * dir), Math.round(py + H * 8 / 128)); if (s < 0) dest.scale(-1, 1);
-  dest.drawImage(im, fr * cel, f._fila * cel, cel, cel, -H / 2, -H, H, H);
+  if (hd) dest.drawImage(hd, (fr % 16) * cel, (fr >> 4) * cel, cel, cel, -H / 2, -H, H, H); /* hoja por forma: 16 fotogramas x 2 filas */ else dest.drawImage(im, fr * cel, fila * cel, cel, cel, -H / 2, -H, H, H);
   dest.restore(); return true;
 }
 function pintarSprite(dest, f, px, py, yaw, t, o) {
@@ -353,7 +357,22 @@ function pintarCofre(g, x, y, tam, col) {
 const ARTE = {};
 // Cuando una imagen termina de cargar, se repinta el menú abierto (si no, quedarían los dibujos provisionales).
 let _repintoArte = null;
-function imagenArte(src) { let im = ARTE[src]; if (im) im._uso = Date.now(); if (!im) { im = ARTE[src] = new Image(); im.onload = () => { clearTimeout(_repintoArte); _repintoArte = setTimeout(() => { if (typeof panelAbierto !== 'undefined' && panelAbierto && typeof pintarPanel === 'function') pintarPanel(); }, 150); }; im.src = src; im._uso = Date.now(); } return im.complete && im.naturalWidth ? im : null; }
+const _alCargarArte = () => { clearTimeout(_repintoArte); _repintoArte = setTimeout(() => { if (typeof sucio !== 'undefined') sucio = true; }, 150); }; /* con «sucio» y no pintando a mano: así se respeta que el menú no se repinte mientras se escribe en el chat */
+// Una imagen que falla (cobertura que se corta a media partida) se vuelve a pedir hasta dos veces, a los 8 y a los 16 s; si no existe, se queda marcada y ya no se pide más.
+const _fallosArte = {};
+const _falloArte = (src, im) => { im._mal = 1; const n = _fallosArte[src] = (_fallosArte[src] || 0) + 1; if (n <= 2 && im.getAttribute('src')) setTimeout(() => { if (ARTE[src] === im) delete ARTE[src]; }, 8000 * n); };
+function imagenArte(src) { let im = ARTE[src]; if (im) im._uso = Date.now(); if (!im) { im = ARTE[src] = new Image(); im.onload = _alCargarArte; im.onerror = () => _falloArte(src, im); im.src = src; im._uso = Date.now(); } return im.complete && im.naturalWidth ? im : null; }
+// Precarga en segundo plano: lo que va a verse enseguida (rivales de la zona, efectos del equipo…) se pide de 3 en 3, sin quitarle la red a lo que ya está en pantalla.
+// Antes el juego pedía todo su arte al abrirse (38 MB en el móvil); ahora cada imagen se pide cuando hace falta o un poco antes.
+const _colaArte = []; let _bajandoArte = 0;
+function precargar(lista) { for (const s of lista) if (s && !ARTE[s] && !_colaArte.includes(s)) _colaArte.push(s); _sigArte(); }
+function _sigArte() {
+  while (_bajandoArte < 3 && _colaArte.length) {
+    const s = _colaArte.shift(); if (ARTE[s]) continue;
+    const im = ARTE[s] = new Image(); let libre = false; const fin = () => { if (libre) return; libre = true; _bajandoArte--; _sigArte(); };
+    _bajandoArte++; im._uso = Date.now(); im.onload = () => { fin(); _alCargarArte(); }; im.onerror = () => { _falloArte(s, im); fin(); }; setTimeout(fin, 20000); /* una descarga colgada no para la cola */ im.src = s;
+  }
+}
 // Las hojas HD de los Kizuna ocupan de 8 a 25 MB cada una ya descomprimidas: las que llevan minuto y medio sin dibujarse se sueltan (si vuelven a hacer falta, salen de la caché del navegador).
 setInterval(() => { const ya = Date.now(); for (const k in ARTE) if (k.startsWith('sprites-hd-w/') && !k.includes('/perfil/') && ya - (ARTE[k]._uso || 0) > 90000) { ARTE[k].src = ''; delete ARTE[k]; } }, 20000);
 

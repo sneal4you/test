@@ -73,7 +73,7 @@
   const frentes = {}; function frenteJ(el) { const k = el || 'planta'; let im = frentes[k]; if (!im) { im = frentes[k] = new Image(); im.src = `jardin-movil/panorama/${k}/frente.png`; } return im.complete && im.naturalWidth ? im : null; }
   /* Fondos HD en memoria: solo los últimos (cada capa ocupa de 16 a 33 MB ya descomprimida); al salir de la lista se suelta su imagen. */
   const recordar = (M, k, v, tope) => { if (M.get(k) !== v || M.size > 1) { M.delete(k); M.set(k, v); } while (M.size > tope) { const [k0, v0] = M.entries().next().value; M.delete(k0); for (const [, im] of v0) im.src = ''; } };
-  const jardHD = new Map(); function jardinHD(el) { const k = el || 'planta'; let l = jardHD.get(k); if (!l) { l = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.src = `jardin-hd-w/${k}/${n}.webp`; return [n, im]; }); l.ims = l.map(([, im]) => im); } recordar(jardHD, k, l, 1); return l.ims.every((im) => im.complete && im.naturalWidth) ? l.ims : null; }
+  const jardHD = new Map(); function jardinHD(el) { const k = el || 'planta'; let l = jardHD.get(k); if (!l) { l = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.onerror = () => { if (im.getAttribute('src')) l.mal = 1; }; im.src = `jardin-hd-w/${k}/${n}.webp`; return [n, im]; }); l.ims = l.map(([, im]) => im); } recordar(jardHD, k, l, 1); jardinHD.mal = !!l.mal; return l.ims.every((im) => im.complete && im.naturalWidth) ? l.ims : null; }
   function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
   function pintarFondoM() {
     requestAnimationFrame(pintarFondoM);
@@ -86,7 +86,8 @@
     if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
     const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
     if (S.verJardin) { // jardín panorámico de su tipo (2880x1280, suelo a 900): se desplaza con el dedo de la zona del Criadero a la de la Casa
-      const jh = jardinHD(S.jardEl), cj = !jh && window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj || jh ? null : panoramaJ(S.jardEl); /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
+      const jh = jardinHD(S.jardEl), cj = !jh && window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj || jh || !jardinHD.mal ? null : panoramaJ(S.jardEl); /* la imagen entera (1,8 MB) solo si el HD no existe: antes se bajaba siempre mientras llegaba el HD */
+      if (!jh && !cj && !jardinHD.mal) { window.FONDO_FUERA = true; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); limpiaFrente(); return; } /* el HD está llegando: un instante de fondo oscuro, sin bajar otro fondo provisional */ /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
       if (cj || pm || jh) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15;
         const X = (f) => Math.round(-(ancho - W) / 2 - (panoV - 0.5) * (ancho - W) * f); // cada capa se desplaza según su distancia: el cielo casi nada, el camino entero
         window.panoPt = (px, py) => ({ x: X(1) + px * s, y: y0 + py * s, s }); // de un punto del panorama a la pantalla
@@ -218,9 +219,10 @@
     const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona);
     const n = i < 0 ? 1 : (i % 10) + 1;
     let hd = biomasHD.get(n);
-    if (!hd) hd = [['cielo', 'cielo'], ['lejos', 'muy-fondo'], ['cerca', 'fondo'], ['suelo', 'suelo']].map(([nombre, arch]) => { const im = new Image(); im._hd = 1; im.src = `fondos-hd-w/combate/${n}/${arch}.webp`; return [nombre, im, VEL_COMBATE[nombre]]; });
+    if (!hd) { const nuevo = hd = [['cielo', 'cielo'], ['lejos', 'muy-fondo'], ['cerca', 'fondo'], ['suelo', 'suelo']].map(([nombre, arch]) => { const im = new Image(); im._hd = 1; im.onerror = () => { if (im.getAttribute('src')) nuevo.mal = 1; }; im.src = `fondos-hd-w/combate/${n}/${arch}.webp`; return [nombre, im, VEL_COMBATE[nombre]]; }); }
     recordar(biomasHD, n, hd, 2);
     if (hd.every(([, im]) => im.complete && im.naturalWidth)) return hd; // en HD en cuanto ha cargado (sin pedir las normales: antes se volvían a crear en cada fotograma)
+    if (!hd.mal) return null; /* el HD está llegando: las capas normales (0,9 MB por bioma) solo se piden si el HD no existe */
     let capas = biomasMovil.get(n);
     if (!capas) capas = Object.entries(VEL_COMBATE).map(([nombre, velocidad]) => { const im = new Image(); im.src = `fondos-movil/combate/${n}-${nombre}.png`; return [nombre, im, velocidad]; });
     recordar(biomasMovil, n, capas, 2);
@@ -396,11 +398,14 @@
   if (window.ESPERA_TOQUE) {
     // Portada con barra de carga: se precargan las imágenes del principio y luego se puede tocar para empezar.
     const t = document.createElement('div'); t.id = 'toque'; t.innerHTML = '<div class="toque-txt">Cargando…</div><div class="carga"><i></i></div>'; document.body.append(t);
-    const LISTA = ['ui-movil/portada.jpg', ...['cielo', 'lejos', 'cerca', 'suelo', 'frente'].map((n) => 'fondos-movil/combate/1-' + n + '.png'), ...['ascuo', 'brotin', 'gotin', 'chispi', 'seti', 'pinzi'].map((n) => 'sprites-movil/' + n + '.png'),
-      ...['boton', 'boton-on', 'menu-marco', 'menu-cabecera', 'fase', 'oro', 'juego-marco', 'notif-fondo', 'pestana-on', 'pestana-bloq', 'casilla'].map((n) => 'ui-movil/' + n + '.png'), 'efectos-movil/fuego/basico.png', 'efectos-movil/agua/basico.png', 'efectos-movil/planta/basico.png'];
+    // Solo lo que se ve al empezar: la portada, los marcos de la interfaz, el fondo de la zona en la que estás y, si ya tienes partida, las hojas de tu equipo. Lo demás se pide cuando hace falta.
+    const zonaN = (() => { try { const i = E.equipo.length ? ZONAS.indexOf(zonaDe(E.prof)) : 0; return i < 0 ? 1 : (i % 10) + 1; } catch (e) { return 1; } })();
+    capasMovil(zonaN); /* crea ya las capas HD de esa zona: son las mismas imágenes que luego pinta el juego */
+    const LISTA = [...['ui-movil/portada.jpg', ...['boton', 'boton-on', 'menu-marco', 'menu-cabecera', 'fase', 'oro', 'juego-marco', 'notif-fondo', 'pestana-on', 'pestana-bloq', 'casilla'].map((n) => 'ui-movil/' + n + '.png')].map((src) => { const im = new Image(); im.src = src; return im; }),
+      ...(biomasHD.get(zonaN) || []).map(([, im]) => im), ...E.equipo.map((id) => E.cr[id]).filter((c) => c && LINEAS[c.linea]).map((c) => { const r = hojaHD(formaDe(c)); imagenArte(r); return ARTE[r]; })];
     let hechas = 0, listo = false; const t0 = Date.now(), barra = t.querySelector('.carga i'), txt = t.querySelector('.toque-txt');
     const avanza = () => { hechas++; barra.style.width = Math.round((hechas / LISTA.length) * 100) + '%'; if (hechas >= LISTA.length) setTimeout(() => { listo = true; t.classList.add('listo'); txt.textContent = 'Toca para empezar'; }, Math.max(0, 1200 - (Date.now() - t0))); };
-    LISTA.forEach((src) => { const im = new Image(); im.onload = im.onerror = avanza; im.src = src; });
+    LISTA.forEach((im) => { if (im.complete && im.naturalWidth) return avanza(); im.addEventListener('load', avanza, { once: true }); im.addEventListener('error', avanza, { once: true }); });
     setTimeout(() => { if (!listo) { listo = true; t.classList.add('listo'); barra.style.width = '100%'; txt.textContent = 'Toca para empezar'; } }, 8000); // con mala conexión no se queda cargando para siempre
     const empezar = () => { if (!window.ESPERA_TOQUE || !listo) return; (window.__acs || []).forEach((c) => c.state === 'suspended' && c.resume()); window.ESPERA_TOQUE = false; t.remove(); (window._colaToque || []).splice(0).forEach((f) => f()); };
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((ev) => t.addEventListener(ev, empezar));

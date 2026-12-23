@@ -2,7 +2,7 @@
 // De momento todo es local con jugadores simulados. "SERVIDOR" agrupa lo que más adelante irá a internet.
 
 const NPC_NOMBRES = ['Kaizo', 'Mirta', 'Zorrongo', 'Lunaria', 'Takeshi', 'Brisa', 'Vortex', 'Nayeli', 'Grumo', 'Sakura', 'Tifón', 'Ojeda', 'Rayko', 'Melva', 'Tanuki', 'Iker', 'Yuna', 'Bastian', 'Kira', 'Pumba', 'Sonia', 'Drako', 'Aitana', 'Neko', 'Ruperta', 'Hiro', 'Leire', 'Gorka', 'Miyu', 'Fausto', 'Noa', 'Kenji', 'Valkiria', 'Tito', 'Akane', 'Bruno', 'Esme', 'Ryu', 'Carmela', 'Zeta'];
-const FRASES = ['¿Alguien cambia un bicho de agua?', 'Acabo de evolucionar a mi primer bicho de tres formas', 'El jefe del acto 2 pega fortísimo', '¿Qué runas subís primero?', 'Busco gremio activo', 'Me ha salido un huevo dorado', '¿Alguien para un combate?', 'El Alto Mando está imposible esta semana', 'Vendo cristales del Norte', 'Buenas a todos', 'Las auras de jefe son una pasada', '¿Cuánta afinidad hace falta para evolucionar?', 'Mi Selvatrón ya es nivel 30', 'Racha de 7 victorias, a por el cofre'];
+const FRASES = ['¿Alguien cambia un Kizuna de agua?', 'Acabo de evolucionar a mi primer Kizuna de tres formas', 'El jefe del acto 2 pega fortísimo', '¿Qué runas subís primero?', 'Busco gremio activo', 'Me ha salido un huevo dorado', '¿Alguien para un combate?', 'El Alto Mando está imposible esta semana', 'Vendo cristales del Norte', 'Buenas a todos', 'Las auras de jefe son una pasada', '¿Cuánta amistad hace falta para evolucionar?', 'Mi Selvatrón ya es nivel 30', 'Racha de 7 victorias, a por el cofre'];
 const GREMIOS_NPC = ['Garras de Ámbar', 'Los Tormenta', 'Orden del Alba', 'Raíz Profunda', 'Marea Roja'];
 const LOGROS_GREMIO = [
   { id: 'caza', nombre: 'Cazadores', desc: 'Derrotar 2.000 enemigos entre todos', meta: 2000, premio: { oro: 20000 } },
@@ -21,7 +21,7 @@ function semillaAldea() {
 }
 E.aldea = E.aldea || semillaAldea();
 const A = E.aldea;
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => diaLocal();
 const npc = (id) => A.jugadores.find((j) => j.id === id);
 
 const SERVIDOR = {
@@ -50,30 +50,33 @@ function copiaNpc(b) { return { npc: true, linea: b.linea, nivel: b.nivel, genes
 function poderNpc(j) { return poderEquipo(j.equipo.map(copiaNpc)); }
 function retar(j) {
   if (S.duelo || S.fase === 'elegir') return;
-  S.duelo = j; S.proy = []; S.prop = null; S.paso = null; if (typeof limpiarEstados === 'function') limpiarEstados();
+  S.duelo = j; S.dueloCamino = false; S.proy = []; S.prop = null; S.paso = null; if (typeof limpiarEstados === 'function') limpiarEstados();
   S.nComb = (S.nComb || 0) + 1; // número de combate (para el detector de atasco)
   S.enemigos = j.equipo.map((b, k) => { const c = copiaNpc(b); c.vida = st(c).vida; return { c, n: 90 + k, x: AN / 2 + 300, yaw: 0, flash: 0, anim: null, tAnim: 0, tAtq: 1 + k * 0.3, tH1: 5, tH2: 9, ko: 0, entra: 1, cds: {} }; });
   E.equipo.forEach((id) => { const c = E.cr[id]; c.vida = st(c).vida; });
-  S.fase = 'combate'; S.t = 0; aviso(`¡Combate contra ${j.nombre}!`, '#ffd36b'); abrirPanel(false); // S.t: reloj del combate (límite LIMITE_COMBATE)
+  S.fase = 'combate'; S.t = 0; if (typeof precargaCombate === 'function') precargaCombate(); aviso(`¡Combate contra ${j.nombre}!`, '#ffd36b'); abrirPanel(false); // S.t: reloj del combate (límite LIMITE_COMBATE)
 }
 const _vic = victoria, _der = derrota;
 victoria = function () { if (S.duelo) return finDuelo(true); return _vic(); };
 derrota = function () { if (S.duelo) return finDuelo(false); return _der(); };
 
 // ---------- intercambios ----------
+const sumaGenes = (c) => { const g = (c && c.genes) || {}; return (g.vida || 0) + (g.atq || 0) + (g.def || 0) + (g.vel || 0); };
+// De los tuyos de esa especie se entrega el de peores genes (a igualdad, el de menos nivel): antes se iba el primero del jardín, aunque fuera el bueno, y sin decir cuál.
+const elegidoCambio = (o) => E.caja.map((id) => E.cr[id]).filter((c) => c && c.linea === o.pide).sort((a, b) => sumaGenes(a) - sumaGenes(b) || a.nivel - b.nivel)[0];
 function aceptarOferta(o) {
-  const mio = E.caja.map((id) => E.cr[id]).find((c) => c.linea === o.pide);
-  if (!mio) return aviso('No tienes ese bicho en el jardín');
+  const mio = elegidoCambio(o);
+  if (!mio) return aviso('No tienes ese Kizuna en el jardín');
   for (const t in mio.eq) if (mio.eq[t]) desequipar(mio, t); // su equipo vuelve a la mochila (antes se perdía con él)
   E.caja.splice(E.caja.indexOf(mio.id), 1); delete E.cr[mio.id];
-  E.huevos.push({ linea: o.da, t: tiempoHuevo() });
+  E.huevos.push({ linea: o.da, t: tiempoHuevo(o.da), genesFijos: o.genes }); /* los genes anunciados van en el huevo (antes se escribían encima de los de otro Kizuna del jardín) */
   A.ofertas = A.ofertas.filter((x) => x !== o); aviso(`Intercambio hecho: recibes un huevo de ${LINEAS[o.da].formas[0].nombre}`, '#8fffb0'); sucio = true;
 }
 function publicarOferta(c) {
   const j = elige(A.jugadores), ids = Object.keys(LINEAS);
   for (const t in c.eq) if (c.eq[t]) desequipar(c, t); // su equipo vuelve a la mochila
   E.caja.splice(E.caja.indexOf(c.id), 1); delete E.cr[c.id];
-  const ln = elige(ids); E.huevos.push({ linea: ln, t: tiempoHuevo() });
+  const ln = elige(ids); E.huevos.push({ linea: ln, t: tiempoHuevo(ln) });
   aviso(`${j.nombre} acepta tu ${formaDe(c).nombre} y te da un huevo de ${LINEAS[ln].formas[0].nombre}`, '#8fffb0'); sucio = true;
 }
 
@@ -147,15 +150,17 @@ function aCambio() {
   if (A.liga.elo == null) A.liga.elo = 1000;
   A.liga.camino = A.liga.camino || null;
 })();
+// Partidas antiguas: los rivales y las ofertas guardados pueden apuntar a especies que ya no existen (rompían la Liga y los Cambios al pintarse).
+{ const ids = Object.keys(LINEAS), vale = (l) => (LINEAS[l] ? l : ids[hashTxt(String(l)) % ids.length]); for (const j of A.jugadores) for (const b of j.equipo || []) b.linea = vale(b.linea); A.ofertas = (A.ofertas || []).filter((o) => LINEAS[o.da] && LINEAS[o.pide]); }
 SERVIDOR.ranking = () => [...A.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, elo: j.elo, gremio: j.gremio })), { id: 'yo', nombre: 'Tú', elo: A.liga.elo, gremio: A.gremio && A.gremio.nombre }].sort((a, b) => b.elo - a.elo);
 const esperado = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
 function finDuelo(gano) {
-  const j = S.duelo; S.duelo = null; const L = A.liga, K = 32, ea = esperado(L.elo, j.elo), d = Math.round(K * ((gano ? 1 : 0) - ea));
+  const j = S.duelo; S.duelo = null; const L = A.liga, K = 32, ea = esperado(L.elo, j.elo), d = Math.round(K * ((gano ? 1 : 0) - ea)), esCamino = !!(S.dueloCamino && L.camino), yaCampeon = L.diaCampeon === hoy(); S.dueloCamino = false; /* esCamino: solo cuentan para el Alto Mando los duelos contra el asiento que toca (antes valía ganar a cualquiera de la Clasificación con el camino abierto) */
   L.elo += d; j.elo -= d;
-  if (gano) { L.ganados++; const cuenta = d >= 4 || L.camino; if (cuenta) L.racha++; /* contra rivales muy flojos (casi no dan ELO) la racha no sube: si no, el cofre especial se farmeaba sin límite */ if (A.gremio) A.logros.duelos = (A.logros.duelos || 0) + 1; aviso(`Has ganado a ${j.nombre} (${d >= 0 ? '+' : ''}${d} ELO)` + (cuenta ? '' : ' · rival demasiado flojo: no suma racha'), '#8fffb0');
+  if (gano) { L.ganados++; const cuenta = d >= 4 || (esCamino && !yaCampeon); if (cuenta) L.racha++; /* contra rivales muy flojos (casi no dan ELO) la racha no sube: si no, el cofre especial se farmeaba sin límite */ if (A.gremio) A.logros.duelos = (A.logros.duelos || 0) + 1; aviso(`Has ganado a ${j.nombre} (${d >= 0 ? '+' : ''}${d} ELO)` + (cuenta ? '' : ' · rival demasiado flojo: no suma racha'), '#8fffb0');
     if (cuenta && L.racha % 10 === 0) { darObjeto(forzarRareza(nivelProf(E.prof) + 5, 4)); darRuna(); darRuna(); darPiedra(); aviso(`¡Racha de ${L.racha}! Cofre especial de liga`, '#ffd36b'); } }
   else { L.perdidos++; L.racha = 0; aviso(`${j.nombre} te ha ganado (${d} ELO)`, '#ff9a8a'); }
-  if (L.camino) { if (gano) { L.camino.paso++; if (L.camino.paso >= 5) { L.campeon = (L.campeon || 0) + 1; L.camino = null; aviso('¡Has vencido al Alto Mando! Eres campeón', '#ffd36b'); darObjeto(forzarRareza(nivelProf(E.prof) + 8, 4)); darPiedra(); darPiedra(); } else aviso(`Avanzas: te enfrentas al puesto ${5 - L.camino.paso}`, '#ffd36b'); } else { aviso('Quedas fuera del Alto Mando', '#ff9a8a'); L.camino = null; } }
+  if (esCamino) { if (gano) { L.camino.paso++; if (L.camino.paso >= 5) { L.campeon = (L.campeon || 0) + 1; L.camino = null; if (yaCampeon) aviso('¡Has vencido otra vez al Alto Mando! El premio de campeón es uno al día', '#ffd36b'); else { L.diaCampeon = hoy(); aviso('¡Has vencido al Alto Mando! Eres campeón', '#ffd36b'); darObjeto(forzarRareza(nivelProf(E.prof) + 8, 4)); darPiedra(); darPiedra(); } /* un premio de campeón al día: el Alto Mando no sube de nivel y se podía repetir sin límite */ } else aviso(`Avanzas: te enfrentas al puesto ${5 - L.camino.paso}`, '#ffd36b'); } else { aviso('Quedas fuera del Alto Mando', '#ff9a8a'); L.camino = null; } }
   E.equipo.forEach((id) => { const c = E.cr[id]; c.vida = st(c).vida; }); sucio = true; if (L.camino) { S.fase = 'liga'; S.enemigos = []; setTimeout(() => { if (A.liga.camino && S.fase === 'liga') retarSiguiente(); }, 2500); } else salirLiga();
 }
 let ligaTab = 'mando';
@@ -167,25 +172,25 @@ aLiga = function () {
     const paso = L.camino ? L.camino.paso : -1;
     const asientos = [4, 3, 2, 1, 0].map((pos, k) => { const x = top5[pos], j = npc(x.id), act = paso === k, hecho = paso > k;
       return h('div', { class: 'asiento' + (act ? ' actual' : '') + (hecho ? ' hecho' : '') }, h('b', null, `${pos === 0 ? 'Campeón' : 'Alto Mando ' + (pos + 1)}`), h('div', { class: 'eq-mando' }, j.equipo.map((b) => retrato(LINEAS[b.linea].formas[Math.min(LINEAS[b.linea].formas.length - 1, b.nivel >= 20 ? 2 : b.nivel >= 8 ? 1 : 0)]))), h('span', null, `${x.nombre} · ${x.elo} ELO`),
-        act ? h('button', { class: 'activo', onclick: () => retar(j) }, 'Luchar') : hecho ? h('small', null, '✓ vencido') : null); });
+        act ? h('button', { class: 'activo', onclick: () => { if (S.duelo || S.fase === 'elegir' || S.fase === 'nacer') return; if (!S.modoLiga) { S.modoLiga = true; fondoAventura = fondo; fondo = crearFondo(ZONA_LIGA); S.enemigos = []; S.proy = []; S.prop = null; S.paso = null; S.fase = 'liga'; } /* camino que quedó a medias al cerrar el juego: se vuelve a la arena */ retarSiguiente(); } }, 'Luchar') : hecho ? h('small', null, '✓ vencido') : null); });
     return [sub, cab, h('p', { class: 'tenue mini' }, 'Vence uno tras otro del 5.º al Campeón. Si pierdes, quedas fuera y vuelves a empezar.'),
-      paso < 0 ? h('button', { class: 'activo', onclick: () => { entrarLiga(); pintarPanel(); } }, 'Entrar en la Liga') : h('button', { onclick: () => { L.camino = null; salirLiga(); pintarPanel(); } }, 'Abandonar la Liga'), h('div', { class: 'camino-liga' }, asientos)];
+      paso < 0 ? h('button', { class: 'activo', onclick: () => { entrarLiga(); pintarPanel(); } }, 'Entrar en la Liga') : h('button', { onclick: () => { if (S.duelo) finDuelo(false); /* abandonar en pleno duelo es perderlo (antes el duelo seguía en marcha y se daba por ganado con la primera sala de salvajes) */ if (L.camino) { L.camino = null; salirLiga(); } pintarPanel(); } }, 'Abandonar la Liga'), h('div', { class: 'camino-liga' }, asientos)];
   }
   const fila = (x, i) => h('div', { class: 'linea' + (x.id === 'yo' ? ' sel' : '') }, h('b', { style: 'width:40px' }, '#' + (i + 1)), h('div', null, h('b', null, x.nombre), h('small', { class: 'tenue' }, ` · ${x.elo} ELO${x.gremio ? ' · ' + x.gremio : ''}`)), x.id === 'yo' ? null : h('button', { onclick: () => retar(npc(x.id)) }, 'Retar'));
   return [sub, cab, h('h3', null, 'Cerca de ti'), ...rk.slice(Math.max(0, yo - 5), yo + 6).map((x) => fila(x, rk.indexOf(x))), h('h3', null, 'Top 100'), ...rk.slice(0, 100).map(fila)];
 };
 // ---------- Intercambios con genes y confirmación ----------
-let ofertaConf = null;
+let ofertaConf = null, publicaConf = null;
 aCambio = function () {
   const mios = E.caja.map((id) => E.cr[id]), gen = (g) => g ? h('div', { class: 'mini' }, `Genes · vida ${g.vida} · daño ${g.atq} · resist. ${g.def} · veloc. ${g.vel}`) : null;
   return [h('h3', null, 'Ofertas de otros jugadores'),
-    ...A.ofertas.map((o) => { o.genes = o.genes || genesAlAzar(); const tengo = mios.some((c) => c.linea === o.pide), conf = ofertaConf === o.id;
-      return h('div', { class: 'linea' }, retrato(LINEAS[o.da].formas[0]), h('div', null, h('b', null, npc(o.de).nombre), h('small', { class: 'tenue' }, ` da ${LINEAS[o.da].formas[0].nombre} (nv. ${o.nivel}) · pide ${LINEAS[o.pide].formas[0].nombre}`), gen(o.genes)),
-        conf ? h('button', { class: 'activo', onclick: () => { aceptarOferta(o); const n = E.cr[E.caja[E.caja.length - 1]]; if (n) n.genes = o.genes; ofertaConf = null; pintarPanel(); } }, 'Confirmar') : h('button', { disabled: !tengo, onclick: () => { ofertaConf = o.id; pintarPanel(); } }, 'Cambiar')); }),
+    ...A.ofertas.map((o) => { o.genes = o.genes || genesAlAzar(); const mio = elegidoCambio(o), conf = ofertaConf === o.id && !!mio;
+      return h('div', { class: 'linea' }, retrato(LINEAS[o.da].formas[0]), h('div', null, h('b', null, npc(o.de).nombre), h('small', { class: 'tenue' }, ` da un huevo de ${LINEAS[o.da].formas[0].nombre} · pide ${LINEAS[o.pide].formas[0].nombre}`), gen(o.genes), conf ? h('div', { class: 'mini', style: 'color:#ffd36b' }, `Entregas tu ${nombreDe(mio)} nv. ${mio.nivel} (genes ${sumaGenes(mio)})`) : null),
+        conf ? h('button', { class: 'activo', onclick: () => { aceptarOferta(o); ofertaConf = null; pintarPanel(); } }, 'Confirmar') : h('button', { disabled: !mio, onclick: () => { ofertaConf = o.id; pintarPanel(); } }, 'Cambiar')); }),
     h('h3', null, 'Ofrecer uno de tu jardín'),
     h('div', { class: 'rejilla' }, mios.map((c) => h('div', { class: 'mini-ficha' + (ofertaSel === c.id ? ' sel' : ''), title: `${nombreDe(c)} nv. ${c.nivel}\nGenes ${c.genes.vida}/${c.genes.atq}/${c.genes.def}/${c.genes.vel}`, onclick: () => { ofertaSel = c.id; pintarPanel(); } }, retrato(formaDe(c))))),
     E.cr[ofertaSel] ? gen(E.cr[ofertaSel].genes) : "",
-    h('button', { disabled: !E.cr[ofertaSel] || !E.caja.includes(ofertaSel), onclick: () => { publicarOferta(E.cr[ofertaSel]); ofertaSel = null; pintarPanel(); } }, 'Publicar oferta')];
+    h('button', { class: publicaConf && publicaConf === ofertaSel ? 'activo' : '', disabled: !E.cr[ofertaSel] || !E.caja.includes(ofertaSel), onclick: () => { if (publicaConf !== ofertaSel) { publicaConf = ofertaSel; return pintarPanel(); } /* pide confirmación: antes el Kizuna se iba al primer toque */ publicaConf = null; publicarOferta(E.cr[ofertaSel]); ofertaSel = null; pintarPanel(); } }, publicaConf && publicaConf === ofertaSel && E.cr[ofertaSel] ? `¿Seguro? Entregas a ${nombreDe(E.cr[ofertaSel])} y recibes un huevo al azar` : 'Publicar oferta')];
 };
 // misiones de gremio más difíciles
 LOGROS_GREMIO.length = 0;
@@ -199,10 +204,12 @@ LOGROS_GREMIO.push(
 let fondoAventura = null;
 const ZONA_LIGA = Object.assign({}, ZONAS[3], { nombre: 'Liga', semilla: 501, cielo: ['#140a26', '#2a1548', '#46246a', '#6a3478', '#8a4060'], astro: { x: 240, y: 22, r: 12, col: '#ffd6f0' }, nube: ['#b89ad8', '#6a4a8a'], medio: { tipo: 'pilares', col: '#4a3a6a', col2: '#6a5a8a', col3: '#2a1a4a' }, cerca: { tipo: 'rocas', col: '#2a1a3a', col2: '#4a3a5a' }, suelo: ['#5a4a6a', '#7a6a8a', '#3a2a4a'], frente: '#1a1024' });
 function entrarLiga() {
-  A.liga.camino = { paso: 0 }; S.modoLiga = true; fondoAventura = fondo; fondo = crearFondo(ZONA_LIGA);
+  if (S.duelo || S.fase === 'elegir' || S.fase === 'nacer') return aviso('Termina antes el combate', '#ff8a7a'); A.liga.camino = { paso: 0 }; S.modoLiga = true; fondoAventura = fondo; fondo = crearFondo(ZONA_LIGA);
   S.enemigos = []; S.proy = []; S.prop = null; S.paso = null; S.fase = 'liga'; S.fundido = 1; aviso('Entras en la Liga', '#ffd36b');
-  setTimeout(retarSiguiente, 1500);
+  setTimeout(() => { if (A.liga.camino && S.fase === 'liga' && !S.duelo) retarSiguiente(); }, 1500);
 }
-function retarSiguiente() { const top5 = SERVIDOR.ranking().filter((x) => x.id !== 'yo').slice(0, 5), pos = 4 - A.liga.camino.paso; retar(npc(top5[pos].id)); }
+function retarSiguiente() { if (!A.liga.camino || S.duelo) return; const top5 = SERVIDOR.ranking().filter((x) => x.id !== 'yo').slice(0, 5), pos = 4 - A.liga.camino.paso; retar(npc(top5[pos].id)); S.dueloCamino = !!S.duelo; }
 function salirLiga() { S.modoLiga = false; if (fondoAventura) fondo = fondoAventura; fondoAventura = null; nuevaPlanta(E.prof); }
+// Red de seguridad: si la aventura se reanuda con un duelo a medias, el duelo se da por abandonado (antes seguía «en marcha» y la primera sala de salvajes ganada lo daba por ganado: Liga, mazmorras y Guarida gratis).
+{ const f = nuevaPlanta; nuevaPlanta = function (p) { if (S.duelo) { S.duelo = null; S.dueloCamino = false; if (E.llaveEnUso) { E.materiales.llave = (E.materiales.llave || 0) + 1; E.llaveEnUso = 0; } } return f(p); }; }
 { const f = retar; retar = function (j) { const ab = panelAbierto; f(j); if (S.modoLiga && ab) abrirPanel(true); }; }

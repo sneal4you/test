@@ -261,7 +261,7 @@ body.movil #zonasJ.ver button { pointer-events: auto; }
 /* ===== Barra de menús arriba (debajo de los cofres) y menús a pantalla completa ===== */
 body.movil #pestanas { top: var(--barH) !important; bottom: auto !important; }
 body.movil #log { bottom: 10px !important; }
-body.movil.menu-lleno #fondoM, body.movil.menu-lleno #frenteM, body.movil.menu-lleno #franja, body.movil.menu-lleno #veloM, body.movil.menu-lleno #log, body.movil.menu-lleno #zonasJ { visibility: hidden !important; }
+body.movil.menu-lleno #fondoM, body.movil.menu-lleno #frenteM, body.movil.menu-lleno #franja, body.movil.menu-lleno #veloM, body.movil.menu-lleno #zonasJ { visibility: hidden !important; }
 body.movil.menu-lleno { background: #0e0c16 !important; }
 /* el tutorial va debajo de la línea de Flotar / Jardín */
 body.movil #tuto, body.movil #tuto:not(.abajo) { top: calc(var(--barH, 80px) + var(--navH, 80px) + var(--u, .57) * 150px); }
@@ -278,7 +278,7 @@ body.movil .cielo-lleno .bonos.flotan { position: absolute; top: 40px; right: 6p
 body.movil .cielo-lleno canvas.cielo { aspect-ratio: auto !important; }
 
 /* ===== Sin franja de cofres: los cofres van debajo de la barra del acto; Sonido y Flotar abajo a la derecha ===== */
-body.movil #barraM { top: calc(var(--navH) + var(--u, .57) * 80px) !important; height: calc(var(--u, .57) * 76px) !important; left: 0 !important; right: 0 !important; /* todo el ancho: los cofres se centran en la pantalla */ background: none !important; border: none !important; box-shadow: none !important; pointer-events: none; padding: 0 !important; justify-content: center !important; }
+body.movil #barraM { top: calc(var(--navH) + var(--u, .57) * 80px) !important; height: calc(var(--u, .57) * 76px) !important; left: 0 !important; right: 0 !important; /* todo el ancho: los cofres se centran en la pantalla */ background: none !important; backdrop-filter: none !important; border: none !important; box-shadow: none !important; pointer-events: none; padding: 0 !important; justify-content: center !important; }
 body.movil #barraM::before, body.movil #barraM::after { display: none !important; }
 body.movil #cofresM { pointer-events: auto; }
 body.movil #cofresM .cm { width: var(--tam, calc(var(--u, .57) * 70px)) !important; } /* el tamaño y el desplazamiento los calcula ajustarCofres (movil.js) */
@@ -396,3 +396,13 @@ body:has(#toque) #bSonido, body:has(#toque) #bFlotarM { display: none !important
 /* Tutorial: respiro entre pasos (la caja se desvanece un momento) */
 #tuto { transition: opacity .22s ease; }
 #tuto.oculto { opacity: 0; pointer-events: none; }
+
+/* auditoría 2: los avisos se ven también con un menú abierto (antes quedaban ocultos: no se sabía qué salía del cubo ni que faltaba oro) */
+body.movil.menu-lleno #log { z-index: 12; }
+/* retratos del selector de cambio de equipo: caben en su casilla (antes se pisaban y se tocaba al de al lado) */
+body.movil #panel .cambio-eq .mini-ficha canvas { width: 36px !important; height: 36px !important; }
+/* elegir el primer huevo: cabe en pantallas bajas */
+body.movil #elegir { gap: min(26px, 2.4dvh) !important; }
+body.movil #elegir h2 { margin: 0 !important; }
+body.movil #elegir .huevo { padding: min(10px, 1dvh) 16px !important; }
+body.movil #elegir .huevo canvas { width: min(128px, 13.5dvh) !important; height: min(128px, 13.5dvh) !important; min-height: 0 !important; }
