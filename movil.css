@@ -42,11 +42,11 @@ body.movil > .registro .reg-desc { background: none !important; color: #e8e0f4; 
 body.movil #log { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; bottom: calc(var(--navH) + 10px) !important; max-width: none !important; height: 26px !important; margin: 0 !important; z-index: 6; overflow: hidden; pointer-events: none; display: flex; justify-content: center !important; zoom: 1 !important; }
 body.movil #logTxt { flex: none !important; width: 100%; justify-content: center !important; }
 body.movil #log .linea-log { position: static !important; transform: none !important; left: auto !important; right: auto !important; max-width: 92vw !important; font-size: 13px !important; line-height: 16px; padding: 0 8px !important;
-  background: none !important; border: 6px solid transparent; border-image: url(ui-movil/notif-mensaje.png) 18 fill / 6px stretch; border-radius: 0 !important; image-rendering: pixelated; }
+  background: none !important; border: 6px solid transparent; border-image: url(ui-movil/notif-mensaje.png) 36 fill / 6px stretch; border-radius: 0 !important; image-rendering: pixelated; }
 
 /* ---------- zona del juego: fase y oro; marco con el menú abierto ---------- */
 body.movil #juegoM { display: flex; position: fixed; left: 0; right: 0; z-index: 6; pointer-events: none; align-items: flex-start; justify-content: space-between; box-sizing: border-box; padding: calc(var(--u) * 18px) calc(var(--u) * 20px) 0; gap: 8px; }
-body.movil #juegoM.marco { border: calc(var(--u) * 22px) solid transparent; border-image: url(ui-movil/juego-marco.png) 22 / calc(var(--u) * 22px) stretch; image-rendering: pixelated; padding-top: 2px; }
+body.movil #juegoM.marco { border: calc(var(--u) * 22px) solid transparent; border-image: url(ui-movil/juego-marco.png) 44 / calc(var(--u) * 22px) stretch; image-rendering: pixelated; padding-top: 2px; }
 body.movil #mZona { background: url(ui-movil/fase.png) center / 100% 100% no-repeat; min-width: calc(var(--u) * 140px); height: calc(var(--u) * 52px); line-height: calc(var(--u) * 52px); text-align: center; font: 800 15px "Segoe UI"; color: #fff; text-shadow: 1px 1px 0 #000; padding: 0 8px; box-sizing: border-box; }
 body.movil #mZona:empty { visibility: hidden; }
 body.movil #mOro { background: url(ui-movil/oro.png) center / 100% 100% no-repeat; min-width: calc(var(--u) * 220px); height: calc(var(--u) * 52px); line-height: calc(var(--u) * 52px); text-align: right; padding: 0 12px 0 calc(var(--u) * 60px); box-sizing: border-box; font: 800 15px "Segoe UI"; color: #ffd36b; text-shadow: 1px 1px 0 #000; }
@@ -70,7 +70,7 @@ body.movil #panel { display: flex !important; position: fixed !important; left: 
   flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; opacity: 0; transform: translateY(-14px); transition: transform .22s ease, opacity .22s ease; visibility: hidden; }
 body.movil #panel.abierto { transform: none; opacity: 1; visibility: visible; }
 body.movil #panel > .ventana { zoom: var(--kp, 1); width: auto !important; min-width: 0 !important; margin: 0 !important; align-self: stretch !important; box-sizing: border-box; position: relative !important; max-height: none !important;
-  border: 24px solid transparent !important; border-image: url(ui-movil/menu-marco.png) 48 / 24px stretch !important; background: rgba(16, 14, 26, .58) !important; background-clip: padding-box !important; backdrop-filter: blur(2px); image-rendering: pixelated; }
+  border: 24px solid transparent !important; border-image: url(ui-movil/menu-marco.png) 96 / 24px stretch !important; background: rgba(16, 14, 26, .58) !important; background-clip: padding-box !important; backdrop-filter: blur(2px); image-rendering: pixelated; }
 body.movil #panel > .ventana:not(.arcon) { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; }
 body.movil #panel > .ventana.arcon { order: 2; flex: none; }
 body.movil #panel .cab { background: url(ui-movil/menu-cabecera.png) center / 100% 100% no-repeat !important; margin: 0 46px 0 0 !important; flex-shrink: 0; height: 36px !important; }
@@ -80,14 +80,14 @@ body.movil #panel > .ventana:not(.arcon) #contenido { flex: 1 0 auto !important;
 
 /* piezas del menú con el arte del móvil */
 body.movil .obj.vacio, body.movil .mini-ficha, body.movil .rejilla3 .obj.vacio, body.movil .inv7 .obj.vacio, body.movil .inv10 .obj.vacio, body.movil .jard .obj, body.movil .eq2 .obj.vacio, body.movil .runa-cubo { background: url(ui-movil/casilla.png) center / 100% 100% no-repeat !important; }
-body.movil #panel button:not(.obj):not(.huevo):not(#bCerrar):not(.cerrar-arcon):not(.mas):not(.check) { background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; image-rendering: pixelated; }
+body.movil #panel button:not(.obj):not(.huevo):not(#bCerrar):not(.cerrar-arcon):not(.mas):not(.check) { background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 72 fill / 6px stretch !important; image-rendering: pixelated; }
 body.movil #panel button:not(.activo):not(:disabled):not(.obj):not(.huevo) { color: #ffe9b8; }
 body.movil #panel button.activo:not(.obj) { border-image-source: url(ui-movil/boton-on.png) !important; color: #2a1404; text-shadow: none; }
-body.movil #panel .subtabs button, body.movil #panel .actos button { border-image: url(ui-movil/subpestana.png) 36 fill / 6px stretch !important; }
+body.movil #panel .subtabs button, body.movil #panel .actos button { border-image: url(ui-movil/subpestana.png) 72 fill / 6px stretch !important; }
 body.movil #panel .subtabs button.activo, body.movil #panel .actos button.activo { border-image-source: url(ui-movil/subpestana-on.png) !important; }
 body.movil #panel .actos, body.movil #panel .subtabs { flex-wrap: wrap; } body.movil #panel .actos button { min-width: 30px; }
 body.movil .subtabs { gap: 8px !important; margin: 0 !important; }
-body.movil .col.fija, body.movil .ficha-mejora, body.movil .info-estrella { background: none !important; border: 10px solid transparent !important; border-image: url(ui-movil/recuadro.png) 24 fill / 10px stretch !important; box-shadow: none !important; }
+body.movil .col.fija, body.movil .ficha-mejora, body.movil .info-estrella { background: none !important; border: 10px solid transparent !important; border-image: url(ui-movil/recuadro.png) 48 fill / 10px stretch !important; box-shadow: none !important; }
 body.movil #panel .col.fija { flex: none; width: auto; min-width: 0; }
 body.movil .ficha-heroe { margin: 0 !important; }
 body.movil .equipo3 { gap: 14px !important; margin: 0 !important; justify-content: center; }
@@ -102,7 +102,7 @@ body.movil .chat { height: 40vh; }
 body.movil #intro { position: fixed !important; inset: 0; z-index: 20; font-size: 26px !important; padding: 0 28px !important; background: rgba(10,8,20,.6) !important; }
 body.movil #elegir { position: fixed !important; inset: 0; z-index: 20; flex-direction: column !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: center !important; gap: 26px !important; padding: 0 !important; background: radial-gradient(#2a2040e0, #0e0a16f4) !important; }
 body.movil #elegir h2 { display: block !important; max-width: none !important; width: auto !important; font-size: 26px !important; margin: 0 0 10px !important; align-self: center !important; }
-body.movil #elegir .huevo { flex-direction: row !important; gap: 16px; width: 74vw; padding: 10px 16px !important; box-sizing: border-box; background: none !important; border: 12px solid transparent !important; border-image: url(ui-movil/recuadro.png) 24 fill / 12px stretch !important; border-radius: 0 !important; }
+body.movil #elegir .huevo { flex-direction: row !important; gap: 16px; width: 74vw; padding: 10px 16px !important; box-sizing: border-box; background: none !important; border: 12px solid transparent !important; border-image: url(ui-movil/recuadro.png) 48 fill / 12px stretch !important; border-radius: 0 !important; }
 body.movil #elegir .huevo canvas { width: 128px !important; height: 128px !important; min-height: 128px; margin: -4px 0 !important; image-rendering: auto; }
 body.movil #elegir .huevo b { font-size: 20px !important; }
 body.movil #bSonido { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 0; }
@@ -144,11 +144,11 @@ body.movil #mZona { justify-content: center; }
 body.movil #mOro { justify-content: flex-end; padding-right: calc(var(--u) * 24px) !important; }
 #cofresM .cm.nuevo { animation: cofreLlega .9s ease-out, latir 1.6s ease-in-out infinite .9s; filter: drop-shadow(0 0 10px var(--c)) brightness(1.4); }
 @keyframes cofreLlega { 0% { transform: translateY(18px) scale(.4); opacity: 0; } 55% { transform: translateY(-4px) scale(1.25); opacity: 1; } 100% { transform: none; } }
-body.movil #bJardinM { align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 150px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; }
+body.movil #bJardinM { align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 150px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 72 fill / 6px stretch !important; }
 /* tutorial */
-#tuto { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--barH, 80px) + 60px); width: min(92vw, 420px); z-index: 70; box-sizing: border-box; padding: 14px 16px 12px; border: 16px solid transparent; border-image: url(ui-movil/menu-marco.png) 48 fill / 16px stretch; background: rgba(16,14,26,.92); background-clip: padding-box; color: #f0e8ff; font: 14px/1.45 "Segoe UI"; box-shadow: 0 8px 30px #000a; }
+#tuto { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--barH, 80px) + 60px); width: min(92vw, 420px); z-index: 70; box-sizing: border-box; padding: 14px 16px 12px; border: 16px solid transparent; border-image: url(ui-movil/menu-marco.png) 96 fill / 16px stretch; background: rgba(16,14,26,.92); background-clip: padding-box; color: #f0e8ff; font: 14px/1.45 "Segoe UI"; box-shadow: 0 8px 30px #000a; }
 #tuto b { display: block; color: #ffd36b; font-size: 16px; margin-bottom: 4px; } #tuto .tuto-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; } #tuto small { color: #a8a0c0; }
-#tuto button { padding: 6px 14px; font: 700 13px "Segoe UI"; color: #ffe9b8; background: none; border: 6px solid transparent; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch; cursor: pointer; } #tuto button.sec { opacity: .75; }
+#tuto button { padding: 6px 14px; font: 700 13px "Segoe UI"; color: #ffe9b8; background: none; border: 6px solid transparent; border-image: url(ui-movil/boton.png) 72 fill / 6px stretch; cursor: pointer; } #tuto button.sec { opacity: .75; }
 body:not(.movil) #tuto { bottom: auto; top: 10px; }
 body.movil #panel:not(.con-extra) > .ventana:not(.arcon) { height: var(--altoV) !important; max-height: var(--altoV) !important; min-height: var(--altoV) !important; }
 /* casa: las casillas dejan ver el suelo de madera y la cuadrícula cabe entera */
@@ -213,7 +213,7 @@ body.movil #pestanas button.nuevo { animation: menuNuevo 0.9s ease-in-out infini
 @keyframes menuNuevo { 50% { transform: translateY(-5px) scale(1.12); filter: drop-shadow(0 0 8px #ffd36b) brightness(1.25); } }
 
 /* Botón Flotar: a la izquierda en la segunda línea, igual que el del jardín */
-body.movil #juegoM #bFlotarM { pointer-events: auto !important; align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 130px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 36 fill / 6px stretch !important; }
+body.movil #juegoM #bFlotarM { pointer-events: auto !important; align-self: flex-start; height: calc(var(--u) * 52px); min-width: calc(var(--u) * 130px); padding: 0 10px !important; font: 800 13px "Segoe UI"; color: #ffe9b8; background: none !important; border: 6px solid transparent !important; border-image: url(ui-movil/boton.png) 72 fill / 6px stretch !important; }
 /* la caja del tutorial, arriba, queda por debajo de las dos líneas de botones (Flotar y Jardín/Aventura) para no taparlas */
 body.movil #tuto:not(.abajo) { top: calc(var(--barH, 80px) + var(--u, 0.57) * 160px); }
 
