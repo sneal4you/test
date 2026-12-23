@@ -103,7 +103,7 @@ if (!E.almV) { // partidas que ya existían: se regala el almacén justo para lo
 }
 { let avisado = 0; setInterval(() => { // lo que no cabe se convierte en oro
   let oro = 0; const tot = Object.values(E.runas).reduce((a, b) => a + b, 0); let sobra = tot - capRunas();
-  if (sobra > 0) for (const k of Object.keys(E.runas).sort((a, b) => E.runas[b] - E.runas[a])) { while (sobra > 0 && E.runas[k] > 0) { E.runas[k]--; sobra--; oro += 50 * nivelProf(E.prof); } }
+  if (sobra > 0) for (const k of Object.keys(E.runas).sort((a, b) => E.runas[a] - E.runas[b])) { /* se vende primero el montón más pequeño: antes se iba el que estabas ahorrando para subir una habilidad */ while (sobra > 0 && E.runas[k] > 0) { E.runas[k]--; sobra--; oro += 50 * nivelProf(E.prof); } }
   for (const k in E.materiales) { const x = E.materiales[k] - capMat(); if (x > 0) { E.materiales[k] -= x; oro += x * 20 * nivelProf(E.prof); } }
   for (const k in E.piedras) { const x = E.piedras[k] - capPiedras(); if (x > 0) { E.piedras[k] -= x; oro += x * 200 * nivelProf(E.prof); } }
   { const x = (E.incubadoras || 0) - capIncub(); if (x > 0) { E.incubadoras -= x; oro += x * 300 * nivelProf(E.prof); } }

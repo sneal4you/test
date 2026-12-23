@@ -313,6 +313,6 @@ const LINEAS_QUITADAS = {};
   const vale = new Set(Object.values(KIZUNA_100).flat());
   for (const id of Object.keys(LINEAS)) if (!vale.has(id)) { LINEAS_QUITADAS[id] = LINEAS[id].elem; delete LINEAS[id]; }
   // Voltín era diminuto: la línea empieza en Zigzap (cada forma conserva su fila del sprite).
-  if (LINEAS.voltin && LINEAS.voltin.formas.length === 3) { LINEAS.voltin.formas.shift(); delete LINEAS.voltin.formas[0].nivel; LINEAS.voltin._sinPrimera = true; }
+  if (LINEAS.voltin && LINEAS.voltin.formas.length === 3) { LINEAS.voltin.formas.shift(); delete LINEAS.voltin.formas[0].nivel; LINEAS.voltin._sinPrimera = true; LINEAS.voltin.formas.forEach((f, i) => { f._idx = i; }); /* renumerar: si no, en el móvil cada forma usaba la hoja de la siguiente y la última no se veía */ }
   for (const z of ZONAS) { z.salvajes = (z.salvajes || []).filter((id) => LINEAS[id]); if (!z.salvajes.length) z.salvajes = Object.keys(LINEAS); }
 }

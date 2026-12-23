@@ -360,7 +360,7 @@ let _repintoArte = null;
 const _alCargarArte = () => { clearTimeout(_repintoArte); _repintoArte = setTimeout(() => { if (typeof sucio !== 'undefined') sucio = true; }, 150); }; /* con «sucio» y no pintando a mano: así se respeta que el menú no se repinte mientras se escribe en el chat */
 // Una imagen que falla (cobertura que se corta a media partida) se vuelve a pedir hasta dos veces, a los 8 y a los 16 s; si no existe, se queda marcada y ya no se pide más.
 const _fallosArte = {};
-const _falloArte = (src, im) => { im._mal = 1; const n = _fallosArte[src] = (_fallosArte[src] || 0) + 1; if (n <= 2 && im.getAttribute('src')) setTimeout(() => { if (ARTE[src] === im) delete ARTE[src]; }, 8000 * n); };
+const _falloArte = (src, im) => { if (!im.getAttribute('src')) return; /* hoja soltada a propósito: no cuenta como fallo */ im._mal = 1; const n = _fallosArte[src] = (_fallosArte[src] || 0) + 1; if (n <= 2 && im.getAttribute('src')) setTimeout(() => { if (ARTE[src] === im) delete ARTE[src]; }, 8000 * n); };
 function imagenArte(src) { let im = ARTE[src]; if (im) im._uso = Date.now(); if (!im) { im = ARTE[src] = new Image(); im.onload = _alCargarArte; im.onerror = () => _falloArte(src, im); im.src = src; im._uso = Date.now(); } return im.complete && im.naturalWidth ? im : null; }
 // Precarga en segundo plano: lo que va a verse enseguida (rivales de la zona, efectos del equipo…) se pide de 3 en 3, sin quitarle la red a lo que ya está en pantalla.
 // Antes el juego pedía todo su arte al abrirse (38 MB en el móvil); ahora cada imagen se pide cuando hace falta o un poco antes.

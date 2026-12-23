@@ -201,7 +201,7 @@ function nuevaPlanta(prof) {
 }
 function siguiente() {
   const m = E.maz, ruta = m.jefeHecho ? null : rutaSiguiente(m);
-  if (!ruta) { if (m.jefeHecho && E.prof < E.profMax) premioRepeticion(E.prof); return nuevaPlanta(E.repetir ? E.prof : E.prof + 1); }
+  if (!ruta) { if (m.jefeHecho && E.prof < E.profMax) premioRepeticion(E.prof); else if (m.jefeHecho && E.repetir) { premioFase(E.prof); E.profMax = E.prof + 1; } /* repitiendo la fase más alta: se cobra y se abre la siguiente (antes no) */ return nuevaPlanta(E.repetir ? E.prof : E.prof + 1); }
   S.ruta = ruta; darPaso();
 }
 function darPaso() {
@@ -321,11 +321,11 @@ function actualizar(dt) {
 
   // huevos
   for (let i = E.huevos.length - 1; i >= 0; i--) {
-    const h = E.huevos[i]; h.t -= dt; if (h.t < 20) precargaEclosion(h.linea); /* su arte, pedido unos segundos antes */
+    const h = E.huevos[i]; h.t -= dt; if (h.t < 20 && !h._pre) { h._pre = 1; precargaEclosion(h.linea); } /* su arte, pedido unos segundos antes */
     if (h.t > 0) continue;
     if (E.equipo.length >= huecosEquipo() && E.caja.length >= MAX_CAJA) { h.t = 20; if (!h.avisado) { h.avisado = 1; aviso('Jardín lleno: el huevo espera en el nido. Libera algún Kizuna en el Criadero.', '#ffb070'); } continue; } // no se pierde
     E.huevos.splice(i, 1);
-    const c = crearCriatura(h.linea, h.nivel || 5); /* las crías nacen al 95 % del nivel de sus padres (lo guarda el huevo); los demás, a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; { const gh = h.genes || h.genesFijos; /* genesFijos: los del huevo de un intercambio (no ocupa incubadora) */ if (gh) { const { mut, ...gg } = gh; c.genes = gg; c.mut = mut || 0; verStats++; } }
+    const c = crearCriatura(h.linea, h.nivel || 5); /* las crías nacen al 95 % del nivel de sus padres (lo guarda el huevo); los demás, a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; { const gh = h.genes || h.genesFijos; /* genesFijos: los del huevo de un intercambio (no ocupa incubadora) */ if (gh) { const { mut, ...gg } = gh; c.genes = gg; c.mut = mut || 0; verStats++; c.vida = st(c).vida; } }
     if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.oro += 200; }
     aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
   }
@@ -371,7 +371,7 @@ function actualizar(dt) {
 }
 
 // ---------- dibujo ----------
-function barra(x, y, w, f, col) { g.fillStyle = '#0c0a12'; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = '#3a3448'; g.fillRect(x, y, w, 3); g.fillStyle = col; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
+function barra(x, y, w, f, col) { g.fillStyle = '#0c0a12'; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = '#3a3448'; g.fillRect(x, y, w, 3); f = Math.min(1, f); g.fillStyle = col; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
 function dibujarEnte(c, r, jug) {
   let f = formaDe(c), blanco = r.flash > 0;
   const esc = c.jefe ? ESC_JEFE : 1, muerto = c.vida <= 0;
@@ -985,7 +985,7 @@ const MAX_COFRES = 10, abrirObjeto = darObjeto;
 darObjeto = function (it) {
   if (window.tuto && window.tuto.activo && window.tuto.k === 'inicio' && !window.cofreTuto) return; // durante el tutorial de inicio solo cae el cofre que él da
   E.cofresP = E.cofresP || [];
-  if (E.cofresP.length >= MAX_COFRES) { const v = valorVenta(it); E.oro += v; aviso('Cofres llenos: objeto vendido (+' + fmt(v) + ' oro)', '#c8c0d8'); return; }
+  if (E.cofresP.length >= MAX_COFRES) { let i = 0; E.cofresP.forEach((x, k) => { const p = E.cofresP[i]; if (x.r < p.r || (x.r === p.r && x.poder < p.poder)) i = k; }); const peor = E.cofresP[i], entra = it.r > peor.r || (it.r === peor.r && it.poder > peor.poder), fuera = entra ? E.cofresP.splice(i, 1, it)[0] : it, v = valorVenta(fuera); E.oro += v; aviso('Cofres llenos: ' + fuera.nombre + ' vendido (+' + fmt(v) + ' oro)', '#c8c0d8'); if (entra) sucio = true; return; } /* con la cola llena se vende el peor, no siempre el nuevo */
   E.cofresP.push(it); aviso('¡Cofre ' + RAREZAS[it.r].nombre.toLowerCase() + '!', RAREZAS[it.r].color); sucio = true; pintarCofres();
 };
 function pintarCofres() {
