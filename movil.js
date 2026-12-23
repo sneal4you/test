@@ -22,6 +22,12 @@
     fr.addEventListener('touchstart', (e) => { if (vert && (S.verJardin || S.modoLiga)) { x = e.touches[0].clientX; px = panX; p0 = window.panoJ || 0; } }, { passive: true });
     fr.addEventListener('touchmove', (e) => { if (x == null) return; if (S.verJardin) { window.panoJ = Math.max(0, Math.min(1, p0 - (e.touches[0].clientX - x) / window.innerWidth / 1.5)); return; } panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
     fr.addEventListener('touchend', () => { x = null; }, { passive: true }); }
+  // Jardín: también se desplaza arrastrando con el ratón (y con el dedo fuera de la franja)
+  { let x0 = null, p0 = 0, movido = false;
+    document.addEventListener('pointerdown', (e) => { if (!vert || !S.verJardin || panelAbierto || (e.target.closest && e.target.closest('button, #panel, #tuto, #pestanas'))) return; x0 = e.clientX; p0 = window.panoJ || 0; movido = false; });
+    document.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6) movido = true; if (movido) window.panoJ = Math.max(0, Math.min(1, p0 - dx / window.innerWidth / 1.5)); });
+    window.addEventListener('pointerup', () => { x0 = null; }, true); /* antes que el bloqueo del tutorial */
+    document.addEventListener('click', (e) => { if (movido) { movido = false; e.stopPropagation(); e.preventDefault(); } }, true); } // si arrastró, no es un toque
   function colocar() {
     const m = window.innerHeight > window.innerWidth; window.MOVIL = m; document.body.classList.toggle('movil', m);
     const raiz = $('raiz');
