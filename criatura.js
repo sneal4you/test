@@ -271,7 +271,7 @@ function fotogramaAnim2(o, t) {
 const SPR_MOVIL = new Proxy({}, { get: () => 1 }); /* todas las líneas tienen ya su hoja nueva */
 function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
   const hd = imagenArte(`sprites-hd-w/${f._linea}.webp`), im = hd && hd.naturalWidth ? hd : imagenArte(`sprites-movil/${f._linea}.png`); if (!im || !im.naturalWidth) return false; // HD si ya cargó; si no, la de siempre
-  const cel = im.naturalWidth / 32, s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * (o.e || 1);
+  const cel = im.naturalWidth / 32, s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * 1.2 * (o.e || 1); /* un 20 % más grandes para que luzca el HD (con 6 en combate no caben más) */
   let dx = 0; const u = o.u || 0, dir = s < 0 ? -1 : 1;
   if (o.anim === 'ataque') dx = Math.sin((1 - u / 0.22) * Math.PI) * 5; else if (o.anim === 'hab1' || o.anim === 'hab2') dx = Math.sin((1 - u / 0.45) * Math.PI) * 9;
   dest.save(); dest.imageSmoothingEnabled = im === hd; dest.imageSmoothingQuality = 'high'; /* el HD se suaviza al reducir; el píxel no */

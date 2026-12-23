@@ -106,11 +106,14 @@ const HAB_NUEVAS = {
   psiquico: ['Pulso', 'Onda mental', 'Tormenta psíquica', 'Foco'], fisico: ['Golpe', 'Embestida', 'Ola de choque', 'Fortaleza'],
 };
 for (const el in HAB_NUEVAS) { const n = HAB_NUEVAS[el]; HABILIDADES[el] = { basico: n[0], h1: HAB(n[1], 3, 6, 2.2, 0.35, 'Golpe potente contra el primer enemigo.'), h2: HAB(n[2], 8, 11, 1.25, 0.22, 'Ataque sobre todos los enemigos.'), p: { nombre: n[3], nivel: 5, desc: '+5 % de velocidad por rango.' } }; }
+// Colores por grado, de peor a mejor: blanco, azul, morado, verde, dorado, naranja, rojo (y cian, rosa y blanco brillante)
+// El arte de cofres y auras sigue el orden antiguo: ICONO_GRADO da, para cada grado, el dibujo de su color.
+const ICONO_GRADO = [0, 2, 3, 1, 4, 4, 5, 6, 9, 8];
 const RAREZAS = [
-  { nombre: 'Común', color: '#e8e8e8', mult: 1 }, { nombre: 'Inusual', color: '#5fd068', mult: 1.35 }, { nombre: 'Raro', color: '#4aa8ff', mult: 1.8 },
-  { nombre: 'Épico', color: '#c77dff', mult: 2.5 }, { nombre: 'Legendario', color: '#ffb020', mult: 3.5 },
-  { nombre: 'Mítico', color: '#ff5a5a', mult: 4.8 }, { nombre: 'Ancestral', color: '#3ee0c8', mult: 6.5 }, { nombre: 'Celestial', color: '#9fd8ff', mult: 8.8 },
-  { nombre: 'Divino', color: '#fff27a', mult: 12 }, { nombre: 'Eterno', color: '#ff7ae6', mult: 16 },
+  { nombre: 'Común', color: '#d8d8d8', mult: 1 }, { nombre: 'Inusual', color: '#4a90f0', mult: 1.35 }, { nombre: 'Raro', color: '#b06af0', mult: 1.8 },
+  { nombre: 'Épico', color: '#4fc04a', mult: 2.5 }, { nombre: 'Legendario', color: '#f0c030', mult: 3.5 },
+  { nombre: 'Mítico', color: '#ff8a2a', mult: 4.8 }, { nombre: 'Ancestral', color: '#f04a4a', mult: 6.5 }, { nombre: 'Celestial', color: '#3ad8d0', mult: 8.8 },
+  { nombre: 'Divino', color: '#ff6ad0', mult: 12 }, { nombre: 'Eterno', color: '#fff6c8', mult: 16 },
 ];
 const CRISTAL = ['Esquirla', 'Fragmento', 'Gema', 'Cristal', 'Joya', 'Prisma', 'Corazón', 'Alma', 'Estrella', 'Núcleo'];
 const TIPOS_OBJ = {

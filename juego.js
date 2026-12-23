@@ -709,7 +709,7 @@ function pintarBrujula(g, x, y, r, ang, t) {
 }
 function contraste(hex) { const n = parseInt(hex.slice(1), 16); return '#' + (0xffffff - n).toString(16).padStart(6, '0'); }
 function pintarAura(c, r) {
-  const ia = (window.MOVIL && imagenArte(`efectos-movil/auras/${c.eq.colgante.r}.png`)) || imagenArte(`efectos/aura-${c.eq.colgante.r}.png`) || imagenArte(`efectos/aura-${Math.min(4, c.eq.colgante.r)}.png`); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 80; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 6, d, d); return; }
+  const ia = (window.MOVIL && imagenArte(`efectos-movil/auras/${ICONO_GRADO[c.eq.colgante.r]}.png`)) || imagenArte(`efectos/aura-${c.eq.colgante.r}.png`) || imagenArte(`efectos/aura-${Math.min(4, c.eq.colgante.r)}.png`); if (ia) { const n = ia.naturalWidth / ia.naturalHeight, fr = Math.floor(T * 12) % n, sz = ia.naturalHeight, d = 80; g.drawImage(ia, fr * sz, 0, sz, sz, r.x - d / 2, SUELO - d + 6, d, d); return; }
   const hh = [29, 45, 60][Math.min(2, etapaDe(c))], an = hh * 0.42, base = contraste(ELEMENTOS[elemDe(c)].color), rar = RAREZAS[c.eq.colgante.r].color;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (let capa = 0; capa < 3; capa++) {
@@ -886,8 +886,8 @@ function KT() { const z = parseFloat(document.getElementById('franja').style.zoo
 const NACER_DUR = 17;
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
 // En el móvil (vista recortada al centro) el combate va más junto.
-function XA(i) { return window.MOVIL ? 348 - Math.max(0, i) * 52 : 210 - Math.max(0, i) * 72; }
-function XE(j) { return window.MOVIL ? 412 + Math.max(0, j) * 52 : AN - 210 + Math.max(0, j) * 72; }
+function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 56 : 210 - Math.max(0, i) * 72; }
+function XE(j) { return window.MOVIL ? 410 + Math.max(0, j) * 56 : AN - 210 + Math.max(0, j) * 72; }
 let nacEv = {};
 // Sonidos sintetizados (sin archivos): crujido, temblor, brillo y fanfarria de registro.
 const pistasEclosion = new Map();

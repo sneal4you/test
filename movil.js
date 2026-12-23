@@ -113,7 +113,7 @@
         frenteC = [im, offset];
       } else {
         g.filter = BRILLO_CAPA[nombre] || 'none'; /* el fondo, más apagado: los Kizuna son los protagonistas */
-        pintarCapaCombate(g, im, offset, scale, dpr, W, y0);
+        pintarCapaCombate(g, im, offset, scale, dpr, W, nombre === 'suelo' && im._hd ? y0 - 6 * scale : y0); /* el camino HD solapa un poco el fondo: sin rendija entre capas */
         g.filter = 'none';
       }
     }
@@ -280,7 +280,7 @@
     cofresM.querySelectorAll('.cm').forEach((x) => x.remove());
     for (const r of rs) {
       const d = document.createElement('div'); d.className = 'cm' + (r === cofreNuevo.r && Date.now() < cofreNuevo.hasta ? ' nuevo' : ''); d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
-      const im = document.createElement('img'); im.src = 'iconos-movil/cofres/' + r + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
+      const im = document.createElement('img'); im.src = 'iconos-movil/cofres/' + ICONO_GRADO[r] + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
       const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
       d.onclick = () => { // abre todos los cofres de ese grado a la vez; cada objeto sale con su animación, en abanico
         if (Date.now() < bloqC) return; const mios = (E.cofresP || []).filter((o) => o.r === r); if (!mios.length) return;
