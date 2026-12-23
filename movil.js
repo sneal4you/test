@@ -70,6 +70,7 @@
   function pintaFrente(pinta) { const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1); if (frenteM.width !== Math.round(W * dpr) || frenteM.height !== Math.round(H * dpr)) { frenteM.width = Math.round(W * dpr); frenteM.height = Math.round(H * dpr); frenteM.style.width = W + 'px'; frenteM.style.height = H + 'px'; } const fg = frenteM.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.imageSmoothingEnabled = false; pinta(fg); }
   function limpiaFrente() { if (frenteM.width) frenteM.getContext('2d').clearRect(0, 0, frenteM.width, frenteM.height); }
   const frentes = {}; function frenteJ(el) { const k = el || 'planta'; let im = frentes[k]; if (!im) { im = frentes[k] = new Image(); im.src = `jardin-movil/panorama/${k}/frente.png`; } return im.complete && im.naturalWidth ? im : null; }
+  const jardHD = {}; function jardinHD(el) { const k = el || 'planta'; let l = jardHD[k]; if (!l) l = jardHD[k] = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.src = `jardin-hd-w/${k}/${n}.webp`; return im; }); return l.every((im) => im.complete && im.naturalWidth) ? l : null; }
   function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
   function pintarFondoM() {
     requestAnimationFrame(pintarFondoM);
@@ -81,12 +82,17 @@
     if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
     const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
     if (S.verJardin) { // jardín panorámico de su tipo (2880x1280, suelo a 900): se desplaza con el dedo de la zona del Criadero a la de la Casa
-      const cj = window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj ? null : panoramaJ(S.jardEl); /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
-      if (cj || pm) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15;
+      const jh = jardinHD(S.jardEl), cj = !jh && window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj || jh ? null : panoramaJ(S.jardEl); /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
+      if (cj || pm || jh) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15;
         const X = (f) => Math.round(-(ancho - W) / 2 - (panoV - 0.5) * (ancho - W) * f); // cada capa se desplaza según su distancia: el cielo casi nada, el camino entero
         window.panoPt = (px, py) => ({ x: X(1) + px * s, y: y0 + py * s, s }); // de un punto del panorama a la pantalla
         g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
-        if (!cj) { g.filter = 'brightness(.62) saturate(.85)'; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; huevosEnNidos(g); const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => { fg.filter = 'brightness(.62) saturate(.85)'; fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s); fg.filter = 'none'; }); else limpiaFrente(); return; }
+        if (jh) { // jardín HD: el cielo va al contrario y se mueve solo; luego muy fondo, fondo (donde están las zonas) y suelo
+          const [cielo, muy, fondoJ, suelo] = jh; g.filter = 'brightness(.62) saturate(.85)';
+          pintarCapaCombate(g, cielo, -X(0.25) * 0 + (panoV - 0.5) * (ancho - W) * -0.12 - performance.now() * 0.012 * s, s, dpr, W, y0);
+          g.drawImage(muy, X(0.8), y0, ancho, 1280 * s); g.drawImage(fondoJ, X(1), y0, ancho, 1280 * s); g.drawImage(suelo, X(1), y0, ancho, 1280 * s);
+          g.filter = 'none'; window.jardinEsHD = true; huevosEnNidos(g); limpiaFrente(); return; }
+        if (!cj) { g.filter = 'brightness(.62) saturate(.85)'; window.jardinEsHD = false; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; huevosEnNidos(g); const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => { fg.filter = 'brightness(.62) saturate(.85)'; fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s); fg.filter = 'none'; }); else limpiaFrente(); return; }
         for (const [n, im, f] of cj) if (n !== 'frente') g.drawImage(im, X(f), y0, ancho, 1280 * s);
         pintaFrente((fg) => { const fr = cj.find(([n]) => n === 'frente'); fg.drawImage(fr[1], X(fr[2]), y0, ancho, 1280 * s); }); return; }
     }
@@ -118,14 +124,14 @@
 
   // Huevos en los nidos del panorama (dos nidos junto al árbol); los de cría primero
   const NIDOS_P = [[270, 722], [450, 722]];
-  function huevosEnNidos(g) { if (!window.panoPt || typeof pintarHuevo !== 'function') return; const L = E.huevos || []; L.slice(0, 8).forEach((hv, i) => { const n = NIDOS_P[i % 2], k = Math.floor(i / 2), p = panoPt(n[0] + (k % 2 ? 26 : -26) * (k > 0 ? 1 : 0) + (k > 1 ? (k - 1) * 14 : 0), n[1] - 4 - k * 6), sc = p.s * 2.4; g.save(); g.translate(p.x, p.y); g.scale(sc, sc); pintarHuevo(g, LINEAS[hv.linea].elem, 0, 0, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }); g.restore(); }); }
+  function huevosEnNidos(g) { if (!window.panoPt || typeof pintarHuevo !== 'function') return; const L = E.huevos || [], NP = window.jardinEsHD ? [[285, 858], [450, 858]] : NIDOS_P; L.slice(0, 8).forEach((hv, i) => { const n = NP[i % 2], k = Math.floor(i / 2), p = panoPt(n[0] + (k % 2 ? 26 : -26) * (k > 0 ? 1 : 0) + (k > 1 ? (k - 1) * 14 : 0), n[1] - 4 - k * 6), sc = p.s * 2.4; g.save(); g.translate(p.x, p.y); g.scale(sc, sc); pintarHuevo(g, LINEAS[hv.linea].elem, 0, 0, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }); g.restore(); }); }
   // Botones de cada zona, encima de su sitio en el dibujo del jardín
   const ZONA_P = { cria: [360, 770, 'Criadero'], juego: [990, 720, 'Zona de juego'], almacen: [1960, 830, 'Almacén'], comida: [1640, 830, 'Comedero'], casa: [2500, 760, 'Casa'] };
   const zonasEsc = document.createElement('div'); zonasEsc.id = 'zonasEsc'; document.body.append(zonasEsc);
   for (const k in ZONA_P) { const b = document.createElement('button'); b.dataset.z = k; b.textContent = ZONA_P[k][2]; zonasEsc.append(b); }
   zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; if (k === 'cria') abrirCria(); else abrirZona(k); });
   function colocarZonas() { const ver = vert && S.verJardin && !panelAbierto && window.panoPt && S.fase !== 'nacer'; zonasEsc.style.display = ver ? 'block' : 'none'; if (!ver) return;
-    for (const b of zonasEsc.children) { const [px, py] = ZONA_P[b.dataset.z], p = panoPt(px, py); b.style.left = Math.round(p.x) + 'px'; b.style.top = Math.round(p.y) + 'px'; b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
+    for (const b of zonasEsc.children) { const [px, py0] = ZONA_P[b.dataset.z], py = window.jardinEsHD ? 885 : py0, p = panoPt(px, py); /* en el jardín HD, todos a la altura del camino */ b.style.left = Math.round(p.x) + 'px'; b.style.top = Math.round(p.y) + 'px'; b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
   (function bucleZonas() { requestAnimationFrame(bucleZonas); colocarZonas(); })();
 
   // ---------- Clima: cada bioma tiene los suyos y cambian cada pocos minutos ----------
@@ -178,6 +184,7 @@
   // Cada plano tiene su propia velocidad. El espejo une los bordes sin inventar
   // píxeles en pantalla y se alinea a píxeles físicos para evitar líneas entre copias.
   function pintarCapaCombate(ctx, im, offset, scale, dpr, viewport, y0) {
+    scale *= 1280 / im.naturalHeight; // las HD (1920 de alto) se dibujan al mismo tamaño que las de siempre (1280)
     const ancho = im.naturalWidth * scale;
     const origen = (viewport - ancho) / 2 - (offset % (2 * ancho));
     const primero = Math.floor(-origen / ancho);
@@ -187,7 +194,7 @@
       const izquierda = Math.round((origen + i * ancho) * dpr) / dpr;
       if (izquierda >= viewport) break;
       const derecha = Math.round((origen + (i + 1) * ancho) * dpr) / dpr;
-      if (i % 2 === 0) {
+      if (i % 2 === 0 || im._hd) {
         ctx.drawImage(im, izquierda, arriba, derecha - izquierda, alto);
       } else {
         ctx.save();
@@ -201,7 +208,7 @@
 
   const BRILLO_CAPA = { cielo: 'brightness(.55) saturate(.75)', lejos: 'brightness(.6) saturate(.8)', cerca: 'brightness(.62) saturate(.82)', suelo: 'brightness(.6) saturate(.82)' };
   const VEL_COMBATE = { cielo: 0.04, lejos: 0.18, cerca: 0.54, suelo: 1, frente: 1.24 };
-  const biomasMovil = new Map();
+  const biomasMovil = new Map(), biomasHD = new Map();
   function capasMovil(fija) {
     if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
     const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona);
@@ -214,6 +221,9 @@
         return [nombre, im, velocidad];
       });
     }
+    let hd = biomasHD.get(n);
+    if (!hd) { hd = [['cielo', 'cielo'], ['lejos', 'muy-fondo'], ['cerca', 'fondo'], ['suelo', 'suelo']].map(([nombre, arch]) => { const im = new Image(); im._hd = 1; im.src = `fondos-hd-w/combate/${n}/${arch}.webp`; return [nombre, im, VEL_COMBATE[nombre]]; }); biomasHD.set(n, hd); }
+    if (hd.every(([, im]) => im.complete && im.naturalWidth)) return hd; // en HD en cuanto ha cargado
     biomasMovil.delete(n);
     biomasMovil.set(n, capas);
     if (biomasMovil.size > 2) biomasMovil.delete(biomasMovil.keys().next().value);
