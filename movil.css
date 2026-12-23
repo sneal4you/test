@@ -385,3 +385,6 @@ body.movil #panel .equipo3.arriba .mini-ficha { background: url(ui-movil/kizuna/
 body.movil #panel .mini-ficha.cerrado .candado-niv { font-size: 0 !important; width: 70%; height: 70%; margin: auto; background: url(ui-movil/kizuna/candado.png) center / contain no-repeat; }
 body.movil #panel canvas.perfil-hd { border-radius: 4px; }
 body.movil #panel .ficha-heroe .retrato img.retrato-hd { width: 100%; max-width: 200px; aspect-ratio: 1; object-fit: contain; margin: 0 auto; order: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+/* El retrato HD respira y flota (antes se movía el sprite) */
+body.movil #panel .ficha-heroe .retrato img.retrato-hd { animation: respiraHD 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes respiraHD { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-6px) scale(1.02, .985); } 50% { transform: translateY(-7px) scale(.99, 1.02); } 75% { transform: translateY(-2px) scale(1.01, .99); } }
