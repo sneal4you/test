@@ -327,6 +327,12 @@
   window.ajustarMenu = ajustarMenu;
   { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarMenu(); }); }).observe(panel, { childList: true, subtree: true }); }
 
+  // El combate se dibuja a la resolución real de la pantalla (no a 760x96 ampliado): así se ven los Kizuna en HD
+  { const esc = document.getElementById('escena'); let RES = 1;
+    const d0 = dibujar; dibujar = function () { const R = vert ? Math.max(2, Math.min(4, Math.round((geo.k || 1) * Math.min(3, window.devicePixelRatio || 1)))) : 1;
+      if (R !== RES || esc.width !== 760 * R) { RES = R; esc.width = 760 * R; esc.height = 96 * R; esc.style.width = '760px'; esc.style.height = '96px'; }
+      g.setTransform(RES, 0, 0, RES, 0, 0); d0(); }; }
+
   // Flotar: el combate en una ventanita de vídeo (imagen en imagen) que se ve encima de otras apps.
   { const b = document.createElement('button'); b.id = 'bFlotarM'; b.title = 'Flotar: el juego en una ventanita encima de otras apps'; document.body.append(b); const mix = document.createElement('canvas'); mix.width = 640; mix.height = 360; const mx = mix.getContext('2d'); let vid = null, bucle = null;
     if (!document.pictureInPictureEnabled) b.style.display = 'none';
