@@ -11,7 +11,8 @@ body.movil #franja { position: fixed !important; left: 0; top: 0; margin: 0 !imp
 
 body.movil #escena, body.movil #capa { margin: 0 !important; }
 /* lo de escritorio que no se usa en el móvil */
-body.movil #hud, body.movil #oroFranja, body.movil #infoArriba, body.movil #bMover, body.movil #bSalir, body.movil #bMenu, body.movil #botones, body.movil #tip, body.movil.movil:has(#panel) #filaBotin { display: none !important; } /* el cofre de escritorio: el de escritorio lo fuerza visible con el menú abierto */
+body.movil #hud, body.movil #oroFranja, body.movil #infoArriba, body.movil #bMover, body.movil #bSalir, body.movil #bMenu, body.movil #botones, body.movil #tip, body.movil #filaBotin { display: none !important; }
+body.movil.movil:has(#panel) #filaBotin { display: none !important; } /* aparte: un navegador sin :has descartaba la regla entera y salía la interfaz de escritorio; esta gana a la de escritorio que muestra la fila con el menú abierto */ /* el cofre de escritorio: el de escritorio lo fuerza visible con el menú abierto */
 
 /* ---------- arriba: cofres agrupados por grado ---------- */
 body.movil #barraM { display: flex; position: fixed; left: 0; right: 0; top: 0; height: var(--barH); box-sizing: border-box; padding: env(safe-area-inset-top) 0 0; justify-content: center; align-items: center; z-index: 9;
@@ -26,13 +27,13 @@ body.movil #barraM { display: flex; position: fixed; left: 0; right: 0; top: 0; 
 #cofresM .sale-objeto small { position: absolute; top: 22px; left: -60px; width: 120px; text-align: center; font: bold 10px "Segoe UI"; color: var(--c); text-shadow: 0 0 3px #000, 1px 1px 0 #000; }
 
 /* tarjeta de nuevo registro en la Kizunadex: sobre la barra de cofres */
-body.movil > .registro { position: fixed !important; left: 7vw !important; right: auto !important; top: calc(var(--barH) * .08) !important; bottom: auto !important; width: 86vw !important; height: calc(var(--barH) * .86); max-height: none !important; z-index: 12;
+body.movil > .registro { position: fixed !important; left: 3vw !important; right: auto !important; top: calc(var(--navH, 50px) + 4px) !important; bottom: auto !important; width: 76vw !important; /* deja a la vista la X de cerrar del menú */ height: calc(var(--u, .5) * 104px); pointer-events: none; /* antes dependía de --barH, que en el móvil vale 0: la tarjeta medía 0 px y no se veía */ max-height: none !important; z-index: 12;
   background: url(ui-movil/notif-kizuna.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; border-radius: 0 !important;
   padding: 0 0 0 27% !important; display: flex !important; flex-direction: column; justify-content: center; gap: 2px; box-sizing: border-box; overflow: hidden; }
 body.movil > .registro::after { display: none; }
 body.movil > .registro .reg-cab { position: static !important; background: none !important; padding: 0 !important; font-size: 10px !important; line-height: 1.1 !important; color: #ffd36b !important; letter-spacing: .3px; white-space: nowrap; }
 body.movil > .registro .reg-cuerpo { position: static !important; background: none !important; color: #fff; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center; gap: 6px !important; }
-body.movil > .registro .reg-cuerpo canvas { position: absolute !important; left: 4.2%; top: 50%; transform: translateY(-50%); width: calc(var(--barH) * .58) !important; height: calc(var(--barH) * .58) !important; border-radius: 50%; background: none !important; }
+body.movil > .registro .reg-cuerpo canvas { position: absolute !important; left: 4.2%; top: 50%; transform: translateY(-50%); width: calc(var(--u, .5) * 60px) !important; height: calc(var(--u, .5) * 60px) !important; border-radius: 50%; background: none !important; }
 body.movil > .registro .reg-cuerpo > div { display: flex !important; flex-wrap: nowrap !important; align-items: baseline; gap: 6px !important; min-width: 0; }
 body.movil > .registro .reg-cuerpo small { font-size: 10px !important; color: #c8b890 !important; }
 body.movil > .registro .reg-cuerpo b { font-size: 14px !important; white-space: nowrap; }
@@ -330,7 +331,9 @@ body.movil #panel .ficha-genes h4 { margin: 4px 0 0; font-size: 11px; color: #c8
 body.movil #panel .gen-fila { display: grid; grid-template-columns: 56px 1fr 26px; align-items: center; gap: 6px; font-size: 11px; }
 body.movil #panel .gen-barra { height: 7px; background: #0c0a12; border-radius: 4px; overflow: hidden; } body.movil #panel .gen-barra i { display: block; height: 100%; }
 body.movil #panel .gen-fila b { text-align: right; font-size: 11px; }
-body.movil #panel .rejilla.inv10 { grid-template-columns: repeat(10, 1fr) !important; }
+body.movil #panel .rejilla.inv10 { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; } /* minmax: si no, las columnas no bajan del ancho de su contenido y las últimas se salían */
+body.movil #panel .rejilla.inv10:has(.runa-cubo) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } /* runas del cubo: 5 por fila (la regla de arriba, con id, pisaba la de 5 columnas) */
+body.movil #panel .inv10 .obj > :is(img, canvas) { max-width: 100%; height: auto !important; }
 body.movil #panel .cab-inv { margin: 4px 0 2px !important; font-size: 12px !important; }
 /* Nombre y flechas de la ficha, más cuidados */
 body.movil #panel .ficha-heroe .retrato .nombre button { width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; border: 2px solid #1a0e04 !important; border-image: none !important; background: radial-gradient(#ffd36b, #b07020) !important; color: #2a1404 !important; font-size: 12px !important; box-shadow: 0 2px 0 #000, inset 0 1px 0 #fff3c8 !important; }

@@ -8,7 +8,7 @@ const contar = (k, n) => { E.cuenta[k] = (E.cuenta[k] || 0) + (n || 1); E.pase.x
 // ---------- enganches con el juego ----------
 { const f = muereEnemigo; muereEnemigo = function (e) { if (!S.duelo) { contar('kills'); if (e.c.jefe) contar('jefes'); if (eventoTipo() === elemDe(e.c) && Math.random() < 0.05) { const d = runaAlAzar(eventoTipo()), k = eventoTipo() + ':' + d.k; E.runas[k] = (E.runas[k] || 0) + 1; aviso('Runa del evento: ' + d.nombre, ELEMENTOS[eventoTipo()].color); } } return f(e); }; }
 { const f = premioFase; premioFase = function (d) { contar('fases'); return f(d); }; }
-{ const f = subirHabilidad; subirHabilidad = function (c, k) { const a = rangoHab(c, k); f(c, k); if (rangoHab(c, k) > a) contar('runas'); }; }
+{ const f = subirHabilidad; subirHabilidad = function (c, k) { const a = rangoHab(c, k); f(c, k); if (rangoHab(c, k) > a) contar('runas', costeRuna(a)); }; } // cuenta las runas gastadas (desde el rango 10 cada subida cuesta varias)
 { const f = criar; criar = function (a, b) { const n = E.huevos.length; f(a, b); if (E.huevos.length > n) contar('crias'); }; }
 { const f = finDuelo; finDuelo = function (g) { if (g) contar('duelos'); return f(g); }; }
 { const f = evolucionar; evolucionar = function (c) { const e = c.etapa; f(c); if (c.etapa > e) contar('evos'); }; }
@@ -25,18 +25,24 @@ const MOLDES_MISION = [
   { k: 'kills', txt: (n) => `Derrota ${n} enemigos`, d: 120, s: 900 },
   { k: 'jefes', txt: (n) => `Derrota ${n} jefes`, d: 10, s: 80 },
   { k: 'fases', txt: (n) => `Supera ${n} fases nuevas`, d: 2, s: 10 },
-  { k: 'runas', txt: (n) => `Usa ${n} runas`, d: 3, s: 25 },
+  { k: 'runas', txt: (n) => `Gasta ${n} runas en habilidades`, d: 3, s: 25 },
   { k: 'duelos', txt: (n) => `Gana ${n} combates de liga`, d: 3, s: 20 },
-  { k: 'crias', txt: (n) => `Cría ${n} ${n === 1 ? "huevo" : "huevos"}`, d: 1, s: 5 },
+  { k: 'crias', txt: (n) => `Cría ${n} ${n === 1 ? "huevo" : "huevos"}`, d: 1, s: 2 },
   { k: 'cofres', txt: (n) => `Abre ${n} cofres`, d: 8, s: 60 },
-  { k: 'evos', txt: (n) => `Evoluciona ${n} ${n === 1 ? 'Kizuna' : 'Kizuna'}`, d: 1, s: 4 },
+  { k: 'evos', txt: (n) => `Evoluciona ${n} Kizuna`, d: 1, s: 2 },
 ];
+// Solo salen misiones que se pueden cumplir: criar pide una pareja (mismo tipo, sexo contrario, nivel 10) y evolucionar, Kizuna con evoluciones pendientes.
+const hayPareja = () => { const L = [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => c && c.nivel >= 10); return L.some((a) => L.some((b) => b !== a && elemDe(b) === elemDe(a) && b.sexo !== a.sexo)); };
+const evosPendientes = () => [...E.equipo, ...E.caja].reduce((n, id) => { const c = E.cr[id]; return n + (c ? LINEAS[c.linea].formas.length - 1 - (c.etapa || 0) : 0); }, 0);
+const misionPosible = (q, meta) => (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || (desbloqueada('jardin') && hayPareja())) && (q.k !== 'evos' || evosPendientes() >= meta);
+// Oro de las misiones: sigue al premio de las fases (antes una diaria a nivel 50 daba lo que un minuto de juego).
+const oroFaseRef = () => Math.round(premioDeFase(Math.max(0, E.profMax - 1)).oro * 0.6);
 const hoyM = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : new Date().toISOString().slice(0, 10);
 function renovarMisiones() {
-  const M = E.mis, usados = {}, mk = (tipo, i) => { const r = rngSem(hashTxt(tipo + (tipo === 'd' ? hoyM() : semanaActual()) + i)), ok = MOLDES_MISION.filter((q) => !(usados[tipo] || []).includes(q.k) && (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || desbloqueada('jardin'))), m = ok[Math.floor(r() * ok.length)] || MOLDES_MISION[0]; (usados[tipo] = usados[tipo] || []).push(m.k); const meta = Math.max(1, Math.round((tipo === 'd' ? m.d : m.s) * 1.3)); /* algo más difíciles que antes */
-    return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: 300 + nivelProf(E.prof) * 60, xp: 150 } : { oro: 3000 + nivelProf(E.prof) * 400, runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };
+  const M = E.mis, usados = {}, mk = (tipo, i) => { const r = rngSem(hashTxt(tipo + (tipo === 'd' ? hoyM() : semanaActual()) + i)), ok = MOLDES_MISION.filter((q) => !(usados[tipo] || []).includes(q.k) && misionPosible(q, Math.max(1, Math.round((tipo === 'd' ? q.d : q.s) * 1.3)))), m = ok[Math.floor(r() * ok.length)] || MOLDES_MISION[0]; (usados[tipo] = usados[tipo] || []).push(m.k); const meta = Math.max(1, Math.round((tipo === 'd' ? m.d : m.s) * 1.3)); /* algo más difíciles que antes */
+    return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: Math.max(300 + nivelProf(E.prof) * 60, Math.round(oroFaseRef() * 0.25)), xp: 150 } : { oro: Math.max(3000 + nivelProf(E.prof) * 400, Math.round(oroFaseRef() * 1.5)), runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };
   const malas = (l) => !l || l.length < 5 || new Set(l.map((m) => m.k)).size < l.length || l.some((m) => (m.k === 'duelos' && !desbloqueada('aldea')) || (m.k === 'kills' && m.meta > 1200));
-  if (malas(M.diarias) && M.diarias && M.diarias.every((m) => !m.hecha)) M.dia = null; if (malas(M.semanales) && M.semanales && M.semanales.every((m) => !m.hecha)) M.semana = null;
+  if (!M.hechasD && malas(M.diarias) && M.diarias && M.diarias.every((m) => !m.hecha)) M.dia = null; if (!M.hechasS && malas(M.semanales) && M.semanales && M.semanales.every((m) => !m.hecha)) M.semana = null; // solo si aún no se ha cobrado ninguna: antes una sustituta con meta alta reiniciaba la semana entera
   if (M.dia !== hoyM()) { M.dia = hoyM(); M.diarias = [0, 1, 2, 3, 4].map((i) => mk('d', i)); M.hechasD = 0; }
   if (M.semana !== String(semanaActual())) { M.semana = String(semanaActual()); M.semanales = [0, 1, 2, 3, 4].map((i) => mk('s', i)); M.hechasS = 0; }
 }
@@ -52,9 +58,9 @@ function cobrarMision(m) {
 }
 const TOPE_DIA = 15, TOPE_SEMANA = 12; // misiones como máximo: con margen de sobra
 function misionNueva(diaria, hechas, actuales) {
-  const ok = MOLDES_MISION.filter((q) => !actuales.some((x) => x.k === q.k && !x.hecha) && (q.k !== 'duelos' || desbloqueada('aldea')) && (q.k !== 'crias' || desbloqueada('jardin')));
-  const m = ok[Math.floor(Math.random() * ok.length)] || MOLDES_MISION[0], f = 1 + 0.25 * hechas, meta = Math.max(1, Math.round((diaria ? m.d : m.s) * f)), g = 1 + 0.15 * hechas;
-  return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: diaria ? { oro: Math.round((300 + nivelProf(E.prof) * 60) * g), xp: Math.round(150 * g) } : { oro: Math.round((3000 + nivelProf(E.prof) * 400) * g), runas: 3, mat: 'nucleo', xp: Math.round(1200 * g) }, hecha: false };
+  const f = 1 + 0.25 * hechas, ok = MOLDES_MISION.filter((q) => !actuales.some((x) => x.k === q.k && !x.hecha) && misionPosible(q, Math.max(1, Math.round((diaria ? q.d : q.s) * f))));
+  const m = ok[Math.floor(Math.random() * ok.length)] || MOLDES_MISION[0], meta = Math.max(1, Math.round((diaria ? m.d : m.s) * f)), g = 1 + 0.15 * hechas;
+  return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: diaria ? { oro: Math.round(Math.max(300 + nivelProf(E.prof) * 60, oroFaseRef() * 0.25) * g), xp: Math.round(150 * g) } : { oro: Math.round(Math.max(3000 + nivelProf(E.prof) * 400, oroFaseRef() * 1.5) * g), runas: 3, mat: 'nucleo', xp: Math.round(1200 * g) }, hecha: false };
 }
 
 // ---------- pase de temporada ----------
@@ -74,9 +80,7 @@ PEST.misiones = 'Misiones';
 function pMisiones() {
   const fila = (m) => h('div', { class: 'linea' }, h('div', null, h('b', null, m.txt), medidor(progreso(m) / m.meta, '#ffd36b'), h('small', { class: 'tenue' }, `${fmt(progreso(m))} / ${fmt(m.meta)} · premio ${fmt(m.premio.oro)} oro${m.premio.runas ? ', ' + m.premio.runas + ' runas y un núcleo' : ''}`)),
     h('button', { class: !m.hecha && progreso(m) >= m.meta ? 'activo' : '', disabled: m.hecha || progreso(m) < m.meta, onclick: () => { cobrarMision(m); pintarPanel(); } }, m.hecha ? 'Hecha' : 'Cobrar'));
-  const np = nivelPase(), ev = eventoTipo();
-  const pase = h('div', { class: 'pase' }, Array.from({ length: NIVELES_PASE }, (_, i) => { const n = i + 1, p = premioPase(n), ok = n <= np, cob = n <= E.pase.cobrado;
-    return h('div', { class: 'paso-pase' + (cob ? ' cobrado' : ok ? ' listo' : ''), title: p.txt, onclick: () => { if (ok && n === E.pase.cobrado + 1) { p.dar(); E.pase.cobrado = n; pintarPanel(); } } }, h('b', null, n), h('small', null, p.txt)); }));
+  const ev = eventoTipo(); // (el pase de temporada se quitó: ya no se construye)
   return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, 'Aparecen más bichos de este tipo y sueltan runas extra de su tipo.')),
     h('h3', null, `Misiones diarias · ${E.mis.hechasD || 0} / ${TOPE_DIA} hoy`), ...E.mis.diarias.filter((m) => !m.hecha).map(fila), (E.mis.hechasD || 0) >= TOPE_DIA || !E.mis.diarias.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de hoy. Mañana salen más.') : null,
     h('h3', null, `Misiones semanales · ${E.mis.hechasS || 0} / ${TOPE_SEMANA} esta semana`), ...E.mis.semanales.filter((m) => !m.hecha).map(fila), !E.mis.semanales.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de la semana.') : null].filter(Boolean);

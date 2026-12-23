@@ -109,7 +109,6 @@ if (!E.almV) { // partidas que ya existían: se regala el almacén justo para lo
 }, 1000); }
 
 // ---------- inventario con tres vistas: equipo, runas y materiales (todo lo que tienes, a la vista) ----------
-let vistaInv = 'equipo';
 { const eqAntes = pEquipo; pEquipo = function () {
   const r = eqAntes(); const i = r.findIndex((n) => n && n.querySelector && (n.classList.contains('inv10') || n.querySelector('.inv10'))); if (i < 0) return r;
   const casilla2 = (src, n, titulo, fallback) => { const d = h('div', { class: 'obj especial', title: titulo }); if (src) { const im = new Image(); im.src = src; im.onerror = () => { im.replaceWith(fallback ? fallback() : ''); }; d.append(im); } else if (fallback) d.append(fallback()); d.append(h('b', { class: 'cnt' }, fmt(n))); return d; };
@@ -183,7 +182,7 @@ function salidaKizuna(forma, x, y, u, festejo) { const v = Math.min(1, u / 1.4),
 // eclosión rápida de los huevos siguientes (en la escena o en el jardín)
 { const ecAntes = dibujarEclosion; dibujarEclosion = function () {
   const e = S.eclosion; if (!e) return; const el = LINEAS[e.linea].elem; if (!imagenArte(`efectos-movil/eclosion/${el}.png`)) return ecAntes();
-  e.t += 1 / 60; const x = S.verJardin ? 46 : AN / 2, y = SUELO + 8;
+  { const ah = performance.now(); e.t += Math.min(0.1, (ah - (e.u || ah)) / 1000) || 1 / 60; e.u = ah; } /* tiempo real: a 120 Hz iba al doble */ const x = S.verJardin ? 46 : AN / 2, y = SUELO + 8;
   if (!e.son) e.son = {}; const una = (k, t0, fn) => { if (e.t > t0 && !e.son[k]) { e.son[k] = 1; fn(); } };
   una('a', 0.2, () => sonEclosion('golpecito-1', 0.6)); una('c', 0.9, () => sonEclosion('grieta', 0.6)); una('d', 1.3, () => sonEclosion('rotura', 0.6)); una('e', 1.45, () => sonEclosion('aparicion', 0.5));
   const col = ELEMENTOS[el].color, rompe = 1.3, fr = Math.min(6, Math.floor((e.t / rompe) * 7));
@@ -260,7 +259,7 @@ const TUTOS = {
     { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada; al final del acto te espera el jefe. Tócala.', ...pasoToca('#mBarra') },
     { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) { window.cofreTuto = 1; darObjeto(forzarRareza(nivelProf(E.prof), 1)); window.cofreTuto = 0; } T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
     { t: 'Tu Kizuna', d: 'Toca este botón para ver a tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
-    { t: 'Ficha del Kizuna', d: 'Aquí ves su nivel, sus estadísticas y su equipo; lo que sale de los cofres se equipa solo si es mejor. Toca a tu Kizuna.', ...pasoToca('.ficha-heroe .retrato') },
+    { t: 'Ficha del Kizuna', d: 'Aquí ves su nivel, sus estadísticas y su equipo; lo que sale de los cofres va a su inventario: toca una pieza para ponérsela. Toca a tu Kizuna.', ...pasoToca('.ficha-heroe .retrato') },
     { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
     { t: '¡A subir de nivel!', d: 'Cada nivel de tu equipo abre algo nuevo: menús, el jardín, el mapa… Te lo enseñaré cada vez que se abra.', hecho: (T2) => Date.now() - T2.t0 > 6000 },
   ],
@@ -294,7 +293,7 @@ const TUTOS = {
   aldea: tutoMenu('aldea', 'Aldea', 'Habla con otros jugadores, únete a un gremio, compite en la Liga y cambia Kizuna.'),
 };
 // Tutorial guiado: mientras está activo solo se puede tocar lo que señala el aro (y la caja del tutorial). Nada se salta.
-['click', 'pointerup', 'mouseup', 'contextmenu'].forEach((ev) => /* solo los toques: desplazar con el dedo sigue funcionando */ document.addEventListener(ev, (e) => {
+['click', 'pointerup', 'mousedown', 'mouseup', 'contextmenu'].forEach((ev) => /* solo los toques: desplazar con el dedo sigue funcionando (mousedown también: si no, se colaban arrastres de objetos, la comida y la pelota) */ document.addEventListener(ev, (e) => {
   const T2 = window.tuto; if (!T2 || !T2.activo || window.ESPERA_TOQUE) return;
   const p = TUTOS[T2.k] && TUTOS[T2.k][T2.i]; if (!p) return; const t = e.target; if (!t || !t.closest) return;
   if (t.closest('#tuto')) return;
@@ -330,7 +329,9 @@ function colocarTutorial() {
   d.style.top = ''; d.style.bottom = ''; const bh = d.offsetHeight || 90, t0 = d.getBoundingClientRect().top, tapa = r && r.width && r.bottom > t0 && r.top < t0 + bh; /* solo se aparta si de verdad tapa lo señalado */ d.style.top = tapa ? Math.round(r.bottom + 10) + 'px' : ''; d.style.bottom = tapa ? 'auto' : ''; if (tapa && r.bottom + 10 + bh > H - 60) d.style.top = Math.max(4, Math.round(r.top - bh - 10)) + 'px'; // arriba, donde los cofres; si eso tapa lo señalado, se baja
 }
 setInterval(() => { const T2 = window.tuto; if (!T2.activo) {
-    if (!E.tutoHecho || !E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 8000) return;
+    if (window.ESPERA_TOQUE) return; // en la portada no empieza ningún tutorial
+    if (!E.tutoHecho) { if (E.profMax > 20) { E.tutoHecho = true; return; } if (E.equipo.length && S.fase !== 'elegir' && S.fase !== 'nacer' && !S.duelo && Date.now() - (T2.fin || 0) > 3000) empezarTutorial('inicio'); return; } // si la app se cerró en pleno tutorial de inicio, vuelve a empezar (antes no salía ningún tutorial más)
+    if (!E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 8000) return;
     E.tutos = E.tutos || {}; if (E.tutos.const) E.tutos.mejoras = 1;
     if (E.tutosV !== 2) { E.tutosV = 2; for (const k of ORDEN_TUTOS) if (nivDesb(k) && k !== 'mejoras') E.tutos[k] = 1; } // partidas de antes: no repetir lo que ya conocían
     const k = ORDEN_TUTOS.find((q) => nivDesb(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') abrirPanel(false); empezarTutorial(k); } return; }

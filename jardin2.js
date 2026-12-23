@@ -7,7 +7,7 @@ let almSel = null;
 function pAlmacen() {
   if (almSel && !E.caja.includes(almSel)) almSel = null; const c = E.cr[almSel];
   const fila = E.caja.map((id) => { const k = E.cr[id]; return h('div', { class: 'mini-ficha' + (id === almSel ? ' sel' : ''), title: `${nombreDe(k)} nv. ${k.nivel}`, onclick: () => { almSel = id; pintarPanel(); } }, retrato(formaDe(k)), h('b', null, k.nivel)); });
-  const meter = (sale) => { const j = E.caja.indexOf(almSel); E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); E.cr[almSel].vida = st(E.cr[almSel]).vida; verStats++; aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); almSel = null; pintarPanel(); };
+  const meter = (sale) => { const j = E.caja.indexOf(almSel); if (j < 0 || (sale && !E.equipo.includes(sale)) || (!sale && E.equipo.length >= huecosEquipo())) return pintarPanel(); /* lo elegido ya no está: antes se perdía un Kizuna */ E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); E.cr[almSel].vida = st(E.cr[almSel]).vida; verStats++; aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); almSel = null; pintarPanel(); };
   return [h('p', { class: 'tenue mini' }, `Kizuna guardados: ${E.caja.length} de ${MAX_CAJA}. Toca uno para meterlo en el equipo.`),
     h('div', { class: 'rejilla almacen' }, fila.length ? fila : h('p', { class: 'tenue' }, 'No tienes Kizuna guardados.')),
     c ? h('div', { class: 'cambio-eq' }, h('small', null, `${nombreDe(c)} · ${ELEMENTOS[elemDe(c)].nombre} · nv. ${c.nivel}`),
@@ -111,8 +111,9 @@ for (const n of ['nido', 'comedero', 'pelota', 'estrella', 'casa-suelo', 'casa-p
 // ---------- liberar Kizuna desde el Criadero (para hacer sitio a las crías) ----------
 let confirmaLiberar = null;
 function liberarKizuna(c) {
+  const i = E.caja.indexOf(c.id); if (i < 0) return; // solo los del jardín (antes a uno del equipo se le quitaba el equipo sin liberarlo)
   for (const t in c.eq) if (c.eq[t]) desequipar(c, t);
-  const i = E.caja.indexOf(c.id); if (i < 0) return; E.caja.splice(i, 1); delete E.cr[c.id];
+  E.caja.splice(i, 1); delete E.cr[c.id];
   const polvo = 2 + Math.floor(c.nivel / 10); E.materiales.polvo = (E.materiales.polvo || 0) + polvo; aviso(`${nombreDe(c)} vuelve a la naturaleza (+${polvo} polvo estelar)`, '#8fffb0'); sucio = true;
 }
 { const criaAntes = pCria; pCria = function () {

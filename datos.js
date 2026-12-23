@@ -28,15 +28,15 @@ const RANGO_MAX = 100; // niveles por habilidad (se suben con runas)
 // Cada tipo cambia cómo funcionan sus habilidades (no solo el nombre): así importa de qué tipo es cada Kizuna.
 const RASGO_TIPO = {
   fuego: { dot: 1.6, txt: 'Sus quemaduras hacen un 60 % más de daño' },
-  agua: { lento: 3, cura: 1.2, txt: 'Sus golpes enfrían: el enemigo ataca un 40 % más lento 3 s; curan un 20 % más' },
-  planta: { savia: 0.03, txt: 'Cada ataque cura un 3 % de vida a todo el equipo' },
-  rayo: { aturde: 0.18, golpeExtra: 1, txt: 'Un golpe más por ataque y un 18 % de aturdir' },
-  tierra: { esc: 1.6, mult: 1.15, cd: 1.2, txt: 'Escudos un 60 % más fuertes y golpes un 15 % más duros, pero más lentos' },
+  agua: { lento: 3, cura: 1.2, txt: 'Sus habilidades enfrían: el enemigo ataca un 40 % más lento 3 s; curan un 20 % más' },
+  planta: { savia: 0.03, txt: 'Cada habilidad de ataque cura un 3 % de vida a todo el equipo' },
+  rayo: { aturde: 0.18, golpeExtra: 1, txt: 'Sus habilidades de ataque dan un golpe más (a mitad de fuerza) y aturden un 18 % de las veces' },
+  tierra: { esc: 1.6, mult: 1.3, cd: 1.2, txt: 'Escudos un 60 % más fuertes y habilidades un 30 % más duras, pero tardan más en volver' },
   aire: { cd: 0.72, txt: 'Sus habilidades vuelven un 28 % antes' },
-  psiquico: { debil: 4, txt: 'Debilita: el enemigo hace un 25 % menos de daño durante 4 s' },
+  psiquico: { debil: 4, txt: 'Sus habilidades debilitan: el enemigo hace un 25 % menos de daño durante 4 s' },
   sagrado: { cura: 1.5, curaEscudo: 0.5, txt: 'Curan un 50 % más y dejan un escudo de la mitad de lo curado' },
-  oscuro: { robo: 0.2, txt: 'Roba el 20 % del daño que hace como vida' },
-  fisico: { mult: 1.25, crit: 0.12, txt: 'Golpes un 25 % más fuertes y +12 % de crítico' },
+  oscuro: { robo: 0.2, txt: 'Sus habilidades roban como vida el 20 % del daño que hacen' },
+  fisico: { mult: 1.25, crit: 12, txt: 'Habilidades un 25 % más fuertes y +12 % de crítico' },
 };
 
 // Cada línea: 3 formas. Los campos de forma los interpreta criatura.js (cuerpo elipsoide + rasgos en 3D).
@@ -115,7 +115,6 @@ const RAREZAS = [
   { nombre: 'Mítico', color: '#ff8a2a', mult: 4.8 }, { nombre: 'Ancestral', color: '#f04a4a', mult: 6.5 }, { nombre: 'Celestial', color: '#3ad8d0', mult: 8.8 },
   { nombre: 'Divino', color: '#ff6ad0', mult: 12 }, { nombre: 'Eterno', color: '#fff6c8', mult: 16 },
 ];
-const CRISTAL = ['Esquirla', 'Fragmento', 'Gema', 'Cristal', 'Joya', 'Prisma', 'Corazón', 'Alma', 'Estrella', 'Núcleo'];
 const TIPOS_OBJ = {
   // Ocho piezas, como en los RPG de este tipo: cada una con su estadística base; las opciones extra van según el grado.
   arma: { nombre: 'Arma', nombres: ['Daga', 'Espada', 'Hacha', 'Lanza', 'Mandoble', 'Hoja rúnica', 'Filo astral', 'Colmillo', 'Hoja eterna', 'Garra divina'] },

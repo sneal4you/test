@@ -353,7 +353,9 @@ function pintarCofre(g, x, y, tam, col) {
 const ARTE = {};
 // Cuando una imagen termina de cargar, se repinta el menú abierto (si no, quedarían los dibujos provisionales).
 let _repintoArte = null;
-function imagenArte(src) { let im = ARTE[src]; if (!im) { im = ARTE[src] = new Image(); im.onload = () => { clearTimeout(_repintoArte); _repintoArte = setTimeout(() => { if (typeof panelAbierto !== 'undefined' && panelAbierto && typeof pintarPanel === 'function') pintarPanel(); }, 150); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; }
+function imagenArte(src) { let im = ARTE[src]; if (im) im._uso = Date.now(); if (!im) { im = ARTE[src] = new Image(); im.onload = () => { clearTimeout(_repintoArte); _repintoArte = setTimeout(() => { if (typeof panelAbierto !== 'undefined' && panelAbierto && typeof pintarPanel === 'function') pintarPanel(); }, 150); }; im.src = src; im._uso = Date.now(); } return im.complete && im.naturalWidth ? im : null; }
+// Las hojas HD de los Kizuna ocupan de 8 a 25 MB cada una ya descomprimidas: las que llevan minuto y medio sin dibujarse se sueltan (si vuelven a hacer falta, salen de la caché del navegador).
+setInterval(() => { const ya = Date.now(); for (const k in ARTE) if (k.startsWith('sprites-hd-w/') && !k.includes('/perfil/') && ya - (ARTE[k]._uso || 0) > 90000) { ARTE[k].src = ''; delete ARTE[k]; } }, 20000);
 
 // Caja del dibujo real en el primer fotograma de la animación (es lo que se ve en la escena).
 function cajaAnim(f) {

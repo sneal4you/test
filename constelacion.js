@@ -7,8 +7,8 @@ const NUEVAS = [
   ['oro_fase', 'Premio de fase', '+15 % de oro al superar una fase'], ['oro_acto', 'Premio de acto', '+25 % de oro al completar un acto'],
   ['exp_bicho', 'Aprendiz', '+15 % de exp por cada bicho'], ['exp_jefe', 'Veterano', '+20 % de exp por cada jefe'],
   ['exp_fase', 'Estudioso', '+15 % de exp al superar una fase'], ['exp_acto', 'Maestro', '+25 % de exp al completar un acto'],
-  ['grado_gema', 'Gemas', '+1 grado máximo de las gemas que caen'], ['grado_pildora', 'Píldoras', '+1 grado máximo de las píldoras que caen'],
-  ['grado_aura', 'Auras', '+1 grado máximo de las auras que caen'], ['forja', 'Forja', '−6 % al coste de mejorar objetos'],
+  ['grado_gema', 'Forja de grados', '+1 grado máximo de armas, escudos, cascos, armaduras, guantes y botas que caen'], ['grado_pildora', 'Anillos', '+1 grado máximo de los anillos que caen'],
+  ['grado_aura', 'Colgantes', '+1 grado máximo de los colgantes que caen'], ['forja', 'Forja', '−6 % al coste de mejorar objetos'],
   ['mochila', 'Mochila', '+2 huecos de inventario (hasta 50)'], ['arconEsp', 'Arcón amplio', '+2 huecos por pestaña del arcón (hasta 50)'],
   ['arconPest', 'Pestaña de arcón', '+1 pestaña en el arcón (hasta 5 extra)'], ['arconMat', 'Arcón de materiales', 'Pestaña de materiales en el arcón'],
   ['desb_hab', 'Habilidades', 'Desbloquea las habilidades y las runas'], ['desb_mapa', 'Mapa', 'Desbloquea el mapa'],
@@ -28,15 +28,16 @@ const TOTAL_MEJORA = {
   oro_fase: (n) => `+${15 * n} % de oro por fase`, oro_acto: (n) => `+${25 * n} % de oro por acto`, exp_bicho: (n) => `+${15 * n} % de exp por bicho`, exp_jefe: (n) => `+${20 * n} % de exp por jefe`,
   exp_fase: (n) => `+${15 * n} % de exp por fase`, exp_acto: (n) => `+${25 * n} % de exp por acto`, botin: (n) => `+${8 * n} % de cofres`, runico: (n) => `+${8 * n} % de runas`,
   piedra: (n) => `+${10 * n} % de piedras`, forja: (n) => `−${6 * n} % al mejorar objetos`, afinidad: (n) => `+${10 * n} % de amistad`, zancada: (n) => `+${6 * n} % de marcha`,
-  descanso: (n) => `+${15 * n} % sin jugar`, grado_gema: (n) => `Gemas hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, grado_pildora: (n) => `Píldoras hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`,
-  grado_aura: (n) => `Auras hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, mochila: (n) => `${30 + 2 * Math.min(10, n)} huecos de inventario`, arconEsp: (n) => `${30 + 2 * Math.min(10, n)} huecos por pestaña del arcón`,
+  descanso: (n) => `+${15 * n} % sin jugar`, grado_gema: (n) => `Armas y armaduras hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, grado_pildora: (n) => `Anillos hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`,
+  grado_aura: (n) => `Colgantes hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, mochila: (n) => `${30 + 2 * Math.min(10, n)} huecos de inventario`, arconEsp: (n) => `${30 + 2 * Math.min(10, n)} huecos por pestaña del arcón`,
   arconPest: (n) => `${1 + Math.min(5, n)} pestañas de arcón`, vinculo: (n) => `${1 + Math.min(2, n)} Kizuna en el equipo`,
 };
+for (const k in TOTAL_MEJORA) { const f = TOTAL_MEJORA[k]; TOTAL_MEJORA[k] = (n) => String(f(n)).replace(/\d+\.\d+/g, (x) => String(Math.round(parseFloat(x) * 10) / 10).replace('.', ',')); } // las estrellas eternas suman fracciones: «+1,5 %» y no «+1.5000000000000002 %»
 
 // ---------- el cielo: 7 constelaciones ----------
 // Cada rama: [mejora, niveles]. El orden es el camino: lo básico y barato primero.
 const CIELO = [
-  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['alm_runas', 1], ['mochila', 2], ['alm_mat', 1], ['desb_cubo', 1], ['vinculo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_maz', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['arconPest', 2], ['arconMat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
+  { nombre: 'Explorador', col: '#ffb070', b: 60, efs: [['vinculo', 1], ['desb_hab', 1], ['alm_runas', 1], ['mochila', 2], ['alm_mat', 1], ['desb_cubo', 1], ['vinculo', 1], ['desb_jardin', 1], ['desb_mapa', 1], ['desb_maz', 1], ['desb_arcon', 1], ['arconEsp', 3], ['mochila', 3], ['arconPest', 2], ['alm_mat', 1], ['arconEsp', 4], ['mochila', 3], ['desb_aldea', 1], ['arconPest', 3], ['arconEsp', 3], ['mochila', 2]] },
   { nombre: 'Fortuna', col: '#ffd36b', b: 70, efs: [['oro_bicho', 3], ['oro_fase', 3], ['codicia', 3], ['oro_jefe', 3], ['oro_acto', 3], ['oro_bicho', 5], ['oro_fase', 5], ['codicia', 5], ['oro_jefe', 5], ['oro_acto', 5], ['codicia', 7]] },
   { nombre: 'Sabio', col: '#8fffb0', b: 70, efs: [['exp_bicho', 3], ['exp_fase', 3], ['sabiduria', 3], ['exp_jefe', 3], ['exp_acto', 3], ['exp_bicho', 5], ['exp_fase', 5], ['sabiduria', 5], ['exp_jefe', 5], ['exp_acto', 5], ['sabiduria', 7]] },
   { nombre: 'Guerrero', col: '#ff7a6a', b: 90, efs: [['fuerza', 3], ['critico', 2], ['reflejos', 2], ['cazador', 3], ['fuerza', 5], ['critico', 3], ['reflejos', 3], ['cazador', 5], ['fuerza', 5], ['critico', 5], ['reflejos', 4], ['cazador', 5], ['fuerza', 7], ['critico', 5]] },
@@ -66,7 +67,8 @@ CIELO.forEach((R, ri) => {
     const t = i % 4, base = t === 2 && lad ? lad : { id: padre, x: px, y: py }, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.22 + [0, -1.0, -0.6, 1.0][t], dist = (t === 0 ? 72 : 62) + (hashTxt(ri + '-' + i) % 14); /* más separadas: los nombres no se pisan */
     const x = base.x + Math.cos(a) * dist, y = base.y + Math.sin(a) * dist, id = `c${ri}-${i}`, lado = t === 0 ? 0 : 1;
     const vk = ef === 'vinculo' ? (R.efs.slice(0, i).some(([e]) => e === 'vinculo') ? 15000 : 60) : 0; // los huecos del equipo tienen precio propio: el 3.º Kizuna llega hacia las 5-10 h
-    NODOS.push({ id, ef, x, y, padre: base.id, max, base: vk || Math.round(R.b * Math.pow(2.35, i)), rama: ri });
+    // Precio: x2,35 por estrella hasta la 12.ª y x1,5 desde ahí (antes el final del Explorador y del Tesoro costaba miles de horas); las de 9 niveles suben x1,35 por nivel en vez de x2.
+    NODOS.push({ id, ef, x, y, padre: base.id, max, base: vk || Math.round(R.b * Math.pow(2.35, Math.min(i, 12)) * Math.pow(1.5, Math.max(0, i - 12))), crec: max >= 9 ? 1.35 : undefined, rama: ri, _viejo: vk || Math.round(R.b * Math.pow(2.35, i)) });
     if (t === 0) { padre = id; px = x; py = y; } else if (t === 1) lad = { id, x, y };
   });
 });
@@ -76,10 +78,12 @@ CIELO.forEach((R, ri) => {
   const cadena = NODOS.filter((n) => n.rama === ri), ult = cadena.filter((n) => !cadena.some((q) => q.padre === n.id)).pop() || cadena[cadena.length - 1], id = 'eterna' + ri, ef = 'eterna_' + ri, [aQue, , txt] = ETERNAS[ri];
   NODOS.push({ id, ef, x: ult.x + Math.cos(R.ang) * 60, y: ult.y + Math.sin(R.ang) * 60, padre: ult.id, max: 200, base: 60000, crec: 1.13, rama: ri, eterna: true });
   if (!MEJORAS.some((m) => m.id === ef)) MEJORAS.push({ id: ef, nombre: 'Estrella eterna de ' + R.nombre, desc: `+0,5 % de ${txt} (hasta 200 niveles)`, max: 200 });
-  TOTAL_MEJORA[ef] = (n) => `+${n / 2} % de ${txt}`;
+  TOTAL_MEJORA[ef] = (n) => `+${String(n / 2).replace('.', ',')} % de ${txt}`;
 });
 { const base = mejArbol; mejArbol = function (id) { let t = base(id); ETERNAS.forEach(([q, k], ri) => { if (q === id) t += (E.arbol['eterna' + ri] || 0) * k; }); return t; }; }
-NODOS[0].base = 40; E.arbol.origen = 1; // el origen viene encendido: desde él se abren las siete constelaciones
+NODOS[0].base = 40; E.arbol.origen = 1;
+if (E.costesV !== 2) { let vuelta = 0; for (const n of NODOS) { if (n._viejo == null) continue; for (let l = 0; l < (E.arbol[n.id] || 0); l++) vuelta += Math.round(n._viejo * Math.pow(2, l)) - Math.round(n.base * Math.pow(n.crec || 2, l)); }
+  E.costesV = 2; if (vuelta > 0) { E.oro += vuelta; setTimeout(() => aviso(`Las estrellas caras han bajado de precio: te devolvemos ${fmt(vuelta)} oro`, '#ffd36b'), 3500); } } // lo comprado a precio antiguo se compensa // el origen viene encendido: desde él se abren las siete constelaciones
 
 // ---------- qué se desbloquea aquí ----------
 { const prev = desbloqueada; desbloqueada = function (k) {
@@ -99,7 +103,9 @@ function recolocarEstrellas() {
   const v = Math.round(oroEnEstrellas() * 0.9); if (!v) return;
   E.arbol = { origen: 1 }; E.oro += v; verStats++;
   while (E.equipo.length > huecosEquipo()) E.caja.push(E.equipo.pop()); // si se apagan los huecos, los que sobran van al jardín
-  aviso(`Estrellas recolocadas: +${fmt(v)} oro`, '#ffd36b'); sucio = true;
+  if (typeof cambioEquipo !== 'undefined') cambioEquipo = null; // el selector del almacén se cierra
+  let vendidos = 0, oroV = 0; for (const [L, cap] of [[E.arcon, capArcon()], [E.inv, huecosMochila()]]) { if (L.length <= cap) continue; L.sort((a, b) => b.r - a.r || b.poder - a.poder); for (const it of L.splice(cap)) { if (L === E.arcon && E.inv.length < huecosMochila()) { E.inv.push(it); continue; } oroV += valorVenta(it); vendidos++; } } // lo que ya no cabe (la mochila y el arcón encogen) pasa a la mochila o se vende, en vez de quedarse invisible
+  E.oro += oroV; aviso(`Estrellas recolocadas: +${fmt(v + oroV)} oro` + (vendidos ? ` (${vendidos} objetos no cabían y se han vendido)` : ''), '#ffd36b'); sucio = true;
 }
 let confirmaRecolocar = 0;
 // ---------- pestaña Mejoras: el cielo, la estrella elegida, los automáticos y la lista de bonos ----------

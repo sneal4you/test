@@ -23,8 +23,9 @@
     fr.addEventListener('touchmove', (e) => { if (x == null) return; if (S.verJardin) { window.panoJ = Math.max(0, Math.min(1, p0 - (e.touches[0].clientX - x) / window.innerWidth / 1.5)); return; } panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
     fr.addEventListener('touchend', () => { x = null; }, { passive: true }); }
   // Jardín: también se desplaza arrastrando con el ratón (y con el dedo fuera de la franja)
+  window.addEventListener('contextmenu', (e) => { if (vert) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // mantener pulsado en Android lanza «clic derecho»: vendía el objeto sin preguntar
   { let x0 = null, p0 = 0, movido = false;
-    document.addEventListener('pointerdown', (e) => { if (!vert || !S.verJardin || panelAbierto || (e.target.closest && e.target.closest('button, #panel, #tuto, #pestanas'))) return; x0 = e.clientX; p0 = window.panoJ || 0; movido = false; });
+    document.addEventListener('pointerdown', (e) => { movido = false; /* un arrastre anterior no se come este toque */ if (!vert || !S.verJardin || panelAbierto || (e.target.closest && e.target.closest('button, #panel, #tuto, #pestanas'))) return; x0 = e.clientX; p0 = window.panoJ || 0; movido = false; });
     document.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6) movido = true; if (movido) window.panoJ = Math.max(0, Math.min(1, p0 - dx / window.innerWidth / 1.5)); });
     window.addEventListener('pointerup', () => { x0 = null; }, true); /* antes que el bloqueo del tutorial */
     document.addEventListener('click', (e) => { if (movido) { movido = false; e.stopPropagation(); e.preventDefault(); } }, true); } // si arrastró, no es un toque
@@ -70,13 +71,16 @@
   function pintaFrente(pinta) { const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1); if (frenteM.width !== Math.round(W * dpr) || frenteM.height !== Math.round(H * dpr)) { frenteM.width = Math.round(W * dpr); frenteM.height = Math.round(H * dpr); frenteM.style.width = W + 'px'; frenteM.style.height = H + 'px'; } const fg = frenteM.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.imageSmoothingEnabled = false; pinta(fg); }
   function limpiaFrente() { if (frenteM.width) frenteM.getContext('2d').clearRect(0, 0, frenteM.width, frenteM.height); }
   const frentes = {}; function frenteJ(el) { const k = el || 'planta'; let im = frentes[k]; if (!im) { im = frentes[k] = new Image(); im.src = `jardin-movil/panorama/${k}/frente.png`; } return im.complete && im.naturalWidth ? im : null; }
-  const jardHD = {}; function jardinHD(el) { const k = el || 'planta'; let l = jardHD[k]; if (!l) l = jardHD[k] = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.src = `jardin-hd-w/${k}/${n}.webp`; return im; }); return l.every((im) => im.complete && im.naturalWidth) ? l : null; }
+  /* Fondos HD en memoria: solo los últimos (cada capa ocupa de 16 a 33 MB ya descomprimida); al salir de la lista se suelta su imagen. */
+  const recordar = (M, k, v, tope) => { if (M.get(k) !== v || M.size > 1) { M.delete(k); M.set(k, v); } while (M.size > tope) { const [k0, v0] = M.entries().next().value; M.delete(k0); for (const [, im] of v0) im.src = ''; } };
+  const jardHD = new Map(); function jardinHD(el) { const k = el || 'planta'; let l = jardHD.get(k); if (!l) { l = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.src = `jardin-hd-w/${k}/${n}.webp`; return [n, im]; }); l.ims = l.map(([, im]) => im); } recordar(jardHD, k, l, 1); return l.ims.every((im) => im.complete && im.naturalWidth) ? l.ims : null; }
   function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
   function pintarFondoM() {
     requestAnimationFrame(pintarFondoM);
     veloM.classList.toggle('on', !!(vert && panelAbierto));
     fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 ? Math.min(1, S.fundido).toFixed(2) : '0';
     if (!vert) { limpiaFrente(); return; }
+    if (panelAbierto && document.body.classList.contains('menu-lleno')) return; // con un menú a pantalla completa el fondo no se ve: no se pinta
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = Math.min(3, window.devicePixelRatio || 1); // a la resolución real de la pantalla, para que no se vea estirado
     if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
@@ -131,7 +135,7 @@
   for (const k in ZONA_P) { const b = document.createElement('button'); b.dataset.z = k; b.textContent = ZONA_P[k][2]; zonasEsc.append(b); }
   zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; if (k === 'cria') abrirCria(); else abrirZona(k); });
   function colocarZonas() { const ver = vert && S.verJardin && !panelAbierto && window.panoPt && S.fase !== 'nacer'; zonasEsc.style.display = ver ? 'block' : 'none'; if (!ver) return;
-    for (const b of zonasEsc.children) { const [px, py0] = ZONA_P[b.dataset.z], py = window.jardinEsHD ? 885 : py0, p = panoPt(px, py); /* en el jardín HD, todos a la altura del camino */ const mw = (b.offsetWidth || 80) / 2 + 4; b.style.left = Math.round(Math.max(mw, Math.min(window.innerWidth - mw, p.x))) + 'px'; b.style.top = Math.round(p.y) + 'px'; /* sin salirse por los bordes */ b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
+    for (const b of zonasEsc.children) { const [px, py0] = ZONA_P[b.dataset.z], py = window.jardinEsHD ? 885 : py0, p = panoPt(px, py); /* en el jardín HD, todos a la altura del camino */ const mw = (b._w || (b._w = b.offsetWidth) || 80) / 2 + 4; /* el ancho se mide una vez: leerlo en cada fotograma forzaba un reflujo por botón */ b.style.left = Math.round(Math.max(mw, Math.min(window.innerWidth - mw, p.x))) + 'px'; b.style.top = Math.round(p.y) + 'px'; /* sin salirse por los bordes */ b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
   (function bucleZonas() { requestAnimationFrame(bucleZonas); colocarZonas(); })();
 
   // ---------- Clima: cada bioma tiene los suyos y cambian cada pocos minutos ----------
@@ -213,20 +217,13 @@
     if (!fija && (typeof fondo === 'undefined' || !fondo)) return null;
     const i = fija ? fija - 1 : ZONAS.indexOf(fondo.zona);
     const n = i < 0 ? 1 : (i % 10) + 1;
-    let capas = biomasMovil.get(n);
-    if (!capas) {
-      capas = Object.entries(VEL_COMBATE).map(([nombre, velocidad]) => {
-        const im = new Image();
-        im.src = `fondos-movil/combate/${n}-${nombre}.png`;
-        return [nombre, im, velocidad];
-      });
-    }
     let hd = biomasHD.get(n);
-    if (!hd) { hd = [['cielo', 'cielo'], ['lejos', 'muy-fondo'], ['cerca', 'fondo'], ['suelo', 'suelo']].map(([nombre, arch]) => { const im = new Image(); im._hd = 1; im.src = `fondos-hd-w/combate/${n}/${arch}.webp`; return [nombre, im, VEL_COMBATE[nombre]]; }); biomasHD.set(n, hd); }
-    if (hd.every(([, im]) => im.complete && im.naturalWidth)) return hd; // en HD en cuanto ha cargado
-    biomasMovil.delete(n);
-    biomasMovil.set(n, capas);
-    if (biomasMovil.size > 2) biomasMovil.delete(biomasMovil.keys().next().value);
+    if (!hd) hd = [['cielo', 'cielo'], ['lejos', 'muy-fondo'], ['cerca', 'fondo'], ['suelo', 'suelo']].map(([nombre, arch]) => { const im = new Image(); im._hd = 1; im.src = `fondos-hd-w/combate/${n}/${arch}.webp`; return [nombre, im, VEL_COMBATE[nombre]]; });
+    recordar(biomasHD, n, hd, 2);
+    if (hd.every(([, im]) => im.complete && im.naturalWidth)) return hd; // en HD en cuanto ha cargado (sin pedir las normales: antes se volvían a crear en cada fotograma)
+    let capas = biomasMovil.get(n);
+    if (!capas) capas = Object.entries(VEL_COMBATE).map(([nombre, velocidad]) => { const im = new Image(); im.src = `fondos-movil/combate/${n}-${nombre}.png`; return [nombre, im, velocidad]; });
+    recordar(biomasMovil, n, capas, 2);
     return capas.every(([, im]) => im.complete && im.naturalWidth) ? capas : null;
   }
   requestAnimationFrame(pintarFondoM);
@@ -301,7 +298,7 @@
   setInterval(pintarCofresM, 300);
   // Cofre nuevo: en el móvil no sale el cartel de abajo; su casilla de la barra de arriba destella.
   let cofreNuevo = { r: -1, hasta: 0 };
-  { const avisoAntes = aviso; aviso = function (t, c) { if (vert && typeof t === 'string' && t.startsWith('¡Cofre ')) { const o = (E.cofresP || [])[E.cofresP.length - 1]; if (o) { cofreNuevo = { r: o.r, hasta: Date.now() + 1300 }; firmaC = ''; pintarCofresM(); } return; } return avisoAntes(t, c); }; }
+  { const avisoAntes = aviso; aviso = function (t, c, baja) { if (vert && typeof t === 'string' && t.startsWith('¡Cofre ')) { const o = (E.cofresP || [])[E.cofresP.length - 1]; if (o) { cofreNuevo = { r: o.r, hasta: Date.now() + 1300 }; firmaC = ''; pintarCofresM(); } return; } return avisoAntes(t, c, baja); }; }
 
   // Al cambiar de pestaña o abrir el menú, se empieza por arriba (si no, se queda el desplazamiento de la anterior y no se ve la cabecera).
   { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) { panel.scrollTop = 0; const ct = document.getElementById('contenido'); if (ct) ct.scrollTop = 0; } pv = pest; ab = panelAbierto; } }, 100); }
@@ -331,15 +328,17 @@
   // Cada menú se ve entero sin desplazar: si no cabe, el marco crece hasta la barra de menús y, si aún no cabe, el contenido se encoge.
   let ajustando = false;
   function ajustarMenu() {
-    const c = $('contenido'); if (ajustando || !c || !vert || !panelAbierto || panel.querySelector('.ventana.arcon')) return; ajustando = true;
+    const c = $('contenido'); if (ajustando || !c || !vert || !panelAbierto || panel.querySelector('.ventana.arcon')) return;
+    const firma = () => pest + '|' + c.scrollHeight + '|' + c.clientHeight + '|' + c.style.zoom + '|' + document.body.classList.contains('con-tuto') + document.body.style.getPropertyValue('--tutoH') + '|' + window.innerWidth + 'x' + window.innerHeight; if (firma() === ultAjuste) return; ajustando = true; // si nada ha cambiado desde el último ajuste, no se rehace (antes se recolocaba todo con cada repintado)
     try {
       c.style.zoom = ''; document.body.classList.remove('menu-alto'); colocar();
       if (c.scrollHeight > c.clientHeight + 2) {
         document.body.classList.add('menu-alto'); colocar();
         let z = 1; for (let i = 0; i < 10 && c.scrollHeight > c.clientHeight + 2 && z > 0.6; i++) { z = Math.max(0.6, z * Math.max(0.8, Math.min(0.98, c.clientHeight / c.scrollHeight))); c.style.zoom = z.toFixed(3); }
       }
-    } finally { ajustando = false; }
+    } finally { ajustando = false; ultAjuste = firma(); }
   }
+  let ultAjuste = '';
   window.ajustarMenu = ajustarMenu;
   { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarMenu(); }); }).observe(panel, { childList: true, subtree: true }); }
 
@@ -385,6 +384,7 @@
     let hechas = 0, listo = false; const t0 = Date.now(), barra = t.querySelector('.carga i'), txt = t.querySelector('.toque-txt');
     const avanza = () => { hechas++; barra.style.width = Math.round((hechas / LISTA.length) * 100) + '%'; if (hechas >= LISTA.length) setTimeout(() => { listo = true; t.classList.add('listo'); txt.textContent = 'Toca para empezar'; }, Math.max(0, 1200 - (Date.now() - t0))); };
     LISTA.forEach((src) => { const im = new Image(); im.onload = im.onerror = avanza; im.src = src; });
+    setTimeout(() => { if (!listo) { listo = true; t.classList.add('listo'); barra.style.width = '100%'; txt.textContent = 'Toca para empezar'; } }, 8000); // con mala conexión no se queda cargando para siempre
     const empezar = () => { if (!window.ESPERA_TOQUE || !listo) return; (window.__acs || []).forEach((c) => c.state === 'suspended' && c.resume()); window.ESPERA_TOQUE = false; t.remove(); (window._colaToque || []).splice(0).forEach((f) => f()); };
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((ev) => t.addEventListener(ev, empezar));
   }

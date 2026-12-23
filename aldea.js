@@ -46,24 +46,15 @@ muereEnemigo = function (e) { if (S.duelo) return; if (A.aporte.dia !== hoy()) A
 
 // ---------- combates asíncronos contra copias de equipos ----------
 function poderEquipo(lista) { return lista.reduce((a, c) => { const s = st(c); return a + s.atq * s.vida / s.cad; }, 0); }
-function copiaNpc(b) { return { linea: b.linea, nivel: b.nivel, genes: b.genes, etapa: LINEAS[b.linea].formas.length - 1 > 0 && b.nivel >= 20 ? Math.min(2, LINEAS[b.linea].formas.length - 1) : b.nivel >= 8 ? Math.min(1, LINEAS[b.linea].formas.length - 1) : 0, afinidad: 30, hab: Object.fromEntries(HABS[LINEAS[b.linea].elem].map((d, i) => [d.k, i < 4 ? b.rangos : 0])), eq: {} }; }
+function copiaNpc(b) { return { npc: true, linea: b.linea, nivel: b.nivel, genes: b.genes, etapa: LINEAS[b.linea].formas.length - 1 > 0 && b.nivel >= 20 ? Math.min(2, LINEAS[b.linea].formas.length - 1) : b.nivel >= 8 ? Math.min(1, LINEAS[b.linea].formas.length - 1) : 0, afinidad: 30, hab: Object.fromEntries(HABS[LINEAS[b.linea].elem].map((d, i) => [d.k, i < 4 ? b.rangos : 0])), eq: {} }; }
 function poderNpc(j) { return poderEquipo(j.equipo.map(copiaNpc)); }
 function retar(j) {
   if (S.duelo || S.fase === 'elegir') return;
-  S.duelo = j; S.proy = []; S.prop = null; S.paso = null;
+  S.duelo = j; S.proy = []; S.prop = null; S.paso = null; if (typeof limpiarEstados === 'function') limpiarEstados();
+  S.nComb = (S.nComb || 0) + 1; // número de combate (para el detector de atasco)
   S.enemigos = j.equipo.map((b, k) => { const c = copiaNpc(b); c.vida = st(c).vida; return { c, n: 90 + k, x: AN / 2 + 300, yaw: 0, flash: 0, anim: null, tAnim: 0, tAtq: 1 + k * 0.3, tH1: 5, tH2: 9, ko: 0, entra: 1, cds: {} }; });
   E.equipo.forEach((id) => { const c = E.cr[id]; c.vida = st(c).vida; });
-  S.fase = 'combate'; aviso(`¡Combate contra ${j.nombre}!`, '#ffd36b'); abrirPanel(false);
-}
-function finDuelo(gano) {
-  const j = S.duelo; S.duelo = null; const L = A.liga;
-  if (gano) {
-    L.ganados++; L.racha++; L.puntos += 20; j.puntos = Math.max(0, j.puntos - 10); if (A.gremio) A.logros.duelos = (A.logros.duelos || 0) + 1;
-    aviso(`Has ganado a ${j.nombre} (+20 puntos)`, '#8fffb0');
-    if (L.racha % 10 === 0) { darObjeto(forzarRareza(nivelProf(E.prof) + 5, 4)); darRuna(); darRuna(); darPiedra(); aviso(`¡Racha de ${L.racha}! Cofre especial de liga`, '#ffd36b'); }
-  } else { L.perdidos++; L.racha = 0; L.puntos = Math.max(0, L.puntos - 15); j.puntos += 10; aviso(`${j.nombre} te ha ganado (-15 puntos)`, '#ff9a8a'); }
-  E.equipo.forEach((id) => { const c = E.cr[id]; c.vida = st(c).vida; });
-  sucio = true; nuevaPlanta(E.prof);
+  S.fase = 'combate'; S.t = 0; aviso(`¡Combate contra ${j.nombre}!`, '#ffd36b'); abrirPanel(false); // S.t: reloj del combate (límite LIMITE_COMBATE)
 }
 const _vic = victoria, _der = derrota;
 victoria = function () { if (S.duelo) return finDuelo(true); return _vic(); };
@@ -73,12 +64,14 @@ derrota = function () { if (S.duelo) return finDuelo(false); return _der(); };
 function aceptarOferta(o) {
   const mio = E.caja.map((id) => E.cr[id]).find((c) => c.linea === o.pide);
   if (!mio) return aviso('No tienes ese bicho en el jardín');
+  for (const t in mio.eq) if (mio.eq[t]) desequipar(mio, t); // su equipo vuelve a la mochila (antes se perdía con él)
   E.caja.splice(E.caja.indexOf(mio.id), 1); delete E.cr[mio.id];
   E.huevos.push({ linea: o.da, t: tiempoHuevo() });
   A.ofertas = A.ofertas.filter((x) => x !== o); aviso(`Intercambio hecho: recibes un huevo de ${LINEAS[o.da].formas[0].nombre}`, '#8fffb0'); sucio = true;
 }
 function publicarOferta(c) {
   const j = elige(A.jugadores), ids = Object.keys(LINEAS);
+  for (const t in c.eq) if (c.eq[t]) desequipar(c, t); // su equipo vuelve a la mochila
   E.caja.splice(E.caja.indexOf(c.id), 1); delete E.cr[c.id];
   const ln = elige(ids); E.huevos.push({ linea: ln, t: tiempoHuevo() });
   aviso(`${j.nombre} acepta tu ${formaDe(c).nombre} y te da un huevo de ${LINEAS[ln].formas[0].nombre}`, '#8fffb0'); sucio = true;
@@ -159,8 +152,8 @@ const esperado = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
 function finDuelo(gano) {
   const j = S.duelo; S.duelo = null; const L = A.liga, K = 32, ea = esperado(L.elo, j.elo), d = Math.round(K * ((gano ? 1 : 0) - ea));
   L.elo += d; j.elo -= d;
-  if (gano) { L.ganados++; L.racha++; if (A.gremio) A.logros.duelos = (A.logros.duelos || 0) + 1; aviso(`Has ganado a ${j.nombre} (${d >= 0 ? '+' : ''}${d} ELO)`, '#8fffb0');
-    if (L.racha % 10 === 0) { darObjeto(forzarRareza(nivelProf(E.prof) + 5, 4)); darRuna(); darRuna(); darPiedra(); aviso(`¡Racha de ${L.racha}! Cofre especial de liga`, '#ffd36b'); } }
+  if (gano) { L.ganados++; const cuenta = d >= 4 || L.camino; if (cuenta) L.racha++; /* contra rivales muy flojos (casi no dan ELO) la racha no sube: si no, el cofre especial se farmeaba sin límite */ if (A.gremio) A.logros.duelos = (A.logros.duelos || 0) + 1; aviso(`Has ganado a ${j.nombre} (${d >= 0 ? '+' : ''}${d} ELO)` + (cuenta ? '' : ' · rival demasiado flojo: no suma racha'), '#8fffb0');
+    if (cuenta && L.racha % 10 === 0) { darObjeto(forzarRareza(nivelProf(E.prof) + 5, 4)); darRuna(); darRuna(); darPiedra(); aviso(`¡Racha de ${L.racha}! Cofre especial de liga`, '#ffd36b'); } }
   else { L.perdidos++; L.racha = 0; aviso(`${j.nombre} te ha ganado (${d} ELO)`, '#ff9a8a'); }
   if (L.camino) { if (gano) { L.camino.paso++; if (L.camino.paso >= 5) { L.campeon = (L.campeon || 0) + 1; L.camino = null; aviso('¡Has vencido al Alto Mando! Eres campeón', '#ffd36b'); darObjeto(forzarRareza(nivelProf(E.prof) + 8, 4)); darPiedra(); darPiedra(); } else aviso(`Avanzas: te enfrentas al puesto ${5 - L.camino.paso}`, '#ffd36b'); } else { aviso('Quedas fuera del Alto Mando', '#ff9a8a'); L.camino = null; } }
   E.equipo.forEach((id) => { const c = E.cr[id]; c.vida = st(c).vida; }); sucio = true; if (L.camino) { S.fase = 'liga'; S.enemigos = []; setTimeout(() => { if (A.liga.camino && S.fase === 'liga') retarSiguiente(); }, 2500); } else salirLiga();
