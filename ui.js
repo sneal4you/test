@@ -334,7 +334,7 @@ function pEquipo() {
   refGiro = { lienzo: lienzo(192, 192, 'giro'), c };
   const ir = (d) => { selId = todos[(idx + d + todos.length) % todos.length]; pintarPanel(); };
   const ranura = (t) => soltarEn(rawRanura(t), (a) => { if (a.it.tipo !== t) return; if (a.src === 'arcon') tomarArcon(a.it); if (E.inv.includes(a.it)) equipar(c, a.it); });
-  const rawRanura = (t) => { const it = c.eq[t]; return it ? h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\n${textoStats(it.s)}\nClic: quitar`, onclick: () => { desequipar(c, t); pintarPanel(); }, ...arrastrable('eq', it) }, iconoObjeto(it)) : h('div', { class: 'obj vacio', title: TIPOS_OBJ[t].nombre }, TIPOS_OBJ[t].nombre); };
+  const rawRanura = (t) => { const it = c.eq[t]; return it ? h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\n${textoStats(it.s)}\nClic: quitar`, onclick: () => { desequipar(c, t); pintarPanel(); }, ...arrastrable('eq', it) }, iconoObjeto(it)) : h('div', { class: 'obj vacio ranura-vacia', 'data-pieza': t, title: TIPOS_OBJ[t].nombre }, h('span', { class: 'nom-ranura' }, TIPOS_OBJ[t].nombre)); };
   const dato = (n, v) => h('div', { class: 'dato' }, h('small', null, n), h('b', null, v));
   const hueco = (i) => { const id = E.equipo[i]; if (id) return h('div', { class: 'mini-ficha' + (id === selId ? ' sel' : ''), title: 'Toca otra vez para cambiarlo por uno del almacén', onclick: () => { if (id === selId && E.caja.length) cambioEquipo = cambioEquipo === i ? null : i; else { selId = id; cambioEquipo = null; } pintarPanel(); } }, retrato(formaDe(E.cr[id])));
     if (i < huecosEquipo()) return h('div', { class: 'mini-ficha', title: 'Hueco libre: toca para meter uno del almacén', onclick: () => { cambioEquipo = cambioEquipo === i ? null : i; pintarPanel(); } });
@@ -352,7 +352,8 @@ function pEquipo() {
       h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, resonancia(c) ? h('div', { class: 'reson', title: 'Resonancia: 2 del mismo tipo en el equipo +6 % daño, 3 del mismo tipo +15 %' }, `Resonancia +${Math.round(resonancia(c) * 100)} %`) : null, h('div', { class: 'adn', onclick: () => { verGenes = !verGenes; pintarPanel(); }, title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}\nSalvajes de 0 a 10; criando se juntan los mejores y las mutaciones suman +2.\nMutaciones: ${c.mut || 0}` }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}` + (c.mut ? ` · ✦${c.mut}` : '') + ' ' + '★'.repeat(Math.min(5, Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 8))))), h('div', { class: 'eq2' }, ranura('arma'), ranura('escudo'), ranura('casco'), ranura('armadura'), ranura('guantes'), ranura('botas'), ranura('anillo'), ranura('colgante')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
       h('div', { class: 'retrato' },
         h('div', { class: 'nombre' }, h('button', { onclick: () => ir(-1) }, '◀'), h('b', { style: `color:${el.claro}` }, nombreDe(c)), h('button', { onclick: () => ir(1) }, '▶')),
-        refGiro.lienzo, botonEvo(c),
+        (() => { const f = formaDe(c), pf = window.MOVIL && imagenArte(`sprites-hd-w/perfil/${f._linea}-${(f._fila || 0) + 1}.webp`); return pf && pf.naturalWidth ? h('img', { class: 'retrato-hd', src: pf.src, alt: '' }) : refGiro.lienzo; })(), botonEvo(c), // ilustración HD si está
+
         enEquipo ? h('button', { disabled: E.equipo.length < 2, onclick: () => { E.equipo.splice(E.equipo.indexOf(c.id), 1); E.caja.push(c.id); pintarPanel(); } }, 'Al jardín')
           : h('button', { disabled: E.equipo.length >= huecosEquipo(), onclick: () => { E.caja.splice(E.caja.indexOf(c.id), 1); E.equipo.push(c.id); c.vida = st(c).vida; pintarPanel(); } }, 'Al equipo')),
       h('div', { class: 'eq2 datos2' }, dato('Daño', s.atq.toFixed(0)), dato('Vida', s.vida), dato('Resist.', s.def.toFixed(0)), dato('Veloc.', (1 / s.cad).toFixed(2)))),
@@ -671,6 +672,7 @@ function cajaForma(f) {
   return (f._caja = x1 >= x0 ? { img: im, cel, x: cel + x0, y: f._fila * cel + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null);
 }
 function retrato(forma) {
+  if (window.MOVIL && forma._linea != null) { const pf = imagenArte(`sprites-hd-w/perfil/${forma._linea}-${(forma._fila || 0) + 1}.webp`); if (pf && pf.naturalWidth) { const c = lienzo(128, 128), x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(pf, 0, 0, 128, 128); c.classList.add('perfil-hd'); return c; } } // retrato HD (si aún no ha cargado, el de siempre)
   const c = lienzo(64, 64), x = c.getContext('2d');
   if (forma._img && forma._img.complete && forma._img.naturalWidth) {
     const b = cajaForma(forma);

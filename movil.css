@@ -360,3 +360,28 @@ body.movil.menu-lleno #zonasEsc { display: none !important; }
 body.movil #panel .rejilla.almacen { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 body.movil #panel .rejilla.almacen .mini-ficha { position: relative; width: auto !important; height: auto !important; aspect-ratio: 1; }
 body.movil #panel .rejilla.almacen .mini-ficha b { position: absolute; right: 2px; bottom: 0; font-size: 10px; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+/* ===== Arte nuevo de la ficha (ui-movil/kizuna) ===== */
+body.movil #panel .rejilla .obj.vacio, body.movil #panel .inv10 .obj.vacio { background: url(ui-movil/kizuna/casilla.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; }
+body.movil #panel .obj:not(.vacio) { position: relative; }
+body.movil #panel .obj:not(.vacio)::after { content: ''; position: absolute; inset: -1px; background: url(ui-movil/kizuna/casilla-grado.png) center / 100% 100% no-repeat; pointer-events: none; }
+body.movil #panel .obj img.icono { position: relative; z-index: 1; }
+body.movil #panel .ranura-vacia { background: center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; }
+body.movil #panel .ranura-vacia .nom-ranura { display: none; }
+body.movil #panel .ranura-vacia[data-pieza="arma"] { background-image: url(ui-movil/kizuna/ranura-arma.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="escudo"] { background-image: url(ui-movil/kizuna/ranura-escudo.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="casco"] { background-image: url(ui-movil/kizuna/ranura-casco.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="armadura"] { background-image: url(ui-movil/kizuna/ranura-armadura.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="guantes"] { background-image: url(ui-movil/kizuna/ranura-guantes.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="botas"] { background-image: url(ui-movil/kizuna/ranura-botas.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="anillo"] { background-image: url(ui-movil/kizuna/ranura-anillo.png) !important; }
+body.movil #panel .ranura-vacia[data-pieza="colgante"] { background-image: url(ui-movil/kizuna/ranura-colgante.png) !important; }
+body.movil #panel .ficha-heroe .retrato { background: url(ui-movil/kizuna/retrato-marco.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; padding: 10px 8px 6px !important; }
+body.movil #panel .ficha-heroe .retrato .nombre b { background: url(ui-movil/kizuna/nombre.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; padding: 5px 14px !important; }
+body.movil #panel .ficha-heroe .retrato .nombre button:not(#_a):not(#_b) { background: url(ui-movil/kizuna/flecha-der.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; color: transparent !important; font-size: 0 !important; }
+body.movil #panel .ficha-heroe .retrato .nombre button:first-child:not(#_a):not(#_b) { background-image: url(ui-movil/kizuna/flecha-izq.png) !important; }
+body.movil #panel .ficha-heroe .dato { background: url(ui-movil/kizuna/stat.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; padding: 4px 8px !important; }
+body.movil #panel .equipo3.arriba .mini-ficha { background: url(ui-movil/kizuna/equipo-hueco.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; }
+body.movil #panel .mini-ficha.cerrado .candado-niv { font-size: 0 !important; width: 70%; height: 70%; margin: auto; background: url(ui-movil/kizuna/candado.png) center / contain no-repeat; }
+body.movil #panel canvas.perfil-hd { border-radius: 4px; }
+body.movil #panel .ficha-heroe .retrato img.retrato-hd { width: 100%; max-width: 200px; aspect-ratio: 1; object-fit: contain; margin: 0 auto; order: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }

@@ -270,11 +270,11 @@ function fotogramaAnim2(o, t) {
 // Hojas nuevas del móvil (ChatGPT): 32 fotogramas de 128 por forma, pies a 8 px del borde; tamaños 64/88/112 px.
 const SPR_MOVIL = new Proxy({}, { get: () => 1 }); /* todas las líneas tienen ya su hoja nueva */
 function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
-  const im = imagenArte(`sprites-movil/${f._linea}.png`); if (!im || !im.naturalWidth) return false;
-  const cel = im.naturalHeight / Math.round(im.naturalHeight / 128), s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * (o.e || 1);
+  const hd = imagenArte(`sprites-hd-w/${f._linea}.webp`), im = hd && hd.naturalWidth ? hd : imagenArte(`sprites-movil/${f._linea}.png`); if (!im || !im.naturalWidth) return false; // HD si ya cargó; si no, la de siempre
+  const cel = im.naturalWidth / 32, s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * (o.e || 1);
   let dx = 0; const u = o.u || 0, dir = s < 0 ? -1 : 1;
   if (o.anim === 'ataque') dx = Math.sin((1 - u / 0.22) * Math.PI) * 5; else if (o.anim === 'hab1' || o.anim === 'hab2') dx = Math.sin((1 - u / 0.45) * Math.PI) * 9;
-  dest.save(); dest.imageSmoothingEnabled = false;
+  dest.save(); dest.imageSmoothingEnabled = im === hd; dest.imageSmoothingQuality = 'high'; /* el HD se suaviza al reducir; el píxel no */
   if (o.alfa != null) dest.globalAlpha = o.alfa;
   dest.filter = o.blanco ? 'brightness(0) invert(1)' : 'drop-shadow(0 0 1px #000) saturate(1.1)';
   dest.translate(Math.round(px + dx * dir), Math.round(py + H * 8 / 128)); if (s < 0) dest.scale(-1, 1);
