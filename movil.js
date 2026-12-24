@@ -275,7 +275,7 @@
     window.registrosPendientes = () => cola.length > 0;
     setInterval(() => { if (!vert) return;
       for (const v of document.querySelectorAll('.registro')) if (panelAbierto && v._linea) { v.remove(); if (!cola.includes(v._linea)) cola.unshift(v._linea); } // se abre un menú con la tarjeta puesta: se retira y sale entera al cerrarlo (con un tutorial no hace falta: su caja va arriba y la tarjeta en el centro)
-      if (!cola.length) return; const ocupado = panelAbierto || (window.tuto && window.tuto.activo) || window.ESPERA_TOQUE || document.querySelector('.registro');
+      if (!cola.length) return; const ocupado = panelAbierto || (window.tuto && window.tuto.activo) || window.ESPERA_TOQUE || document.querySelector('.registro, .vuelta');
       if (ocupado) { libreDesde = 0; return; } if (!libreDesde) { libreDesde = Date.now(); return; } if (Date.now() - libreDesde < 700) return; // medio segundo de calma antes de enseñarla
       const antes = S.nace, ln = cola.shift(); S.nace = ln; try { orig(); const nueva = [...document.querySelectorAll('.registro')].pop(); if (nueva) nueva._linea = ln; } finally { if (S.fase !== 'nacer') S.nace = antes; } libreDesde = 0; }, 300); }
   // Cofres arriba, agrupados por grado: una casilla por tipo con su número; al tocarla se abre el más antiguo de ese tipo.
@@ -412,13 +412,38 @@
   }
   colocar(); vestirPestanas(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
 
+  // Punto rojo en los botones del menú cuando hay algo que hacer dentro (objeto mejor o evolución, estrella pagable, habilidad que subir, misión que cobrar).
+  setInterval(() => { if (!vert || typeof E === 'undefined' || !E.equipo || !E.equipo.length) return; const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean);
+    const cuenta = {
+      equipo: () => E.inv.filter((it) => eq.some((c) => (it.nivel || 1) <= c.nivel && it.poder > ((c.eq[it.tipo] || {}).poder || 0))).length + eq.filter((c) => { const q = requisitosEvo(c); return q && q.okNivel && q.okAfin && q.okPiedra; }).length,
+      mejoras: () => (typeof NODOS !== 'undefined' && NODOS.some((n) => abiertoNodo(n) && nivelNodo(n) < n.max && E.oro >= costeNodo(n)) ? 1 : 0),
+      hab: () => (E.autoHab ? 0 : eq.some((c) => (HABS[elemDe(c)] || []).some((d) => rangoHab(c, d.k) < RANGO_MAX && (E.runas[elemDe(c) + ':' + d.k] || 0) >= costeRuna(rangoHab(c, d.k)))) ? 1 : 0),
+      misiones: () => (E.mis ? [...(E.mis.diarias || []), ...(E.mis.semanales || [])].filter((m) => !m.hecha && (E.cuenta[m.k] || 0) - m.base >= m.meta).length : 0),
+    };
+    for (const k in cuenta) { const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) continue; let n = 0; try { n = desbloqueada(k) && !(panelAbierto && pest === k) ? cuenta[k]() : 0; } catch (e) { n = 0; }
+      let p = b.querySelector('.punto'); if (!n) { if (p) p.remove(); continue; } if (!p) { p = document.createElement('i'); p.className = 'punto'; b.append(p); } const t = n > 9 ? '9+' : k === 'equipo' || k === 'misiones' ? String(n) : ''; if (p.textContent !== t) p.textContent = t; } }, 1000);
+
+  // Al volver tras un rato fuera: ventana con lo ganado (el oro sube contando) y Recoger. Espera a que se toque la portada; los tutoriales y la tarjeta de registro esperan a que se cierre.
+  window.mostrarVuelta = (q) => { const ver = () => { if (window.ESPERA_TOQUE || !vert) return setTimeout(ver, 400); document.querySelectorAll('.vuelta, .vuelta-fondo').forEach((x) => x.remove());
+      const h_ = Math.floor(q.seg / 3600), m_ = Math.floor((q.seg % 3600) / 60), tiempo = (h_ ? h_ + ' h ' : '') + m_ + ' min' + (q.seg >= 8 * 3600 ? ' (máximo: 8 h)' : '');
+      const fondo = document.createElement('div'); fondo.className = 'vuelta-fondo'; const v = document.createElement('div'); v.className = 'vuelta';
+      v.innerHTML = `<b class="vt-tit">¡Has vuelto!</b><small>Tu equipo ha seguido luchando ${tiempo}</small>
+        <div class="vt-fila"><span>Oro</span><b class="vt-oro">+0</b></div>
+        <div class="vt-fila"><span>Experiencia</span><b>+${fmt(q.exp)}${q.niveles > 0 ? ` <em>(+${q.niveles} nivel${q.niveles > 1 ? 'es' : ''})</em>` : ''}</b></div>
+        ${q.cofres ? `<div class="vt-fila"><span>Cofres</span><b>+${q.cofres}</b></div>` : ''}<button data-a="recoger">Recoger</button>`;
+      document.body.append(fondo, v); if (typeof sfx === 'function' && TURBO === 1) sfx('registro');
+      const oroEl = v.querySelector('.vt-oro'), t0 = performance.now(); const cuenta = (t) => { const u = Math.min(1, (t - t0) / 1200); oroEl.textContent = '+' + fmt(Math.round(q.oro * (1 - Math.pow(1 - u, 3)))); if (u < 1 && v.isConnected) requestAnimationFrame(cuenta); }; requestAnimationFrame(cuenta);
+      const cerrar = () => { v.classList.add('fuera'); fondo.remove(); setTimeout(() => v.remove(), 250); sucio = true; };
+      v.querySelector('[data-a=recoger]').onclick = cerrar; fondo.onclick = cerrar; };
+    ver(); };
+
   // Menú recién abierto: su icono sale en grande en el centro con un destello y vuela a su sitio en la barra (el tutorial espera a que llegue).
   { let vistos = null; const abierto = (k) => E.desb[k] === 2 || (!E.desb[k] && typeof desbloqueada === 'function' && desbloqueada(k)); /* también lo recién abierto que aún no tiene su marca */
     const pendientes = () => (vistos && typeof E !== 'undefined' && E.desb ? [...ICONOS_M].filter((k) => !vistos.has(k) && abierto(k)) : []);
     window._vuelaPend = () => !!(vert && pendientes().length);
     setInterval(() => { if (!vert || typeof E === 'undefined' || !E.desb) return;
       if (!vistos) { vistos = new Set([...ICONOS_M].filter((k) => E.desb[k] || abierto(k))); return; } /* lo que ya estaba abierto al cargar no vuela */
-      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo)) return; vistos.add(k); /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
+      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo) || document.querySelector('.vuelta')) return; vistos.add(k); /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
       const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) return; window._vuelaHasta = Date.now() + 2300; b.classList.add('espera-vuelo');
       const v = document.createElement('div'); v.className = 'desb-vuela'; v.innerHTML = `<img src="ui-movil/icono-${k}.png" alt=""><b>¡Nuevo!</b><small>${PEST[k]}</small>`; document.body.append(v);
       if (typeof sfx === 'function' && TURBO === 1) sfx('registro');

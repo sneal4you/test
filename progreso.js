@@ -113,16 +113,18 @@ if (!E.almV) { // partidas que ya existían: se regala el almacén justo para lo
 // ---------- inventario con tres vistas: equipo, runas y materiales (todo lo que tienes, a la vista) ----------
 { const eqAntes = pEquipo; pEquipo = function () {
   const r = eqAntes(); const i = r.findIndex((n) => n && n.querySelector && (n.classList.contains('inv10') || n.querySelector('.inv10'))); if (i < 0) return r;
-  const casilla2 = (src, n, titulo, fallback) => { const d = h('div', { class: 'obj especial', title: titulo }); if (src) { const im = new Image(); im.src = src; im.onerror = () => { im.replaceWith(fallback ? fallback() : ''); }; d.append(im); } else if (fallback) d.append(fallback()); d.append(h('b', { class: 'cnt' }, fmt(n))); return d; };
+  const casilla2 = (src, n, titulo, fallback) => { const d = h('div', { class: 'obj especial', title: titulo, onclick: () => { if (window.MOVIL && typeof verInfo === 'function') verInfo(d, titulo); } }); /* en el móvil no hay título al pasar el ratón: se enseña en una ficha */ if (src) { const im = new Image(); im.src = src; im.onerror = () => { im.replaceWith(fallback ? fallback() : ''); }; d.append(im); } else if (fallback) d.append(fallback()); d.append(h('b', { class: 'cnt' }, fmt(n))); return d; };
   // Un solo inventario: objetos, y debajo las runas y los materiales que tienes (sin subpestañas)
     const ks = Object.keys(E.runas).filter((k) => E.runas[k] > 0).sort();
-    const gRunas = ks.length ? h('div', { class: 'rejilla inv10' }, ks.map((k) => { const [el, hk] = k.split(':'), d = (HABS[el] || []).find((x) => x.k === hk); return casilla2(`iconos/runas/${el}-${hk}.png`, E.runas[k], `${d ? d.nombre : k}\n${ELEMENTOS[el].nombre} · tienes ${E.runas[k]}`, () => { const c = lienzo(40, 40); pintarRuna(c.getContext('2d'), 20, 20, 36, el, hk); return c; }); })) : null;
+    const gRunas = ks.length ? h('div', { class: 'rejilla inv10' }, ks.map((k) => { const [el, hk] = k.split(':'), d = (HABS[el] || []).find((x) => x.k === hk); return casilla2(`iconos/runas/${el}-${hk}.png`, E.runas[k], `${d ? d.nombre : k}\n${ELEMENTOS[el].nombre} · tienes ${E.runas[k]}` + (d && d.et ? `\nEnseña la habilidad: ${d.et}\nSe gasta en Habilidades, en un Kizuna de ${ELEMENTOS[el].nombre}` : ''), () => { const c = lienzo(40, 40); pintarRuna(c.getContext('2d'), 20, 20, 36, el, hk); return c; }); })) : null;
   const M = E.materiales, l = [];
-  for (const k of Object.keys(MATERIALES)) if (M[k]) l.push(casilla2(`iconos/materiales/${k}.png`, M[k], `${MATERIALES[k].nombre}\nTienes ${M[k]} de ${capMat()}`));
+  const USO = { polvo: 'En el Cubo (Materiales): 25 dan una incubadora. Sale al liberar Kizuna y al romper objetos.', escama: 'En el Cubo (Materiales): 5 dan una piedra de evolución. La sueltan los jefes.', nucleo: 'En el Cubo (Materiales): 3 dan una runa. A veces la sueltan los jefes.', alma: 'Juntando varios se fabrica una llave de jefe (Mapa, Mazmorras).', llave: 'Abre la Guarida del Jefe: lucha contra él y puedes capturarlo.' };
+  for (const k of Object.keys(MATERIALES)) if (M[k]) l.push(casilla2(`iconos/materiales/${k}.png`, M[k], `${MATERIALES[k].nombre}\nTienes ${M[k]} de ${capMat()}` + (USO[k] ? '\n' + USO[k] : '')));
   if (E.incubadoras) l.push(casilla2('iconos/incubadora.png', E.incubadoras, `Incubadora\nPara criar en el jardín · tienes ${E.incubadoras} de ${capIncub()}`));
-  for (const el of Object.keys(ELEMENTOS)) if (E.piedras[el]) l.push(casilla2(`iconos/piedras/${el}.png`, E.piedras[el], `Piedra de evolución de ${ELEMENTOS[el].nombre}\nTienes ${E.piedras[el]} de ${capPiedras()}`));
+  for (const el of Object.keys(ELEMENTOS)) if (E.piedras[el]) l.push(casilla2(`iconos/piedras/${el}.png`, E.piedras[el], `Piedra de evolución de ${ELEMENTOS[el].nombre}\nTienes ${E.piedras[el]} de ${capPiedras()}\nHace evolucionar a un Kizuna de ${ELEMENTOS[el].nombre} que tenga el nivel y la amistad (botón Evolucionar de su ficha).`));
   const nR = Object.values(E.runas).reduce((a, b) => a + b, 0);
-  r.splice(i, 1, h('h3', { class: 'cab-inv' }, 'Inventario'), r[i], h('h3', { class: 'cab-inv' }, `Runas ${nR}/${capRunas()}`), gRunas || h('p', { class: 'tenue mini' }, 'Aún no tienes runas.'), h('h3', { class: 'cab-inv' }, 'Materiales'), l.length ? h('div', { class: 'rejilla inv10' }, l) : h('p', { class: 'tenue mini' }, 'Aún no tienes materiales.'));
+  const cS = E.cr[selId], nMej = cS ? mejorasMochila(cS).length : 0, nSob = E.inv.length >= huecosMochila() * 0.7 ? sobrantesMochila().length : 0;
+  r.splice(i, 1, h('h3', { class: 'cab-inv' }, 'Inventario', window.MOVIL && nMej ? h('button', { class: 'poner-mejor', onclick: () => { ponerLoMejor(cS); pintarPanel(); } }, `Ponerse lo mejor (${nMej})`) : null, window.MOVIL && nSob ? h('button', { class: 'vender-sobra', onclick: () => { venderSobrantes(); pintarPanel(); } }, `Vender lo que sobra (${nSob})`) : null), r[i], h('h3', { class: 'cab-inv' }, `Runas ${nR}/${capRunas()}`), gRunas || h('p', { class: 'tenue mini' }, 'Aún no tienes runas.'), h('h3', { class: 'cab-inv' }, 'Materiales'), l.length ? h('div', { class: 'rejilla inv10' }, l) : h('p', { class: 'tenue mini' }, 'Aún no tienes materiales.'));
   return r;
 }; }
 
@@ -213,8 +215,8 @@ if (!window.ES_WEB) { for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efe
 // Especie nueva: se captura el 35 % de las veces; repetida, el 8 % (y solo si cabe en el jardín, para poder criar).
 function capturarJefe(c) {
   const linea = c.linea, tenia = Object.values(E.cr).some((x) => x.linea === linea), nuevaDex = E.dex[linea + ':0'] !== 2;
-  const primera = Object.keys(E.cr).length === 1; /* el primer compañero llega seguro en cuanto acaba el tutorial (jefe de la fase 2 en adelante): es el gancho del principio */
-  if (primera ? E.prof < 1 : Math.random() > (tenia ? 0.08 : 0.35) || (tenia && E.caja.length >= MAX_CAJA)) return; // especie nueva: 35 %; repetida: 8 %
+  const primera = Object.keys(E.cr).length === 1; /* el primer compañero llega seguro en cuanto acaba el tutorial (jefe de la fase 2 en adelante) y es de otra especie (con registro nuevo en la Kizunadex): es el gancho del principio */
+  if (primera ? (E.prof < 1 || tenia) : Math.random() > (tenia ? 0.08 : 0.35) || (tenia && E.caja.length >= MAX_CAJA)) return; // especie nueva: 35 %; repetida: 8 %
   const k = crearCriatura(linea, 5);
   if (E.equipo.length < huecosEquipo()) E.equipo.push(k.id); else if (E.caja.length < MAX_CAJA) E.caja.push(k.id); else { delete E.cr[k.id]; return aviso('El jardín está lleno: no cabe el Kizuna capturado', '#ff8a7a'); }
   aviso(`¡Has capturado a ${nombreDe(k)}!`, ELEMENTOS[elemDe(k)].color); sucio = true;
@@ -323,7 +325,7 @@ const TUTOS = {
 ['click', 'pointerup', 'mousedown', 'mouseup', 'contextmenu'].forEach((ev) => /* solo los toques: desplazar con el dedo sigue funcionando (mousedown también: si no, se colaban arrastres de objetos, la comida y la pelota) */ document.addEventListener(ev, (e) => {
   const T2 = window.tuto; if (!T2 || !T2.activo || window.ESPERA_TOQUE) return;
   const p = TUTOS[T2.k] && TUTOS[T2.k][T2.i]; if (!p) return; const t = e.target; if (!t || !t.closest) return;
-  if (t.closest('#tuto')) return;
+  if (t.closest('#tuto') || t.closest('.vuelta, .vuelta-fondo')) return; /* la ventana de vuelta se cierra siempre */
   if (T2.pausa) { e.stopImmediatePropagation(); e.preventDefault(); return; } // en el respiro entre pasos no se toca nada (un doble toque cerraba el menú recién abierto)
   const el = p.el && p.hecho ? p.el() : null; if (el && (el === t || el.contains(t))) { if (p.toca && (e.type === 'click' || e.type === 'pointerup')) { if (!T2.tocado && p.alTocar) p.alTocar(); T2.tocado = true; } return; }
   if (p.permitir && t.closest(p.permitir)) return;
@@ -374,9 +376,9 @@ function colocarTutorial() {
 function apartaCofres() { const cof = document.getElementById('cofresM'); if (!cof || !window.MOVIL) return; cof.style.translate = ''; if (document.body.classList.contains('menu-lleno')) return; /* translate y no transform: transform lo pone ajustarCofres */ const rc = cof.getBoundingClientRect(); if (!rc.height) return; let fin = 0; for (const o of [document.querySelector('body > .registro'), document.getElementById('tuto')]) { if (!o || o.style.visibility === 'hidden' || o.classList.contains('oculto')) continue; const ro = o.getBoundingClientRect(); if (ro.height && ro.top < rc.bottom + 4) fin = Math.max(fin, ro.bottom + 8); } if (fin > rc.top) cof.style.translate = `0 ${Math.round(fin - rc.top)}px`; }
 setInterval(() => { const T2 = window.tuto; if (!T2.activo) { apartaCofres();
     if (window.ESPERA_TOQUE) return; // en la portada no empieza ningún tutorial
-    if (!E.tutoHecho) { if (E.profMax > 20) { E.tutoHecho = true; return; } if (E.equipo.length && S.fase !== 'elegir' && S.fase !== 'nacer' && !S.duelo && Date.now() - (T2.fin || 0) > 3000 && !document.querySelector('body > .registro') && !(window.registrosPendientes && window.registrosPendientes())) empezarTutorial('inicio'); return; } /* tras la tarjeta de registro: con ella en pantalla la caja se ocultaba y el primer mensaje no se llegaba a ver */ // si la app se cerró en pleno tutorial de inicio, vuelve a empezar (antes no salía ningún tutorial más)
+    if (!E.tutoHecho) { if (E.profMax > 20) { E.tutoHecho = true; return; } if (E.equipo.length && S.fase !== 'elegir' && S.fase !== 'nacer' && !S.duelo && Date.now() - (T2.fin || 0) > 3000 && !document.querySelector('body > .registro, .vuelta') && !(window.registrosPendientes && window.registrosPendientes())) empezarTutorial('inicio'); return; } /* tras la tarjeta de registro: con ella en pantalla la caja se ocultaba y el primer mensaje no se llegaba a ver */ // si la app se cerró en pleno tutorial de inicio, vuelve a empezar (antes no salía ningún tutorial más)
     if (!E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 1500 || (window._vuelaHasta || 0) > Date.now() || (window._vuelaPend && window._vuelaPend())) return; /* ni mientras el icono del menú nuevo vuela a la barra */ /* nada más abrirse algo salta su tutorial */
-    if (S.eclosion || document.querySelector('body > .registro') || (window.registrosPendientes && window.registrosPendientes())) return; /* sin eclosión ni tarjeta de registro en pantalla; el jefe ya no lo retrasa (el combate se para mientras el tutorial pide tocar algo) */
+    if (S.eclosion || document.querySelector('body > .registro, .vuelta') || (window.registrosPendientes && window.registrosPendientes())) return; /* sin eclosión ni tarjeta de registro en pantalla; el jefe ya no lo retrasa (el combate se para mientras el tutorial pide tocar algo) */
     E.tutos = E.tutos || {}; if (E.tutos.const) E.tutos.mejoras = 1;
     if (E.tutosV !== 2) { E.tutosV = 2; for (const k of ORDEN_TUTOS) if (nivDesb(k) && k !== 'mejoras') E.tutos[k] = 1; } // partidas de antes: no repetir lo que ya conocían
     const k = ORDEN_TUTOS.find((q) => tutoListo(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') return; /* espera a que cierres el menú (antes te lo cerraba de golpe) */ empezarTutorial(k); } return; }

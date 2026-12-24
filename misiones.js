@@ -18,7 +18,7 @@ const semanaActual = () => window.DIA_SIM != null ? Math.floor(window.DIA_SIM / 
 const eventoTipo = () => Object.keys(ELEMENTOS)[semanaActual() % 10];
 { const f = entrarSala; entrarSala = function (cel) {
   const z = zonaDe(E.prof), orig = z.salvajes, ev = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === eventoTipo());
-  if (Math.random() < 0.35 && ev.length) z.salvajes = ev; const r = f(cel); z.salvajes = orig; return r; }; }
+  if (Math.random() < 0.35 && ev.length && E.prof >= PLANTAS_POR_ZONA) z.salvajes = ev; /* no en el primer acto: el arranque de un jugador nuevo no depende de la semana (en una semana de Agua el inicial de fuego no pasaba de la 1-15) */ const r = f(cel); z.salvajes = orig; return r; }; }
 
 // ---------- misiones ----------
 const MOLDES_MISION = [
@@ -81,7 +81,7 @@ function pMisiones() {
   const fila = (m) => h('div', { class: 'linea' }, h('div', null, h('b', null, m.txt), medidor(progreso(m) / m.meta, '#ffd36b'), h('small', { class: 'tenue' }, `${fmt(progreso(m))} / ${fmt(m.meta)} · premio ${fmt(m.premio.oro)} oro${m.premio.runas ? ', ' + m.premio.runas + ' runas y un núcleo' : ''}`)),
     h('button', { class: !m.hecha && progreso(m) >= m.meta ? 'activo' : '', disabled: m.hecha || progreso(m) < m.meta, onclick: () => { cobrarMision(m); pintarPanel(); } }, m.hecha ? 'Hecha' : 'Cobrar'));
   const ev = eventoTipo(); // (el pase de temporada se quitó: ya no se construye)
-  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, 'Aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.')),
+  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, E.prof >= PLANTAS_POR_ZONA ? 'Aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.' : 'Desde el acto 2 aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.')),
     h('h3', null, `Misiones diarias · ${E.mis.hechasD || 0} / ${TOPE_DIA} hoy`), ...E.mis.diarias.filter((m) => !m.hecha).map(fila), (E.mis.hechasD || 0) >= TOPE_DIA || !E.mis.diarias.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de hoy. Mañana salen más.') : null,
     h('h3', null, `Misiones semanales · ${E.mis.hechasS || 0} / ${TOPE_SEMANA} esta semana`), ...E.mis.semanales.filter((m) => !m.hecha).map(fila), !E.mis.semanales.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de la semana.') : null].filter(Boolean);
 }

@@ -463,3 +463,26 @@ body.movil .inv10 .obj.pide-nivel { filter: saturate(.35) brightness(.7); }
 body.movil #pestanas button.llega { animation: menuLlega .7s ease-out; }
 @keyframes menuLlega { 0% { filter: brightness(3) drop-shadow(0 0 12px #ffe14d); transform: scale(1.3); } 100% { filter: none; transform: none; } }
 body.movil #pestanas button.espera-vuelo img { opacity: 0; }
+/* ventana al volver: lo ganado mientras no estabas */
+.vuelta-fondo { position: fixed; inset: 0; background: #000a; z-index: 72; }
+.vuelta { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 73; width: min(86vw, 340px); box-sizing: border-box; padding: 18px 18px 14px; text-align: center; color: #efe6d4; font: 14px 'Segoe UI', sans-serif;
+  background: linear-gradient(#33263a, #17121c); border: 2px solid #ffd36b; border-radius: 12px; box-shadow: 0 0 0 2px #0a070c, 0 0 30px #ffd36b55, 0 10px 30px #000c; animation: vtEntra .35s cubic-bezier(.2, 1.5, .4, 1); }
+.vuelta.fuera { opacity: 0; transform: translate(-50%, -46%) scale(.95); transition: .25s; }
+@keyframes vtEntra { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+.vuelta .vt-tit { display: block; font: 900 22px 'Segoe UI', sans-serif; color: #ffe14d; text-shadow: 0 2px 0 #6a3a00; }
+.vuelta > small { display: block; color: #b8aec8; margin: 4px 0 12px; }
+.vuelta .vt-fila { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 4px; border-top: 1px solid #ffffff14; }
+.vuelta .vt-fila b { font-size: 17px; color: #fff; } .vuelta .vt-fila b em { font-style: normal; font-size: 13px; color: #5fe07a; }
+.vuelta .vt-oro { color: #ffd36b !important; font-variant-numeric: tabular-nums; }
+.vuelta button { margin-top: 14px; width: 100%; min-height: 46px; border-radius: 10px; border: 1px solid #ffe9a0; background: linear-gradient(#e0a83a, #a8701a); color: #fff; font: 800 17px 'Segoe UI', sans-serif; text-shadow: 0 1px 0 #6a3a00; }
+/* punto rojo: hay algo que hacer en ese menú */
+body.movil #pestanas button .punto { position: absolute; right: 2%; top: 2%; min-width: 34%; height: 34%; padding: 0 3px; box-sizing: border-box; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #ff8a7a, #e0281a 60%, #a01008); border: 1.5px solid #fff3; box-shadow: 0 0 0 1.5px #3a0804, 0 1px 3px #000a; color: #fff; font: 800 calc(var(--u, .57) * 20px) / 1 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; font-style: normal; pointer-events: none; z-index: 2; animation: puntoLate 2.4s ease-in-out infinite; }
+@keyframes puntoLate { 0%, 80%, 100% { transform: scale(1); } 88% { transform: scale(1.25); } }
+body.movil #pestanas button.pm { position: relative; }
+.ficha-obj .fo-linea { margin: 4px 0 0; color: #d8cfe4; font-size: 13px; }
+body.movil #panel h3.cab-inv { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+body.movil #panel h3.cab-inv button.poner-mejor:not(#_a):not(#_b):not(#_c):not(#_d) { font: 700 calc(var(--u, .57) * 22px) "Segoe UI", sans-serif !important; padding: 4px 12px !important; border-radius: 8px !important; border: 1px solid #6fd07e !important; background: linear-gradient(#3e8a4a, #2a6034) !important; border-image: none !important; color: #fff !important; box-shadow: 0 0 8px #5fe07a66 !important; text-transform: none; letter-spacing: 0; animation: latir 1.6s ease-in-out infinite; }
+.ficha-obj .fo-ico .cnt { display: none; }
+.ficha-obj .fo-linea.ok { color: #7fe08f; } .ficha-obj .fo-linea.falta { color: #ff8a7a; font-weight: 600; }
+body.movil #panel h3.cab-inv button.vender-sobra:not(#_a):not(#_b):not(#_c):not(#_d) { font: 700 calc(var(--u, .57) * 22px) "Segoe UI", sans-serif !important; padding: 4px 12px !important; border-radius: 8px !important; border: 1px solid #c8a050 !important; background: linear-gradient(#8a6a2a, #5a4218) !important; border-image: none !important; color: #fff !important; text-transform: none; letter-spacing: 0; }
+body.movil #panel h3.cab-inv { flex-wrap: wrap; }

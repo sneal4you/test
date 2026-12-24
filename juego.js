@@ -523,8 +523,12 @@ function premioAusencia(seg) {
   if (seg < 120 || !E.equipo.length) return;
   const nv = nivelProf(E.prof), bajas = (seg / 9) * 0.4 * (1 + 0.15 * mej('descanso'));
   const oro = Math.round(bajas * 4 * nv * (1 + 0.08 * mej('codicia'))), exp = Math.round(bajas * 8 * nv * (1 + 0.08 * mej('sabiduria')));
+  const nv0 = E.equipo.reduce((t, id) => t + E.cr[id].nivel, 0);
   E.oro += oro; E.equipo.forEach((id) => darExp(E.cr[id], exp)); E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.3)));
-  aviso(`Mientras no estabas: +${fmt(oro)} oro y +${fmt(exp)} exp`, '#ffd36b');
+  const cofres = Math.min(6, Math.floor(bajas * 0.02)); for (let i = 0; i < cofres; i++) darObjeto(crearObjeto(nv, (E.prof + 200 * (E.dif || 0)) * 0.04)); /* y unos cofres para abrir al volver (hasta 6) */
+  const niveles = E.equipo.reduce((t, id) => t + E.cr[id].nivel, 0) - nv0;
+  if (window.MOVIL && typeof window.mostrarVuelta === 'function') window.mostrarVuelta({ seg, oro, exp, cofres, niveles });
+  else aviso(`Mientras no estabas: +${fmt(oro)} oro y +${fmt(exp)} exp` + (cofres ? ` y ${cofres} cofres` : ''), '#ffd36b');
 }
 function arrancar() {
   if (!E.equipo.length) { S.fase = 'elegir'; return; }

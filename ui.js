@@ -287,6 +287,17 @@ function ordenar(lista, n) {
   for (const it of lista) if (!c.includes(it)) { const i = c.indexOf(null); if (i >= 0) { c[i] = it; it.pos = i; } }
   return c;
 }
+/* Lo que mejora a un Kizuna en la mochila: por cada hueco, la pieza de más poder que puede llevar y supera a la puesta. */
+function mejorasMochila(c) { const m = {}; for (const it of E.inv) { if ((it.nivel || 1) > c.nivel) continue; const p = ((c.eq[it.tipo] || {}).poder || 0), y = m[it.tipo]; if (it.poder > p && (!y || it.poder > y.poder)) m[it.tipo] = it; } return Object.values(m); }
+/* Lo que sobra en la mochila: comunes e inusuales que no mejoran a nadie del equipo (lo raro y mejor se queda, para el cubo). */
+function sobrantesMochila() { const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean); return E.inv.filter((it) => it.r <= 1 && !eq.some((c) => it.poder > ((c.eq[it.tipo] || {}).poder || 0))); }
+function venderSobrantes() { const l = sobrantesMochila(); let oro = 0; for (const it of l) { oro += valorVenta(it); vender(it); } if (l.length) aviso(`${l.length} objeto${l.length > 1 ? 's' : ''} vendido${l.length > 1 ? 's' : ''}: +${fmt(oro)} oro`, '#ffd36b'); }
+function ponerLoMejor(c) { const l = mejorasMochila(c), s0 = st(c); for (const it of l) equipar(c, it); const s1 = st(c), d = [['Daño', s1.atq - s0.atq], ['Vida', s1.vida - s0.vida], ['Resist.', s1.def - s0.def]].filter((x) => Math.round(x[1])).map((x) => `${x[1] > 0 ? '+' : ''}${Math.round(x[1])} ${x[0]}`); aviso(`${nombreDe(c)} se pone ${l.length} pieza${l.length > 1 ? 's' : ''}` + (d.length ? ': ' + d.join(', ') : ''), '#5fe07a'); }
+/* Ficha de información (runas, materiales, piedras) en el móvil: el título de la casilla en grande, con su icono. */
+function verInfo(casillaEl, titulo) { document.querySelectorAll('.ficha-obj, .fo-fondo').forEach((x) => x.remove()); const [nom, ...resto] = String(titulo).split('\n'); let ico; if (casillaEl.tagName === 'CANVAS') ico = h('div', { class: 'obj fo-ico' }, casillaEl); else { ico = casillaEl.cloneNode(true); ico.className = 'obj fo-ico'; ico.onclick = null; } /* un retrato (lienzo) no se clona: perdería el dibujo */
+  const fondo = h('div', { class: 'fo-fondo', onclick: () => cerrar() }), cerrar = () => { caja.remove(); fondo.remove(); };
+  const caja = h('div', { class: 'ficha-obj', style: '--c:#8a7a5a' }, h('div', { class: 'fo-cab' }, ico, h('div', null, h('b', null, nom))), ...resto.filter((t) => t.trim()).map((t) => h('p', { class: 'fo-linea' + (t.startsWith('✓') ? ' ok' : t.startsWith('✗') ? ' falta' : '') }, t)), h('div', { class: 'fo-bot' }, h('button', { 'data-a': 'cerrar', onclick: () => cerrar() }, 'Cerrar')));
+  document.body.append(fondo, caja); }
 /* Ficha de un objeto en el móvil (allí no hay ratón para ver el título): sus estadísticas, comparadas con lo que lleva puesto en ese hueco, y qué hacer con él. */
 function verObjeto(it, c, donde) {
   document.querySelectorAll('.ficha-obj, .fo-fondo').forEach((x) => x.remove());
@@ -353,7 +364,7 @@ $('botones').prepend(h('button', { id: 'bTipoJ', style: 'display:none', title: '
 $('botones').prepend(h('button', { id: 'bJardin', style: 'display:none', onclick: () => { S.verJardin = !S.verJardin; $('bJardin').classList.toggle('activo', S.verJardin); $('bTipoJ').style.display = S.verJardin ? '' : 'none'; } }, 'Jardín'));
 function botonEvo(c) {
   const q = requisitosEvo(c); if (!q) return null; const ok = q.okNivel && q.okAfin && q.okPiedra, el = elemDe(c);
-  return h('button', { class: 'evo' + (ok ? ' activo' : ' off'), title: `Evoluciona a ${q.forma.nombre}\n${q.okNivel ? '✓' : '✗'} Nivel ${q.nivel}${q.nivel < q.nivelBase ? ` (era ${q.nivelBase}: la amistad lo adelanta)` : ''}\n${q.okAfin ? '✓' : '✗'} Amistad ${q.afinidad} (tiene ${Math.floor(c.afinidad || 0)}) · con 60 evoluciona antes y con 100, mucho antes\n${q.okPiedra ? '✓' : '✗'} ${PIEDRA} de ${ELEMENTOS[el].nombre} (tienes ${E.piedras[el] || 0})`, onclick: () => { if (ok) { evolucionar(c); pintarPanel(); } } }, 'Evolucionar');
+  return h('button', { class: 'evo' + (ok ? ' activo' : ' off'), title: `Evoluciona a ${q.forma.nombre}\n${q.okNivel ? '✓' : '✗'} Nivel ${q.nivel}${q.nivel < q.nivelBase ? ` (era ${q.nivelBase}: la amistad lo adelanta)` : ''}\n${q.okAfin ? '✓' : '✗'} Amistad ${q.afinidad} (tiene ${Math.floor(c.afinidad || 0)}) · con 60 evoluciona antes y con 100, mucho antes\n${q.okPiedra ? '✓' : '✗'} ${PIEDRA} de ${ELEMENTOS[el].nombre} (tienes ${E.piedras[el] || 0})`, onclick: (e) => { if (ok) { evolucionar(c); pintarPanel(); } else if (window.MOVIL && typeof retrato === 'function') verInfo(retrato(q.forma), e.currentTarget.title); } }, 'Evolucionar'); /* en el móvil, si aún no puede, enseña qué le falta */
 }
 function pHab() {
   if (!E.cr[selId]) selId = E.equipo[0];

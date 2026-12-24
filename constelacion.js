@@ -66,7 +66,7 @@ CIELO.forEach((R, ri) => {
     // Cada 4 estrellas: una sigue el camino, otra abre rama a la izquierda, otra continúa esa rama y otra abre rama a la derecha.
     const t = i % 4, base = t === 2 && lad ? lad : { id: padre, x: px, y: py }, a = R.ang + Math.sin(i * 0.9 + ri * 2) * 0.22 + [0, -1.0, -0.6, 1.0][t], dist = (t === 0 ? 72 : 62) + (hashTxt(ri + '-' + i) % 14); /* más separadas: los nombres no se pisan */
     const x = base.x + Math.cos(a) * dist, y = base.y + Math.sin(a) * dist, id = `c${ri}-${i}`, lado = t === 0 ? 0 : 1;
-    const vk = ef === 'vinculo' ? (R.efs.slice(0, i).some(([e]) => e === 'vinculo') ? 15000 : 60) : 0; // los huecos del equipo tienen precio propio: el 3.º Kizuna llega hacia las 5-10 h
+    const vk = ef === 'vinculo' ? (R.efs.slice(0, i).some(([e]) => e === 'vinculo') ? 3000 : 60) : 0; /* los huecos del equipo tienen precio propio: el 3.º Kizuna llega hacia el minuto 40-60 */
     // Precio: x2,35 por estrella hasta la 12.ª y x1,5 desde ahí (antes el final del Explorador y del Tesoro costaba miles de horas); las de 9 niveles suben x1,35 por nivel en vez de x2.
     NODOS.push({ id, ef, x, y, padre: base.id, max, base: vk || Math.round(R.b * Math.pow(2.35, Math.min(i, 12)) * Math.pow(1.5, Math.max(0, i - 12))), crec: max >= 9 ? 1.35 : undefined, rama: ri, _viejo: vk || Math.round(R.b * Math.pow(2.35, i)) });
     if (t === 0) { padre = id; px = x; py = y; } else if (t === 1) lad = { id, x, y };
