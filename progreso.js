@@ -129,7 +129,17 @@ if (!E.almV) { // partidas que ya existían: se regala el almacén justo para lo
 // ---------- eclosión nueva: el huevo se posa en el terreno y eclosiona ahí (arte y sonidos de efectos-movil / sonidos-movil) ----------
 const SON_EC = {}; // sonidos reales y cortos de la eclosión
 function sonEclosion(n, vol) { if (E.mudo) return; let a = SON_EC[n]; if (!a) { a = SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); a.preload = 'auto'; } const b = a.cloneNode(); b.volume = (vol == null ? 0.7 : vol) * 0.5; /* más suave */ b.play().catch(() => {}); }
-['tambaleo', 'golpecito-1', 'golpecito-2', 'golpecito-3', 'grieta', 'rotura', 'aparicion'].forEach((n) => { SON_EC[n] = new Audio(`sonidos-movil/eclosion/${n}.ogg`); SON_EC[n].preload = 'auto'; });
+/* Eclosión con sonidos sintetizados, suaves y redondos (los .ogg sonaban ásperos): toques de madera, un crujido corto y un carillón mágico al nacer. */
+sonEclosion = function (n, vol) { if (E.mudo) return; let ac; try { ac = acSfx = acSfx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } if (ac.state === 'suspended') ac.resume();
+  const t = ac.currentTime, sal = ac.createGain(); sal.gain.value = 0.9 * (vol == null ? 0.7 : vol); sal.connect(ac.destination);
+  const tono = (f, t0, d, tipo, v, f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0004, t0 + d); o.connect(g); g.connect(sal); o.start(t0); o.stop(t0 + d + 0.05); };
+  const ruido = (t0, d, fc, q, v) => { const len = Math.ceil(ac.sampleRate * d), buf = ac.createBuffer(1, len, ac.sampleRate), x = buf.getChannelData(0); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; fl.type = 'bandpass'; fl.frequency.value = fc; fl.Q.value = q; g.gain.value = v; src.connect(fl); fl.connect(g); g.connect(sal); src.start(t0); };
+  if (n === 'tambaleo') { tono(196, t, 0.22, 'sine', 0.07, 175); tono(185, t + 0.2, 0.22, 'sine', 0.06, 165); }
+  else if (n.startsWith('golpecito')) { const k = +n.slice(-1) || 1; tono(620 + k * 70, t, 0.09, 'sine', 0.16, 330); tono(1500 + k * 120, t, 0.03, 'triangle', 0.03); ruido(t, 0.04, 1800, 3, 0.05); }
+  else if (n === 'grieta') { ruido(t, 0.12, 2600, 2, 0.09); ruido(t + 0.07, 0.1, 3400, 2, 0.06); tono(880, t, 0.06, 'triangle', 0.03, 600); }
+  else if (n === 'rotura') { tono(330, t, 0.14, 'sine', 0.12, 990); ruido(t, 0.22, 4200, 0.8, 0.07); }
+  else if (n === 'aparicion') { [784, 988, 1175, 1568, 1976].forEach((f, i) => { tono(f, t + i * 0.075, 1.3 - i * 0.12, 'sine', 0.07); tono(f * 2, t + i * 0.075, 0.5, 'sine', 0.012); }); tono(523, t, 1.4, 'triangle', 0.035); }
+};
 const D_HUEVO = 70; // alto del huevo en la escena
 function pintarEclosionNueva(el, x, y, fr, caida, alfaHuevo) {
   const tira = imagenArte(`efectos-movil/eclosion/${el}.png`), sombra = imagenArte('efectos-movil/eclosion/sombra.png'); if (!tira) return false;
@@ -203,10 +213,12 @@ if (!window.ES_WEB) { for (const el of Object.keys(ELEMENTOS)) { imagenArte(`efe
 // Especie nueva: se captura el 35 % de las veces; repetida, el 8 % (y solo si cabe en el jardín, para poder criar).
 function capturarJefe(c) {
   const linea = c.linea, tenia = Object.values(E.cr).some((x) => x.linea === linea), nuevaDex = E.dex[linea + ':0'] !== 2;
-  if (Math.random() > (tenia ? 0.08 : 0.35) || (tenia && E.caja.length >= MAX_CAJA)) return; // especie nueva: 35 %; repetida: 8 %
+  const primera = Object.keys(E.cr).length === 1; /* el primer compañero llega seguro en cuanto acaba el tutorial (jefe de la fase 2 en adelante): es el gancho del principio */
+  if (primera ? E.prof < 1 : Math.random() > (tenia ? 0.08 : 0.35) || (tenia && E.caja.length >= MAX_CAJA)) return; // especie nueva: 35 %; repetida: 8 %
   const k = crearCriatura(linea, 5);
   if (E.equipo.length < huecosEquipo()) E.equipo.push(k.id); else if (E.caja.length < MAX_CAJA) E.caja.push(k.id); else { delete E.cr[k.id]; return aviso('El jardín está lleno: no cabe el Kizuna capturado', '#ff8a7a'); }
   aviso(`¡Has capturado a ${nombreDe(k)}!`, ELEMENTOS[elemDe(k)].color); sucio = true;
+  if (!E.equipo.includes(k.id) && huecosEquipo() < 2) setTimeout(() => aviso(`${nombreDe(k)} espera: ábrele un hueco en Constelaciones para que luche contigo`, '#ffd36b'), 2500);
   if (nuevaDex && typeof mostrarRegistro === 'function') { S.nace = linea; mostrarRegistro(); }
 }
 { const f = muereEnemigo; muereEnemigo = function (e) { const r = f(e); if (e && e.c && e.c.jefe && !S.duelo && LINEAS[e.c.linea]) capturarJefe(e.c); return r; }; }
@@ -214,8 +226,8 @@ function capturarJefe(c) {
 // huevos nuevos cargados desde el principio (sin huevo antiguo de reserva)
 if (!window.ES_WEB) for (const el of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${el}.png`);
 
-// ---------- evoluciones repartidas por la partida: 3 formas → nivel 12 y 30; 2 formas → nivel 18 ----------
-for (const L of Object.values(LINEAS)) { const n = L.formas.length; L.formas.forEach((f, i) => { if (i) f.nivel = n >= 3 ? [0, 12, 30][i] : 18; }); }
+// ---------- evoluciones repartidas por la partida: 3 formas → nivel 8 y 30; 2 formas → nivel 18 ----------
+for (const L of Object.values(LINEAS)) { const n = L.formas.length; L.formas.forEach((f, i) => { if (i) f.nivel = n >= 3 ? [0, 8, 30][i] : 18; }); } /* primera evolución a nivel 8 (antes 12: con el freno de experiencia llegaba pasada la media hora; ahora hacia el minuto 10, el gran momento del principio) */
 
 // ---------- especies por dificultad y acto (orden de la Kizunadex) y tipo de cada bioma ----------
 // Normal: Kizuna 1-25 · Difícil: 26-50 · Infernal: 51-75 · Hardcore: 76-100 (número de la Kizunadex de su primera forma).
@@ -248,6 +260,8 @@ function especieSalvaje(z, jefe) {
 // ---------- tutoriales interactivos: un aro señala dónde tocar y el paso avanza al hacerlo ----------
 // Cada paso: t (título), d (texto), el (qué señalar), ini (al empezar), hecho (avanza solo al cumplirse), boton (si se puede pasar sin hacerlo).
 const $q = (sel) => document.querySelector(sel), pestBtn = (k) => $q(`#pestanas button[data-k="${k}"]`) || $q(`#pestanas button[title="${PEST[k]}"]`); // por data-k: el title se quita al pasar el ratón (para la etiqueta propia)
+const evoLista = (c) => { const q = c && typeof requisitosEvo === 'function' ? requisitosEvo(c) : null; return !!(q && q.okNivel && q.okAfin && q.okPiedra); }, etapasEquipo = () => E.equipo.reduce((t, id) => t + ((E.cr[id] && E.cr[id].etapa) || 0), 0);
+const rangosEquipo = () => E.equipo.reduce((t, id) => { const c = E.cr[id]; return t + (c && c.hab ? Object.values(c.hab).reduce((x, y) => x + (+y || 0), 0) : 0); }, 0);
 const amistadEquipo = () => E.equipo.reduce((t, id) => t + ((E.cr[id] && E.cr[id].afinidad) || 0), 0);
 const conTexto = (sel, txt) => [...document.querySelectorAll(sel)].find((b) => b.textContent.includes(txt));
 // Tutorial corto de un menú nuevo: tocar su botón y ver qué hay dentro.
@@ -259,24 +273,26 @@ const tutoMenu = (k, titulo, texto) => [
 const pasoToca = (sel) => ({ el: () => $q(sel), toca: true, hecho: (T2) => T2.tocado });
 const TUTOS = {
   inicio: [
-    { t: '¡Ha nacido tu primer Kizuna!', d: 'Tu Kizuna lucha solo contra los Kizuna salvajes. Mira cómo gana su primer combate.', ini: (T2) => { T2.p0 = E.prof; }, hecho: (T2) => E.prof > T2.p0 || S.fase === 'festejo' },
-    { t: 'Tu avance', d: 'Esta barra se llena con cada fase superada; al final del acto te espera el jefe. Tócala.', ...pasoToca('#mBarra'), alTocar: () => aviso(`Acto ${Math.floor(E.prof / PLANTAS_POR_ZONA) + 1}, fase ${(E.prof % PLANTAS_POR_ZONA) + 1} de ${PLANTAS_POR_ZONA}: el jefe te espera en la última`, '#ffd36b') },
+    { t: '¡Ha nacido tu primer Kizuna!', d: 'Tu Kizuna lucha solo contra los Kizuna salvajes. Mira cómo gana este combate.', ini: (T2) => { T2.p0 = E.prof; }, hecho: (T2) => (E.prof > T2.p0 || S.fase === 'festejo') && Date.now() - (T2.t0 || 0) > 4000 }, /* al menos 4 s para leerlo */
     { t: 'Cofres', d: 'Los enemigos sueltan cofres. Toca el cofre para abrirlo.', ini: (T2) => { if (!(E.cofresP || []).length) { window.cofreTuto = 1; darObjeto(forzarRareza(nivelProf(E.prof), 1)); window.cofreTuto = 0; } T2.c0 = (E.cofresP || []).length; }, el: () => $q('#cofresM .cm') || $q('#filaBotin .cofre-p'), hecho: (T2) => (E.cofresP || []).length < T2.c0 },
     { t: 'Tu Kizuna', d: 'Toca este botón para ver a tu Kizuna.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
-    { t: 'Su ficha y su equipo', d: 'Aquí ves su nivel y sus estadísticas. El objeto del cofre está en su mochila: tócalo para ponérselo.', ini: (T2) => { T2.it = E.inv[0] || null; }, el: () => (panelAbierto && pest === 'equipo' ? $q('#panel .rejilla.inv10 .obj:not(.vacio)') : pestBtn('equipo')), hecho: (T2) => !T2.it || !E.inv.includes(T2.it), botonTras: 25 }, /* si el menú se ha cerrado, el aro vuelve a señalar el botón para abrirlo */
+    { t: 'Su ficha y su equipo', d: 'Aquí ves su nivel y sus estadísticas. El objeto del cofre está en su mochila: tócalo para ver qué da y pulsa Equipar.', ini: (T2) => { T2.it = E.inv[0] || null; }, el: () => $q('.ficha-obj [data-a=equipar]') || (panelAbierto && pest === 'equipo' ? $q('#panel .rejilla.inv10 .obj:not(.vacio)') : pestBtn('equipo')), /* en el móvil, el objeto abre su ficha y el aro pasa a Equipar */ hecho: (T2) => !T2.it || !E.inv.includes(T2.it), botonTras: 25 }, /* si el menú se ha cerrado, el aro vuelve a señalar el botón para abrirlo */
     { t: 'Cierra el menú', d: 'Toca la X para volver al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
-    { t: '¡A subir de nivel!', d: 'Cada nivel de tu equipo abre algo nuevo: menús, el jardín, el mapa… Te lo enseñaré cada vez que se abra.', hecho: (T2) => Date.now() - T2.t0 > 6000 },
+    { t: '¡A subir de nivel!', d: 'Cada fase que superes abre algo nuevo: estrellas, habilidades, el jardín… Te lo enseñaré cada vez que se abra.', boton: 'Entendido' },
   ],
-  dex: tutoMenu('dex', 'Kizunadex', 'Aquí se apuntan todos los Kizuna que ves y capturas. Hay 100: ¡consíguelos todos!'),
+  dex: tutoMenu('dex', 'Kizunadex', 'Aquí se apuntan todos los Kizuna que ves y capturas. Hay más de 100: ¡consíguelos todos!'),
   mejoras: [
     { t: '¡Nuevo: Constelaciones!', d: 'Se ha abierto el menú de las estrellas: con oro mejoras a tu equipo. Tócalo.', el: () => pestBtn('mejoras'), hecho: () => panelAbierto && pest === 'mejoras' },
-    { t: 'Elige una estrella', d: 'Todo sale del Origen, en el centro, y cada estrella da una mejora. Toca una de las que brillan junto a él.', el: () => $q('canvas.cielo'), hecho: () => nodoArbol !== 'origen' },
+    { t: 'Elige una estrella', d: 'Todo sale del Origen, en el centro, y cada estrella da una mejora. Empieza por «Hueco de equipo», justo encima: así luchan dos Kizuna a la vez.', el: () => $q('canvas.cielo'), hecho: () => nodoArbol !== 'origen' },
     { t: 'Enciéndela', d: 'Dale dos toques seguidos a la estrella para subirla (si tienes oro). Cada estrella encendida abre las siguientes.', ini: (T2) => { T2.e0 = Object.values(E.arbol).reduce((a, b) => a + b, 0); }, el: () => $q('canvas.cielo'), hecho: (T2) => Object.values(E.arbol).reduce((a, b) => a + b, 0) > T2.e0, botonTras: 20 },
-    { t: 'Muévete por el cielo', d: 'Arrastra el cielo con el dedo para moverte (y pellizca para acercar o alejar).', el: () => $q('canvas.cielo'), ini: (T2) => { T2.cam = arbolCam.x + ',' + arbolCam.y + ',' + arbolZoom; }, hecho: (T2) => arbolCam.x + ',' + arbolCam.y + ',' + arbolZoom !== T2.cam },
     { t: 'Vuelve al combate', d: 'Cuando acabes, cierra el menú con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto }, // todos los tutoriales acaban igual: el siguiente espera a que cierres el menú
   ],
   misiones: tutoMenu('misiones', 'Misiones', 'Cada día y cada semana hay misiones nuevas. Cuando completes una, toca Cobrar para llevarte el premio.'),
-  hab: tutoMenu('hab', 'Habilidades', 'Las runas que sueltan los enemigos enseñan habilidades. Cada Kizuna usa hasta 4 a la vez y las lanza solo.'),
+  hab: [ /* que aprenda una de verdad, no solo ver el menú */
+    { t: '¡Nuevo: Habilidades!', d: 'Tus Kizuna pueden aprender ataques especiales. Toca el menú.', ini: () => { const c = E.cr[E.equipo[0]]; if (!c) return; const el = elemDe(c), d = HABS[el] && HABS[el][0]; if (d) { const q = el + ':' + d.k; E.runas[q] = Math.max(E.runas[q] || 0, 1 + Math.floor(rangoHab(c, d.k) / 10)); } }, el: () => pestBtn('hab'), hecho: () => panelAbierto && pest === 'hab' }, /* le regala la runa justa por si aún no le había caído ninguna */
+    { t: 'Enséñale una', d: 'Las runas que sueltan los enemigos enseñan habilidades. Toca + para gastar una: tu Kizuna la lanzará solo en combate.', ini: (T2) => { T2.r0 = rangosEquipo(); }, el: () => $q('#panel button.mas.puede'), hecho: (T2) => rangosEquipo() > T2.r0, botonTras: 15 },
+    { t: 'Pruébala', d: 'Cierra el menú con la X y mira cómo la usa.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
+  ],
   jardin: [
     { t: '¡Nuevo: el Jardín!', d: 'Tus Kizuna tienen un jardín. Toca Jardín para visitarlo.', el: () => $q('#bJardinM') || $q('#bJardin'), hecho: () => S.verJardin },
     { t: 'Mímalo', d: 'Toca a tu Kizuna para mimarlo: sube su amistad (♥), que hace falta para evolucionar.', ini: (T2) => { T2.a0 = amistadEquipo(); }, hecho: (T2) => amistadEquipo() > T2.a0, botonTras: 15, permitir: '#franja, #escena, #capa, #fondoM, #frenteM' }, /* sin #juegoM: dentro va el botón Aventura y, al salir del jardín en este paso, el siguiente se quedaba sin nada que tocar */
@@ -295,6 +311,11 @@ const TUTOS = {
     { t: 'Mazmorras', d: 'Toca Mazmorras.', el: () => conTexto('#contenido button', 'Mazmorras'), hecho: () => typeof verMaz !== 'undefined' && verMaz, botonTras: 15 },
     { t: 'Mazmorras', d: 'Cada día puedes entrar 3 veces en cada una a ganar oro y materiales; con fragmentos de alma de los jefes fabricas llaves para la Guarida del Jefe. Ciérralo con la X.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
   ],
+  evo: [ /* la primera evolución es el gran momento del principio: que no pase desapercibida */
+    { t: '¡Puede evolucionar!', d: 'Uno de tus Kizuna está listo para cambiar de forma. Abre su ficha.', el: () => pestBtn('equipo'), hecho: () => panelAbierto && pest === 'equipo' },
+    { t: 'Evoluciona', d: 'Toca Evolucionar: se hace más fuerte y su nueva forma se apunta en la Kizunadex.', ini: (T2) => { T2.e0 = etapasEquipo(); const id = E.equipo.find((q) => evoLista(E.cr[q])); if (id && typeof selId !== 'undefined' && selId !== id) { selId = id; pintarPanel(); } }, el: () => $q('#contenido button.evo.activo'), hecho: (T2) => etapasEquipo() > T2.e0, botonTras: 20 },
+    { t: '¡Mira qué cambio!', d: 'Cierra el menú con la X y vuelve al combate.', el: () => $q('#bCerrar'), hecho: () => !panelAbierto },
+  ],
   cubo: tutoMenu('cubo', 'Cubo', 'Junta 3 objetos del mismo tipo y grado y sintetízalos en uno mejor. También mete en el cubo lo que no te sirva y rómpelo para sacar polvo estelar.'),
   aldea: tutoMenu('aldea', 'Aldea', 'Habla con otros jugadores, únete a un gremio, compite en la Liga y cambia Kizuna.'),
 };
@@ -310,25 +331,26 @@ const TUTOS = {
 }, { capture: true, passive: false }));
 // En el tutorial de inicio el equipo no puede caer: todo sale siempre igual.
 setInterval(() => { const T2 = window.tuto; if (T2 && T2.activo && T2.k === 'inicio' && typeof E !== 'undefined' && E.profMax < 6) E.equipo.forEach( /* solo en las primeras fases: dejando el tutorial sin tocar, el equipo era inmortal para siempre */(id) => { const c = E.cr[id]; if (c && c.vida < st(c).vida * 0.7) c.vida = st(c).vida; }); }, 200);
-const ORDEN_TUTOS = ['dex', 'mejoras', 'misiones', 'hab', 'jardin', 'mapa', 'arcon', 'maz', 'cubo', 'aldea'];
+const ORDEN_TUTOS = ['mejoras', 'hab', 'dex', 'jardin', 'misiones', 'evo', 'cubo', 'mapa', 'arcon', 'maz', 'aldea'];
+const tutoListo = (q) => q === 'evo' ? E.equipo.some((id) => evoLista(E.cr[id])) : nivDesb(q);
 window.tuto = { activo: false, i: 0, k: 'inicio' };
-function empezarTutorial(k = 'inicio') { if (k === 'inicio' ? E.tutoHecho : (E.tutos || {})[k]) return; window.tuto = { activo: true, i: 0, k }; setTimeout(pintarTutorial, k === 'inicio' ? 1500 : 300); }
+function empezarTutorial(k = 'inicio') { if (k === 'inicio' ? E.tutoHecho : (E.tutos || {})[k]) return; if (k === 'inicio' && window.MOVIL && (document.querySelector('body > .registro') || (window.registrosPendientes && window.registrosPendientes()))) return; /* con la tarjeta de registro en pantalla espera (lo arranca el vigilante al irse) */ window.tuto = { activo: true, i: 0, k }; setTimeout(pintarTutorial, k === 'inicio' ? 1500 : 300); }
 function acabarTutorial() { const T2 = window.tuto; T2.activo = false; T2.fin = Date.now(); if (T2.k === 'inicio') E.tutoHecho = true; else (E.tutos = E.tutos || {})[T2.k] = 1; sucio = true; pintarTutorial(); }
 function pintarTutorial() {
   let d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); const T2 = window.tuto;
-  if (!T2.activo) { if (d) d.remove(); if (aro) aro.remove(); if (document.body.classList.contains('con-tuto')) { document.body.classList.remove('con-tuto'); if (panelAbierto) { if (window.ajustarMenu) window.ajustarMenu(); setTimeout(() => { if (panelAbierto) pintarPanel(); }, 60); } } return; }
+  if (!T2.activo) { if (d) d.remove(); if (aro) aro.remove(); apartaCofres(); if (document.body.classList.contains('con-tuto')) { document.body.classList.remove('con-tuto'); if (panelAbierto) { if (window.ajustarMenu) window.ajustarMenu(); setTimeout(() => { if (panelAbierto) pintarPanel(); }, 60); } } return; }
   const L = TUTOS[T2.k], p = L[T2.i]; if (!d) { d = document.createElement('div'); d.id = 'tuto'; document.body.append(d); }
   if (!aro) { aro = document.createElement('div'); aro.id = 'tutoAro'; document.body.append(aro); }
   if (p.ini) p.ini(T2); T2.t0 = Date.now(); T2.tocado = false; T2.visto = 0;
-  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${L.length}</small><span>${p.boton || !window.MOVIL ? ` <button data-a="sig">${p.boton || 'Siguiente'}</button>` : ''}</span></div>`;
+  d.innerHTML = `<b>${p.t}</b><div>${p.d}</div><div class="tuto-pie"><small>${T2.i + 1} / ${L.length}</small><span>${p.boton || !window.MOVIL || !p.el ? ` <button data-a="sig">${p.boton || 'Siguiente'}</button>` : ''}</span></div>`;
   d.onclick = (e) => { const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return; sigTutorial(); };
-  colocarTutorial();
+  colocarTutorial(); setTimeout(colocarTutorial, 120); setTimeout(colocarTutorial, 450); /* el menú se recoloca al aparecer la caja: el aro se vuelve a medir enseguida */
 }
 // Un paso con botonTras enseña «Siguiente» si pasados esos segundos aún no se ha hecho (para que nunca se quede atascado).
 function sigTutorial() { const T2 = window.tuto; if (T2.pausa) return; if (T2.i >= TUTOS[T2.k].length - 1) return acabarTutorial();
   // un respiro entre pasos: se ve lo que acaba de pasar antes de la siguiente orden
   T2.pausa = true; const d = document.getElementById('tuto'), aro = document.getElementById('tutoAro'); if (d) d.classList.add('oculto'); if (aro) aro.style.display = 'none';
-  setTimeout(() => { T2.pausa = false; if (!T2.activo) return; T2.i++; pintarTutorial(); const d2 = document.getElementById('tuto'); if (d2) d2.classList.remove('oculto'); }, 1100); }
+  setTimeout(() => { T2.pausa = false; if (!T2.activo) return; T2.i++; pintarTutorial(); const d2 = document.getElementById('tuto'); if (d2) d2.classList.remove('oculto'); }, 650); } /* respiro corto: con más se notaba parado */
 // Cada cuarto de segundo: el aro sigue a lo señalado, la caja se aparta de ello y el paso avanza si ya se hizo.
 function colocarTutorial() {
   if (window.tuto && window.tuto.pausa) return; // entre dos pasos no se recoloca nada
@@ -337,14 +359,41 @@ function colocarTutorial() {
   if (el && r && r.width && el.closest('#panel') && !T2.visto) { const pr = document.getElementById('panel').getBoundingClientRect(); if (r.bottom > Math.min(H, pr.bottom) - 4 || r.top < pr.top) { T2.visto = 1; el.scrollIntoView({ block: 'center' }); } } /* si queda fuera del trozo visible del menú, se lleva a la vista */ // si queda fuera de la vista, se lleva a ella
   if (r && r.width) { const m = 6; Object.assign(aro.style, { display: 'block', left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + 2 * m + 'px', height: r.height + 2 * m + 'px' }); } else aro.style.display = 'none';
   { const enMenu = document.body.classList.contains('menu-lleno'), antes = document.body.classList.contains('con-tuto') + document.body.style.getPropertyValue('--tutoH'); document.body.classList.toggle('con-tuto', enMenu); if (enMenu) document.body.style.setProperty('--tutoH', (d.offsetHeight + 16) + 'px'); if (antes !== document.body.classList.contains('con-tuto') + document.body.style.getPropertyValue('--tutoH') && window.ajustarMenu) { window.ajustarMenu(); if (pest === 'mejoras') setTimeout(() => { if (panelAbierto) pintarPanel(); }, 60); } } /* el menú se reajusta al hueco que deja la caja */ // con un menú abierto, el menú acaba encima de la caja del tutorial
+  if (window.MOVIL) { /* la caja va siempre arriba: bajo la barra de menús (con un menú abierto, el menú empieza debajo de ella) y, en combate, bajo la fila de la fase; espera a que se vaya la tarjeta de la Kizunadex y los cofres bajan para dejarle sitio */
+    const enMenu = document.body.classList.contains('menu-lleno'), nav = document.getElementById('pestanas'), fila = document.getElementById('mZona'), cof = document.getElementById('cofresM');
+    let y0 = Math.round(enMenu || !fila ? (nav ? nav.getBoundingClientRect().bottom : 64) + 2 : fila.getBoundingClientRect().bottom + 6);
+    if (!enMenu) for (const id of ['mOro', 'bJardinM', 'mBarra']) { const o = document.getElementById(id); if (o && o.offsetParent) { const ro = o.getBoundingClientRect(); if (ro.height && ro.top < y0 + 40) y0 = Math.max(y0, Math.round(ro.bottom + 6)); } } /* debajo de todo lo de arriba (el botón del jardín va en una segunda fila) */
+    { const bh = d.offsetHeight || 90; if (r && r.width && !(el.closest && el.closest('#cofresM')) && r.bottom > y0 && r.top < y0 + bh) y0 = Math.round(r.bottom + 10); } /* nunca tapa lo señalado: se pone justo debajo (los cofres no cuentan: son ellos los que bajan) */
+    d.style.setProperty('bottom', 'auto', 'important'); d.style.setProperty('top', y0 + 'px', 'important'); d.style.visibility = document.querySelector('body > .registro') ? 'hidden' : '';
+    apartaCofres();
+    if (el && r && r.width) { const r2 = el.getBoundingClientRect(), m = 6; Object.assign(aro.style, { display: r2.width ? 'block' : 'none', left: r2.left - m + 'px', top: r2.top - m + 'px', width: r2.width + 2 * m + 'px', height: r2.height + 2 * m + 'px' }); } /* medido otra vez: el menú se acaba de mover para dejar sitio a la caja */
+    return; }
   d.style.top = ''; d.style.bottom = ''; const bh = d.offsetHeight || 90, t0 = d.getBoundingClientRect().top, tapa = r && r.width && r.bottom > t0 && r.top < t0 + bh; /* solo se aparta si de verdad tapa lo señalado */ d.style.top = tapa ? Math.round(r.bottom + 10) + 'px' : ''; d.style.bottom = tapa ? 'auto' : ''; if (tapa && r.bottom + 10 + bh > H - 60) d.style.top = Math.max(4, Math.round(r.top - bh - 10)) + 'px'; // arriba, donde los cofres; si eso tapa lo señalado, se baja
 }
-setInterval(() => { const T2 = window.tuto; if (!T2.activo) {
+/* Los cofres bajan si su sitio lo ocupa la tarjeta de la Kizunadex o la caja del tutorial: quedan justo debajo, centrados. */
+function apartaCofres() { const cof = document.getElementById('cofresM'); if (!cof || !window.MOVIL) return; cof.style.translate = ''; if (document.body.classList.contains('menu-lleno')) return; /* translate y no transform: transform lo pone ajustarCofres */ const rc = cof.getBoundingClientRect(); if (!rc.height) return; let fin = 0; for (const o of [document.querySelector('body > .registro'), document.getElementById('tuto')]) { if (!o || o.style.visibility === 'hidden' || o.classList.contains('oculto')) continue; const ro = o.getBoundingClientRect(); if (ro.height && ro.top < rc.bottom + 4) fin = Math.max(fin, ro.bottom + 8); } if (fin > rc.top) cof.style.translate = `0 ${Math.round(fin - rc.top)}px`; }
+setInterval(() => { const T2 = window.tuto; if (!T2.activo) { apartaCofres();
     if (window.ESPERA_TOQUE) return; // en la portada no empieza ningún tutorial
-    if (!E.tutoHecho) { if (E.profMax > 20) { E.tutoHecho = true; return; } if (E.equipo.length && S.fase !== 'elegir' && S.fase !== 'nacer' && !S.duelo && Date.now() - (T2.fin || 0) > 3000) empezarTutorial('inicio'); return; } // si la app se cerró en pleno tutorial de inicio, vuelve a empezar (antes no salía ningún tutorial más)
-    if (!E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 25000) return; // 25 s de juego libre entre un tutorial y el siguiente
-    if (S.eclosion || document.querySelector('body > .registro') || (window.registrosPendientes && window.registrosPendientes()) || (S.fase === 'combate' && E.maz && celdaEn(E.maz, E.maz.pos).tipo === 'jefe')) return; // y en un momento tranquilo: sin jefe, sin eclosión y sin tarjeta de registro
+    if (!E.tutoHecho) { if (E.profMax > 20) { E.tutoHecho = true; return; } if (E.equipo.length && S.fase !== 'elegir' && S.fase !== 'nacer' && !S.duelo && Date.now() - (T2.fin || 0) > 3000 && !document.querySelector('body > .registro') && !(window.registrosPendientes && window.registrosPendientes())) empezarTutorial('inicio'); return; } /* tras la tarjeta de registro: con ella en pantalla la caja se ocultaba y el primer mensaje no se llegaba a ver */ // si la app se cerró en pleno tutorial de inicio, vuelve a empezar (antes no salía ningún tutorial más)
+    if (!E.equipo.length || S.fase === 'elegir' || S.fase === 'nacer' || S.duelo || Date.now() - (T2.fin || 0) < 1500 || (window._vuelaHasta || 0) > Date.now() || (window._vuelaPend && window._vuelaPend())) return; /* ni mientras el icono del menú nuevo vuela a la barra */ /* nada más abrirse algo salta su tutorial */
+    if (S.eclosion || document.querySelector('body > .registro') || (window.registrosPendientes && window.registrosPendientes())) return; /* sin eclosión ni tarjeta de registro en pantalla; el jefe ya no lo retrasa (el combate se para mientras el tutorial pide tocar algo) */
     E.tutos = E.tutos || {}; if (E.tutos.const) E.tutos.mejoras = 1;
     if (E.tutosV !== 2) { E.tutosV = 2; for (const k of ORDEN_TUTOS) if (nivDesb(k) && k !== 'mejoras') E.tutos[k] = 1; } // partidas de antes: no repetir lo que ya conocían
-    const k = ORDEN_TUTOS.find((q) => nivDesb(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') return; /* espera a que cierres el menú (antes te lo cerraba de golpe) */ empezarTutorial(k); } return; }
+    const k = ORDEN_TUTOS.find((q) => tutoListo(q) && !E.tutos[q]); if (k) { if (panelAbierto && k !== 'arcon') return; /* espera a que cierres el menú (antes te lo cerraba de golpe) */ empezarTutorial(k); } return; }
   const p = TUTOS[T2.k][T2.i]; if (p.hecho && p.hecho(T2)) return sigTutorial(); if (!p.boton && Date.now() - T2.t0 > (p.botonTras || 60) * 1000) { /* red de seguridad: ningún paso se queda sin salida (a los 60 s sale «Siguiente» aunque el paso no lo tuviera previsto) */ const d = document.getElementById('tuto'); if (d && !d.querySelector('[data-a=sig]')) d.querySelector('.tuto-pie span').innerHTML = '<button data-a="sig">Siguiente</button>'; } colocarTutorial(); }, 250);
+// Aviso, una vez por forma, cuando un Kizuna ya tiene nivel para evolucionar pero le falta algo: así se sabe qué buscar.
+setInterval(() => { if (typeof E === 'undefined' || !E.equipo || typeof requisitosEvo !== 'function' || window.ESPERA_TOQUE || (window.tuto && window.tuto.activo)) return;
+  for (const id of E.equipo) { const c = E.cr[id], q = c && requisitosEvo(c); if (!q || !q.okNivel || (q.okAfin && q.okPiedra) || c.avEvo === c.etapa || (!q.okAfin && !nivDesb('jardin'))) continue; c.avEvo = c.etapa; /* sin jardín abierto aún no hay cómo subir la amistad: espera */
+    const falta = [!q.okAfin ? `amistad (♥ ${q.afinidad}: mímalo en el jardín)` : '', !q.okPiedra ? `una piedra de ${ELEMENTOS[elemDe(c)].nombre} (la sueltan los jefes)` : ''].filter(Boolean).join(' y ');
+    aviso(`Para evolucionar, a ${nombreDe(c)} le falta ${falta}`, '#ffd36b'); break; } }, 3000);
+// Atascado: a la segunda derrota seguida en la misma fase, una pista concreta de cómo hacerse más fuerte, y el botón de ese menú late (como los menús nuevos).
+{ const f = derrota; derrota = function () { const r = f.apply(this, arguments); try {
+    if (S.duelo || S.modoLiga) return r; const at = (window._atasco = window._atasco && window._atasco.p === E.prof ? window._atasco : { p: E.prof, n: 0 }); at.n++; if (at.n < 2 || at.dicho) return r; at.dicho = 1;
+    const mejorObj = E.equipo.some((id) => { const c = E.cr[id]; return E.inv.some((it) => (it.nivel || 1) <= c.nivel && (!c.eq[it.tipo] || it.poder > c.eq[it.tipo].poder)); });
+    const estrella = desbloqueada('mejoras') && NODOS.some((n) => abiertoNodo(n) && nivelNodo(n) < n.max && costeNodo(n) <= E.oro);
+    const hab = desbloqueada('hab') && E.equipo.some((id) => { const c = E.cr[id]; return (HABS[elemDe(c)] || []).some((d) => (E.runas[elemDe(c) + ':' + d.k] || 0) >= 1 + Math.floor(rangoHab(c, d.k) / 10) && rangoHab(c, d.k) < RANGO_MAX); });
+    const evo = E.equipo.some((id) => evoLista(E.cr[id]));
+    const [txt, k] = evo ? ['Pista: uno de tus Kizuna puede evolucionar. Abre su ficha.', 'equipo'] : mejorObj ? ['Pista: tienes objetos mejores en la mochila. Abre la ficha de tu Kizuna y póntelos.', 'equipo'] : estrella ? ['Pista: tienes oro para encender estrellas en Constelaciones.', 'mejoras'] : hab ? ['Pista: tienes runas para subir habilidades.', 'hab'] : desbloqueada('mapa') ? ['Pista: vuelve a una fase anterior en el Mapa para entrenar y juntar oro.', 'mapa'] : ['Pista: deja que tu equipo entrene un poco: cada combate da experiencia y oro.', null];
+    setTimeout(() => aviso(txt, '#ffd36b'), 1200); if (k && E.desb) { E.desb[k] = 2; sucio = true; }
+  } catch (e) {} return r; }; }
+{ const f = nuevaPlanta; nuevaPlanta = function (p) { if (window._atasco && p !== window._atasco.p) window._atasco = null; return f.apply(this, arguments); }; }

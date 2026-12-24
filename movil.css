@@ -27,13 +27,13 @@ body.movil #barraM { display: flex; position: fixed; left: 0; right: 0; top: 0; 
 #cofresM .sale-objeto small { position: absolute; top: 22px; left: -60px; width: 120px; text-align: center; font: bold 10px "Segoe UI"; color: var(--c); text-shadow: 0 0 3px #000, 1px 1px 0 #000; }
 
 /* tarjeta de nuevo registro en la Kizunadex: sobre la barra de cofres */
-body.movil > .registro { position: fixed !important; left: calc(50vw - min(45vw, 185px)) !important; right: auto !important; top: calc(50vh - var(--u, .5) * 60px) !important; bottom: auto !important; width: min(90vw, 370px) !important; /* centrada en el cielo del combate, donde no hay nada (sale de una en una y nunca con un tutorial o un menú) */ height: calc(var(--u, .5) * 104px); pointer-events: none; /* antes dependía de --barH, que en el móvil vale 0: la tarjeta medía 0 px y no se veía */ max-height: none !important; z-index: 12;
+body.movil > .registro { position: fixed !important; left: calc(50vw - min(45vw, 185px)) !important; right: auto !important; top: calc(var(--navH, 64px) + var(--u, .57) * 150px) !important; bottom: auto !important; width: min(90vw, 370px) !important; /* centrada en el cielo del combate, donde no hay nada (sale de una en una y nunca con un tutorial o un menú) */ height: calc(var(--u, .5) * 104px); pointer-events: none; /* antes dependía de --barH, que en el móvil vale 0: la tarjeta medía 0 px y no se veía */ max-height: none !important; z-index: 12;
   background: url(ui-movil/notif-kizuna.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; border-radius: 0 !important;
   padding: 0 0 0 27% !important; display: flex !important; flex-direction: column; justify-content: center; gap: 2px; box-sizing: border-box; overflow: hidden; }
 body.movil > .registro::after { display: none; }
 body.movil > .registro .reg-cab { position: static !important; background: none !important; padding: 0 !important; font-size: 10px !important; line-height: 1.1 !important; color: #ffd36b !important; letter-spacing: .3px; white-space: nowrap; }
 body.movil > .registro .reg-cuerpo { position: static !important; background: none !important; color: #fff; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center; gap: 6px !important; }
-body.movil > .registro .reg-cuerpo canvas { position: absolute !important; left: 4.2%; top: 50%; transform: translateY(-50%); width: calc(var(--u, .5) * 60px) !important; height: calc(var(--u, .5) * 60px) !important; border-radius: 50%; background: none !important; }
+body.movil > .registro .reg-cuerpo canvas { position: absolute !important; left: 11.4%; top: 50%; transform: translate(-50%, -50%); width: calc(var(--u, .5) * 72px) !important; height: calc(var(--u, .5) * 72px) !important; border-radius: 50%; background: none !important; }
 body.movil > .registro .reg-cuerpo > div { display: flex !important; flex-wrap: nowrap !important; align-items: baseline; gap: 6px !important; min-width: 0; }
 body.movil > .registro .reg-cuerpo small { font-size: 10px !important; color: #c8b890 !important; }
 body.movil > .registro .reg-cuerpo b { font-size: 14px !important; white-space: nowrap; }
@@ -56,10 +56,10 @@ body.movil #mOro { background: url(ui-movil/oro.png) center / 100% 100% no-repea
 body.movil #pestanas { position: fixed !important; left: 0; right: 0; bottom: 0; height: var(--navH); box-sizing: border-box; z-index: 9; display: flex !important; flex-direction: row !important; justify-content: space-evenly !important; align-items: center;
   gap: 0 !important; padding: 0 2px env(safe-area-inset-bottom) !important; background: url(ui-movil/barra-fondo.png) center / 100% 100% no-repeat !important; border: none !important; image-rendering: pixelated; }
 body.movil #pestanas button[hidden] { display: none !important; }
-body.movil #pestanas button.pm { flex: 0 1 48px; min-width: 0; width: min(48px, calc((100vw - 4px) / 8)) !important; height: min(48px, calc((100vw - 4px) / 8)) !important; background: url(ui-movil/pestana.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; filter: none !important; padding: 0 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
+body.movil #pestanas button.pm { flex: 0 1 60px; min-width: 0; width: min(60px, calc((100vw - 4px) / 8)) !important; height: min(60px, calc((100vw - 4px) / 8)) !important; background: url(ui-movil/pestana.png) center / 100% 100% no-repeat !important; border: none !important; box-shadow: none !important; filter: none !important; padding: 0 !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
 body.movil #pestanas button.pm.activo { background-image: url(ui-movil/pestana-on.png) !important; transform: translateY(-3px); }
 body.movil #pestanas button.pm.bloq { background-image: url(ui-movil/pestana-bloq.png) !important; }
-body.movil #pestanas .ico-m { width: min(36px, 85%); height: auto; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+body.movil #pestanas .ico-m { width: 76%; height: auto; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 body.movil #pestanas button.bloq .ico-m { width: 57%; filter: grayscale(1) brightness(.6); margin-top: -4px; }
 body.movil #pestanas button.bloq .nv-bloq { font-size: 9px; line-height: 1; margin-top: 1px; }
 
@@ -297,7 +297,8 @@ body.movil #mBarra.jefe-activo i.actual { background: #ff4a4a; width: calc(var(-
 @keyframes barraJefe { 50% { box-shadow: 0 0 0 3px #ff8a6a, 0 0 24px #ff2a2a, inset 0 1px 3px #000; } }
 body.movil #zonasJ.ver { top: calc(var(--navH, 80px) + var(--u, 0.57) * 175px) !important; }
 body.movil:not(.menu-lleno) #tuto, body.movil:not(.menu-lleno) #tuto:not(.abajo) { top: calc(var(--navH, 80px) + var(--u, .57) * 172px); } /* debajo de la línea de cofres y Jardín */
-body.movil.menu-lleno.con-tuto #panel { bottom: var(--tutoH, 120px) !important; }
+body.movil.menu-lleno.con-tuto #panel { top: var(--panTop) !important; }
+body.movil *::-webkit-scrollbar { display: none; } body.movil * { scrollbar-width: none; }
 body.movil .cielo-lleno { height: auto !important; }
 body.movil.menu-lleno #bSonido { visibility: hidden; }
 
@@ -406,3 +407,59 @@ body.movil #elegir { gap: min(26px, 2.4dvh) !important; }
 body.movil #elegir h2 { margin: 0 !important; }
 body.movil #elegir .huevo { padding: min(10px, 1dvh) 16px !important; }
 body.movil #elegir .huevo canvas { width: min(128px, 13.5dvh) !important; height: min(128px, 13.5dvh) !important; min-height: 0 !important; }
+
+/* ===== Retoques 24-12 ===== */
+body.movil #mBarra i { width: calc(var(--u) * 14px); height: calc(var(--u) * 14px); box-shadow: 0 0 0 2px #1a1208; }
+/* objeto que sale del cofre: icono grande a la izquierda y el nombre a su derecha, debajo del cofre */
+#cofresM .sale-objeto .icono, #cofresM .sale-objeto canvas, body.movil .sale-objeto.sale-fijo .icono, body.movil .sale-objeto.sale-fijo canvas { width: 56px !important; height: 56px !important; left: -90px !important; top: 34px !important; image-rendering: auto; }
+#cofresM .sale-objeto::before, body.movil .sale-objeto.sale-fijo::before { left: -102px !important; top: 22px !important; width: 80px !important; height: 80px !important; }
+#cofresM .sale-objeto small, body.movil .sale-objeto.sale-fijo small { position: absolute; left: -28px !important; top: 50px !important; bottom: auto !important; transform: none !important; width: auto !important; white-space: nowrap; text-align: left; font: 800 15px "Segoe UI" !important; }
+/* Kizunadex más clara: que se note que se puede tocar */
+body.movil .dexl { background: #2c2740; border-color: #4a4468; } body.movil .dexl .num { color: #c0b8e0; } body.movil .dexl small { color: #d0c8e8; }
+body.movil .dexl.misterio { opacity: 1; background: #1e1b2c; border-color: #302c44; } body.movil .dexl.misterio b { color: #8a84a8; }
+body.movil #panel .obj.vacio.ranura-vacia[data-pieza] { background-size: 100% 100% !important; background-position: center !important; background-repeat: no-repeat !important; background-color: transparent !important; } /* una regla más fuerte les quitaba el tamaño: solo se veía una esquina ampliada */
+body.movil #panel .ficha-heroe { box-sizing: border-box; max-width: 100%; overflow-x: clip; } /* solo en horizontal: en vertical recortaba el botón Evolucionar */ body.movil #panel .ficha-heroe .retrato { flex: 1 1 0; min-width: 0; }
+body.movil #panel .ficha-heroe .datos2 { flex: none; width: 66px; } body.movil #panel .ficha-heroe .dato { text-align: center; align-items: center; padding: 4px 2px !important; box-sizing: border-box; }
+body.movil #panel .inv10 .obj img.icono, body.movil #panel .eq2 .obj img.icono { width: 90% !important; height: 90% !important; image-rendering: auto !important; }
+body.movil #mBarra { height: calc(var(--u) * 10px); }
+body.movil #mBarra i { width: calc(var(--u) * 9px); height: calc(var(--u) * 9px); background: #2a2238; box-shadow: 0 0 0 1px #6a4a1a; }
+body.movil #mBarra i.hecha { background: #ffe08a; box-shadow: 0 0 0 1px #7a4a10; }
+body.movil #mBarra i.actual { width: calc(var(--u) * 16px); height: calc(var(--u) * 16px); background: #ffd36b; box-shadow: 0 0 0 2px #2a1404, 0 0 8px #ffd36b; }
+body.movil #mBarra i.jefe { width: calc(var(--u) * 20px); height: calc(var(--u) * 20px); }
+body .saltar-intro { position: fixed; left: 0; right: 0; bottom: 6vh; text-align: center; color: #c8c0d8; font: 600 12px 'Segoe UI'; opacity: .75; z-index: 60; pointer-events: none; animation: latir 1.6s ease-in-out infinite; }
+/* mochila: flecha verde en lo que mejora al Kizuna de la ficha; lo que pide más nivel, apagado con su nivel en rojo */
+body.movil #panel .inv10 .obj.sube::before { content: '▲'; position: absolute; z-index: 3; right: 2px; top: 0; color: #5fe07a; font: 900 calc(var(--u, .57) * 22px) / 1 'Segoe UI', sans-serif; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 0 #000; pointer-events: none; }
+body.movil .inv10 .obj.pide-nivel { filter: saturate(.35) brightness(.7); }
+/* ficha de un objeto (móvil): abajo, sobre el menú; el aro del tutorial queda por encima */
+.fo-fondo { position: fixed; inset: 0; background: #0008; z-index: 64; }
+.ficha-obj { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(92vw, 380px); box-sizing: border-box; z-index: 65; padding: 12px 14px 10px; color: #efe6d4; font: 13px 'Segoe UI', sans-serif;
+  background: linear-gradient(#2a2130, #17121c); border: 2px solid var(--c, #8a7a5a); border-radius: 10px; box-shadow: 0 0 0 2px #0a070c, 0 8px 24px #000c, inset 0 0 18px color-mix(in srgb, var(--c) 25%, transparent); animation: foEntra .18s ease-out; }
+@keyframes foEntra { from { transform: translate(-50%, 24px); opacity: 0; } }
+.ficha-obj .fo-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.ficha-obj .fo-ico { width: 56px !important; height: 56px !important; flex: none; position: relative; }
+.ficha-obj .fo-ico img, .ficha-obj .fo-ico canvas { width: 90% !important; height: 90% !important; object-fit: contain; }
+.ficha-obj .fo-cab b { display: block; font-size: 16px; line-height: 1.2; }
+.ficha-obj .fo-cab small { color: #b8aec8; font-size: 12px; }
+.ficha-obj .fo-rojo { color: #ff7a6a; font-weight: 700; }
+.ficha-obj .fo-vs { display: block; color: #9a90aa; font-size: 11px; margin: 2px 0 6px; }
+.ficha-obj .fo-stat { display: grid; grid-template-columns: 1fr auto 74px; align-items: baseline; gap: 8px; padding: 4px 2px; border-top: 1px solid #ffffff12; }
+.ficha-obj .fo-stat b { color: #fff; font-size: 14px; }
+.ficha-obj .fo-stat i { font-style: normal; white-space: nowrap; font-weight: 700; font-size: 12px; text-align: right; }
+.ficha-obj .fo-stat i.mas { color: #5fe07a; } .ficha-obj .fo-stat i.menos { color: #ff7a6a; }
+.ficha-obj .fo-txt { margin: 6px 0 0; color: #ffd36b; font-size: 12px; }
+.ficha-obj .fo-bot { display: flex; gap: 8px; margin-top: 10px; }
+.ficha-obj .fo-bot button { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid #6a5a48; background: #2e2630; color: #efe6d4; font: 600 13px 'Segoe UI', sans-serif; }
+.ficha-obj .fo-bot button.principal { background: linear-gradient(#3e8a4a, #2a6034); border-color: #6fd07e; color: #fff; }
+.ficha-obj .fo-bot button:disabled { opacity: .55; }
+/* menú recién abierto: el icono aparece en el centro y vuela a la barra */
+.desb-vuela { position: fixed; left: 50%; top: 38%; z-index: 66; margin: -70px 0 0 -70px; width: 140px; display: flex; flex-direction: column; align-items: center; pointer-events: none; transform-origin: 70px 70px; animation: desbSale .5s cubic-bezier(.2, 1.6, .4, 1); }
+.desb-vuela img { width: 140px; height: 140px; filter: drop-shadow(0 0 18px #ffd36b) drop-shadow(0 0 4px #fff); }
+.desb-vuela::before { content: ''; position: absolute; left: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(#ffe9a0aa, transparent 62%); animation: desbBrillo 1.3s ease-out both; z-index: -1; }
+.desb-vuela b { margin-top: 4px; font: 900 22px 'Segoe UI', sans-serif; color: #ffe14d; text-shadow: 0 2px 0 #6a3a00, 0 0 10px #000; }
+.desb-vuela small { font: 700 15px 'Segoe UI', sans-serif; color: #fff; text-shadow: 0 0 6px #000, 0 1px 0 #000; }
+.desb-vuela.va { transition: transform .65s cubic-bezier(.5, 0, .7, 1), opacity .65s; } .desb-vuela.va b, .desb-vuela.va small, .desb-vuela.va::before { opacity: 0; transition: opacity .2s; }
+@keyframes desbSale { from { transform: scale(.2); opacity: 0; } }
+@keyframes desbBrillo { from { transform: scale(.3) rotate(0); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1.1) rotate(40deg); opacity: .7; } }
+body.movil #pestanas button.llega { animation: menuLlega .7s ease-out; }
+@keyframes menuLlega { 0% { filter: brightness(3) drop-shadow(0 0 12px #ffe14d); transform: scale(1.3); } 100% { filter: none; transform: none; } }
+body.movil #pestanas button.espera-vuelo img { opacity: 0; }

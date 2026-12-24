@@ -102,10 +102,11 @@ function darExp(c, n) {
     c.exp -= expNec(c.nivel);
     const et = etapaDe(c), vieja = formaDe(c);
     c.nivel++; c.pts++; verStats++;
+    if (E.equipo.includes(c.id) && !S.verJardin && TURBO === 1) { const r = RT(c.id); if (r && r.x != null) { flotar(r.x, SUELO - 46, '¡Nivel ' + c.nivel + '!', '#ffe14d', 15); chispas(r.x, SUELO - 20, '#ffe14d', 14, 40); } sfx('nivel'); } /* se nota cada subida de nivel (antes pasaba en silencio) */
     c.vida = st(c).vida; sucio = true;
     if (etapaDe(c) !== et) {
       E.dex[c.linea + ':' + etapaDe(c)] = 2;
-      if (E.equipo.includes(c.id)) { const r = RT(c.id); r.evo = 1.8; r.formaVieja = vieja; chispas(r.x, SUELO - 14, '#ffffff', 26, 60); }
+      if (E.equipo.includes(c.id)) (S.evoPend = S.evoPend || {})[c.id] = vieja;
       aviso(`¡${vieja.nombre} evoluciona a ${formaDe(c).nombre}!`);
     }
   }
@@ -265,7 +266,8 @@ function muereEnemigo(e) {
   if (c.jefe && Math.random() < 0.05) darRuna();
   // Objetos: las 8 piezas caen por igual (antes anillos y colgantes caían cinco veces más, de cuando eran píldoras y auras que se gastaban). La amistad no sube combatiendo: solo en el jardín.
   if (!c.jefe && Math.random() < 0.08 * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
-  if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); darObjeto(crearObjeto(c.nivel, Math.max(1, suerte))); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra(); }
+  if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); darObjeto(crearObjeto(c.nivel, Math.max(1, suerte))); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra();
+    if (!E.piedra1 && E.prof >= 7 && E.equipo.length) { const c0 = E.cr[E.equipo[0]]; E.piedra1 = 1; if (c0 && !(E.piedras[elemDe(c0)] > 0) && requisitosEvo(c0)) { darPiedra(elemDe(c0)); aviso(`¡Piedra de evolución de ${ELEMENTOS[elemDe(c0)].nombre}! Con ella ${nombreDe(c0)} podrá evolucionar`, '#ffd36b'); } } } /* la primera piedra, asegurada hacia la fase 1-8: la primera evolución ya no depende de la suerte */
 }
 function combate(dt) {
   const enem = S.enemigos.filter((e) => e.c.vida > 0);
@@ -337,6 +339,7 @@ function actualizar(dt) {
     const r = RT(id), yo = festejo || S.giro > 0 ? 0 : S.lado * S.yawMag, an = [14, 22, 30][etapaDe(E.cr[id])];
     ac += an; const dx = ac; ac += an + 4;
     r.x += (XA(E.equipo.indexOf(id)) - r.x) * Math.min(1, dt * 9); r.yaw += (yo - r.yaw) * Math.min(1, dt * 9);
+    if (S.evoPend && S.evoPend[id] && !(window.MOVIL && panelAbierto) && !S.verJardin) { r.formaVieja = S.evoPend[id]; delete S.evoPend[id]; r.evo = 2.6; chispas(r.x, SUELO - 14, '#ffffff', 30, 70); chispas(r.x, SUELO - 24, ELEMENTOS[elemDe(E.cr[id])].claro, 22, 55); flotar(r.x, SUELO - 50, '¡' + formaDe(E.cr[id]).nombre + '!', '#ffe14d', 16); if (TURBO === 1) sfx('registro'); } /* evolucionó con el menú tapando el combate: la animación sale al volver */
     r.flash -= dt; r.evo -= dt; r.tAnim -= dt; if (r.tAnim <= 0) r.anim = null;
   });
   S.enemigos = S.enemigos.filter((e) => e.c.vida > 0 || (e.ko += dt) < 0.7);
@@ -418,7 +421,7 @@ function precargaCombate() { if (!window.MOVIL) return; const L = []; for (const
 // Al entrar en una fase se piden ya las especies que pueden salir en ella (unas tres por acto), los huevos que tengas y, lo último, el fondo de tu jardín.
 function precargaZona(prof) { if (!window.MOVIL) return; const L = []; for (const id of zonaDe(prof).salvajes || []) { if (!LINEAS[id]) continue; void LINEAS[id].formas[0]._img; L.push(hojaHD(formaDe({ linea: id, nivel: nivelProf(prof), salvaje: true })), `efectos-movil/${LINEAS[id].elem}/basico.png`, `efectos-movil/${LINEAS[id].elem}/impacto.png`); } for (const hv of E.huevos || []) if (LINEAS[hv.linea]) L.push(`iconos/huevos/${LINEAS[hv.linea].elem}.png`); if (prof % PLANTAS_POR_ZONA >= PLANTAS_POR_ZONA - 3) { const i = ZONAS.indexOf(zonaDe(prof + 3)); if (i >= 0) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`fondos-hd-w/combate/${(i % 10) + 1}/${n}.webp`); } /* al final de un acto, el fondo del siguiente */ if (S.jardEl) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`jardin-hd-w/${S.jardEl}/${n}.webp`); precargar(L); }
 // Arte de la eclosión de un tipo (tira del huevo, cáscara y sombra) y la hoja del Kizuna que va a salir.
-function precargaEclosion(linea) { if (!LINEAS[linea]) return; const el = LINEAS[linea].elem; precargar([`efectos-movil/eclosion/${el}.png`, `efectos-movil/eclosion/${el}-cascara.png`, 'efectos-movil/eclosion/sombra.png', window.MOVIL ? hojaHD(LINEAS[linea].formas[0]) : null]); }
+function precargaEclosion(linea) { if (!LINEAS[linea]) return; const el = LINEAS[linea].elem; precargar([`efectos-movil/eclosion/${el}.png`, `efectos-movil/eclosion/${el}-cascara.png`, 'efectos-movil/eclosion/sombra.png', window.MOVIL ? hojaHD(LINEAS[linea].formas[0]) : null, window.MOVIL ? `sprites-hd-w/perfil/${linea}-${(LINEAS[linea].formas[0]._idx || 0) + 1}.webp` : null]); }
 // Partida nueva: mientras pasa la intro se piden los cuatro huevos iniciales y el arte de su eclosión.
 function precargaIniciales() { const L = INICIALES.map((id) => `iconos/huevos/${LINEAS[id].elem}.png`); for (const id of INICIALES) L.push(`efectos-movil/eclosion/${LINEAS[id].elem}.png`, `efectos-movil/eclosion/${LINEAS[id].elem}-cascara.png`); L.push('efectos-movil/eclosion/sombra.png'); precargar(L); }
 function dibujarProyectil(p) {
@@ -541,8 +544,9 @@ let antes = performance.now();
 function cuadro() {
   try {
     const ahora = performance.now(), dt = PRUEBA ? 1 / 60 : Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
-    const pausaTuto = window.tuto && window.tuto.activo && window.MOVIL && (panelAbierto || S.verJardin); // en un tutorial, el combate espera mientras no lo miras
-    if (!pausaTuto) for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
+    const pausaTuto = window.tuto && window.tuto.activo && window.MOVIL && (panelAbierto || S.verJardin || !!((TUTOS[window.tuto.k] || [])[window.tuto.i] || {}).el); /* y también mientras el tutorial te pide tocar algo: el combate solo corre en los pasos de mirar */ // en un tutorial, el combate espera mientras no lo miras
+    const pausaDex = window.MOVIL && panelAbierto && pest === 'dex'; /* mirando la Kizunadex el combate espera */
+    if (!pausaTuto && !pausaDex) for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
     if (TURBO === 1 || (cuadro.n = (cuadro.n || 0) + 1) % 20 === 0) dibujar(); // en las simulaciones casi no se dibuja: nadie lo ve
     if (typeof alCuadro === 'function') alCuadro(dt);
   } catch (e) { console.error(e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e); } // un fallo en un fotograma no debe parar el juego entero (se apunta dónde fue)
@@ -624,8 +628,8 @@ E.piedras = E.piedras || {};
 if (E.habV !== 2) { for (const id in E.cr) { const H = E.cr[id].hab || {}; for (const k in H) if (typeof H[k] === 'number' && H[k] > 1) H[k] = Math.min(RANGO_MAX, 1 + 5 * (H[k] - 1)); } E.habV = 2; } // las habilidades de antes (tope 15) pasan a la escala de 100 con la misma fuerza
 function genesAlAzar() { const r = () => Math.floor(Math.random() * 11); return { vida: r(), atq: r(), def: r(), vel: r() }; }
 for (const id in E.cr) { const c = E.cr[id]; if (!c.genes) c.genes = genesAlAzar(); if (c.afinidad == null) c.afinidad = 0; if (c.etapa == null) { const e = etapaDe(c); c.etapa = e; } }
-function darPiedra() {
-  const el = elemDe(E.cr[elige(E.equipo)]); E.piedras[el] = (E.piedras[el] || 0) + 1;
+function darPiedra(elFijo) {
+  const el = elFijo || elemDe(E.cr[elige(E.equipo)]); E.piedras[el] = (E.piedras[el] || 0) + 1;
   S.cofres.push({ col: ELEMENTOS[el].color, txt: `${PIEDRA} (${ELEMENTOS[el].nombre})`, t: 3 }); if (S.cofres.length > 3) S.cofres.shift(); sucio = true;
 }
 const AFIN_EVO = [0, 10, 25, 40]; // amistad mínima para evolucionar; con más amistad evoluciona antes (ver nivelEvo)
@@ -640,7 +644,7 @@ function requisitosEvo(c) {
 function evolucionar(c) {
   const q = requisitosEvo(c); if (!q || !q.okNivel || !q.okAfin || !q.okPiedra) return;
   const vieja = formaDe(c); E.piedras[elemDe(c)]--; c.etapa++; verStats++; c.vida = st(c).vida; E.dex[c.linea + ':' + c.etapa] = 2;
-  if (E.equipo.includes(c.id)) { const r = RT(c.id); r.evo = 1.8; r.formaVieja = vieja; chispas(r.x, SUELO - 14, '#ffffff', 26, 60); }
+  if (E.equipo.includes(c.id)) (S.evoPend = S.evoPend || {})[c.id] = vieja;
   aviso(`¡${vieja.nombre} evoluciona a ${formaDe(c).nombre}!`); sucio = true;
 }
 function criar(a, b) {
@@ -872,7 +876,7 @@ function dibujarEclosion() {
 function KT() { const z = parseFloat(document.getElementById('franja').style.zoom) || 1; return z < 1 ? Math.min(2, 0.85 / z) : 1; }
 
 // ---------- Nacimiento del primer Kizuna: escena lenta y detallada ----------
-const NACER_DUR = 17;
+const NACER_DUR = 15; /* 2 s menos de espera tras el nacimiento: el combate empieza antes */
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
 // En el móvil (vista recortada al centro) el combate va más junto.
 function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 56 : 210 - Math.max(0, i) * 72; }
@@ -907,6 +911,7 @@ function sfx(tipo) {
   else if (tipo === 'crack') { ruido(t, 0.12, 2400, 0.6); ruido(t + 0.05, 0.08, 3800, 0.4); }
   else if (tipo === 'brillo') { tono(300, t, 1.2, 'sine', 0.12, 1800); tono(450, t + 0.1, 1.1, 'triangle', 0.06, 2400); }
   else if (tipo === 'estallido') { ruido(t, 0.5, 1200, 0.7); tono(880, t, 0.8, 'sine', 0.12, 220); }
+  else if (tipo === 'nivel') { [659, 880, 1319].forEach((f, i) => tono(f, t + i * 0.07, 0.35, 'sine', 0.07)); }
   else if (tipo === 'nacer') { [523, 659, 784, 1046].forEach((f, i) => tono(f, t + i * 0.12, 0.6, 'triangle', 0.12)); }
   else if (tipo === 'registro') { [784, 988, 1175, 1568].forEach((f, i) => tono(f, t + i * 0.09, 0.35, 'square', 0.05)); tono(1568, t + 0.4, 0.9, 'sine', 0.1); }
 }
@@ -951,7 +956,7 @@ function mostrarRegistro() {
   const cv = typeof retrato === 'function' ? retrato(f) : document.createElement('canvas');
   const d = document.createElement('div'); d.className = 'registro';
   d.innerHTML = `<div class="reg-cab">¡Nuevo registro en la Kizunadex!</div><div class="reg-cuerpo"></div>`;
-  const cu = d.querySelector('.reg-cuerpo'); cu.append(cv); const info = document.createElement('div');
+  const cu = d.querySelector('.reg-cuerpo'); cu.append(cv); if (window.MOVIL && !cv.classList.contains('perfil-hd')) { let n = 0; const tk = setInterval(() => { const c2 = retrato(f); if (c2.classList.contains('perfil-hd')) { const v = cu.querySelector('canvas'); if (v) v.replaceWith(c2); clearInterval(tk); } else if (++n > 25 || !d.isConnected) clearInterval(tk); }, 200); } /* el retrato HD se pide al momento: si aún no ha llegado, se cambia en cuanto llega (antes se quedaba el dibujo pequeño) */ const info = document.createElement('div');
   info.innerHTML = `<small>#${String(num).padStart(3, '0')}</small><b>${f.nombre}</b><span class="tipo" style="background:${ELEMENTOS[L.elem].color}">${ELEMENTOS[L.elem].nombre}</span>`; cu.append(info);
   const hist = (L.historia || f.diseno || '').split(/(?<=\.)\s/)[0]; if (hist) { const p = document.createElement('p'); p.className = 'reg-desc'; p.textContent = hist; d.append(p); }
   if (E.grande) { document.getElementById('franja').append(d); d.style.setProperty('left', Math.round((window.MOVIL ? AN / 2 : AN * 0.75) - d.offsetWidth / 2) + 'px', 'important'); d.style.setProperty('top', Math.round((AL - d.offsetHeight) / 2) + 'px', 'important'); }

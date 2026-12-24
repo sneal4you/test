@@ -81,6 +81,8 @@ CIELO.forEach((R, ri) => {
   TOTAL_MEJORA[ef] = (n) => `+${String(n / 2).replace('.', ',')} % de ${txt}`;
 });
 { const base = mejArbol; mejArbol = function (id) { let t = base(id); ETERNAS.forEach(([q, k], ri) => { if (q === id) t += (E.arbol['eterna' + ri] || 0) * k; }); return t; }; }
+/* Separar las estrellas que se pisan: cada una necesita hueco para el punto y su nombre (más ancho que alto). Se empujan de dos en dos hasta que ninguna invade el óvalo de otra; el Origen no se mueve. */
+{ const RX = 66, RY = 40; for (let v = 0; v < 400; v++) { let mov = 0; for (let i = 0; i < NODOS.length; i++) for (let j = i + 1; j < NODOS.length; j++) { const A = NODOS[i], B = NODOS[j]; let dx = B.x - A.x, dy = B.y - A.y; if (!dx && !dy) { dx = 0.5; dy = 0.3; } const q = Math.hypot(dx / RX, dy / RY); if (q >= 1) continue; const k = (1 / q - 1) * 0.5 + 0.02, fa = A.id === 'origen' ? 0 : B.id === 'origen' ? 1 : 0.5; A.x -= dx * k * fa; A.y -= dy * k * fa; B.x += dx * k * (1 - fa); B.y += dy * k * (1 - fa); mov++; } if (!mov) break; } }
 NODOS[0].base = 40; E.arbol.origen = 1;
 if (E.costesV !== 2) { let vuelta = 0; for (const n of NODOS) { if (n._viejo == null) continue; for (let l = 0; l < (E.arbol[n.id] || 0); l++) vuelta += Math.round(n._viejo * Math.pow(2, l)) - Math.round(n.base * Math.pow(n.crec || 2, l)); }
   E.costesV = 2; if (vuelta > 0) { E.oro += vuelta; setTimeout(() => aviso(`Las estrellas caras han bajado de precio: te devolvemos ${fmt(vuelta)} oro`, '#ffd36b'), 3500); } } // lo comprado a precio antiguo se compensa // el origen viene encendido: desde él se abren las siete constelaciones
@@ -90,7 +92,7 @@ if (E.costesV !== 2) { let vuelta = 0; for (const n of NODOS) { if (n._viejo == 
   if (k === 'equipo') return true; if (k === 'cria') return false;
   return nivDesb(k);
 }; }
-for (const k in NIV_DESB) REQ_TXT[k] = k === 'maz' ? 'al completar el acto 10 en Normal' : `a nivel ${NIV_DESB[k]} (suma del equipo)`;
+for (const k in NIV_DESB) REQ_TXT[k] = k === 'maz' ? 'al completar el acto 10 en Normal' : `al llegar a la fase ${Math.floor((NIV_DESB[k] - 1) / 20) + 1}-${(NIV_DESB[k] - 1) % 20 + 1}`;
 
 // Cofres automáticos: si está desbloqueado y activado, se abre uno cada segundo y medio.
 setInterval(() => { if (mej('auto_cofres') > 0 && E.autoCofres !== false && (E.cofresP || []).length && Date.now() > (S._abriendo || 0)) { abrirObjeto(E.cofresP.shift()); if (typeof contar === 'function') contar('cofres'); pintarCofres(); sucio = true; } }, 1500);

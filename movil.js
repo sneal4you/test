@@ -51,7 +51,7 @@
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     if (!panelAbierto) { document.body.classList.remove('menu-alto'); const c0 = $('contenido'); if (c0 && c0.style.zoom) c0.style.zoom = ''; }
     const alto = panelAbierto && document.body.classList.contains('menu-alto'); /* un menú que no cabe ocupa también el hueco del combate */
-    const panTop = navH, panBot = 4 + (document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0); /* con tutorial, el menú acaba encima de su caja */ document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
+    const panTop = navH + (document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0), panBot = 4; /* con tutorial, el menú acaba encima de su caja */ document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
     const jt = navH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - jt) + 'px' }); juegoM.classList.remove('marco'); juegoM.style.visibility = panelAbierto ? 'hidden' : ''; document.body.classList.toggle('menu-lleno', !!panelAbierto); /* con un menú abierto no se ve la batalla */
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
     const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
@@ -111,20 +111,19 @@
     const scale = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380);
     const y0 = geo.sueloY - 900 * scale;
     const cam = S.verJardin ? 0 : S.cam || 0;
-    let frenteC = null;
+    let frenteC = null, velo = 0;
     for (const [nombre, im, vel] of capas) {
       const offset = nombre === 'cielo' ? -cam * 0.12 * scale - performance.now() * 0.012 * scale : cam * vel * 0.45 * scale; /* las nubes van al contrario que el mapa y avanzan solas aunque los Kizuna estén quietos */
       if (nombre === 'frente') {
         frenteC = [im, offset];
       } else {
-        g.filter = BRILLO_CAPA[nombre] || 'none'; /* el fondo, más apagado: los Kizuna son los protagonistas */
-        pintarCapaCombate(g, im, offset, scale, dpr, W, nombre === 'suelo' && im._hd ? y0 - 6 * scale : y0); /* el camino HD solapa un poco el fondo: sin rendija entre capas */
-        g.filter = 'none';
+        velo = 1; pintarCapaCombate(g, im, offset, scale, dpr, W, nombre === 'suelo' && im._hd ? y0 - 6 * scale : y0); /* el camino HD solapa un poco el fondo: sin rendija entre capas */
       }
     }
+    if (velo) velar(g, 0.42); /* el fondo, más apagado (los Kizuna son los protagonistas): un velo oscuro en una pasada; antes un filtro por capa en cada fotograma, caro en el móvil */
     const cl = S.verJardin ? null : climaActual();
     if (cl) climaLejos(g, cl, W, H, cam);
-    pintaFrente((fg) => { if (frenteC) { fg.filter = 'brightness(.6) saturate(.82)'; pintarCapaCombate(fg, frenteC[0], frenteC[1], scale, dpr, W, y0); fg.filter = 'none'; } if (cl) climaCerca(fg, cl, W, H, cam); });
+    pintaFrente((fg) => { if (frenteC) { pintarCapaCombate(fg, frenteC[0], frenteC[1], scale, dpr, W, y0); velar(fg, 0.42); } if (cl) climaCerca(fg, cl, W, H, cam); });
   }
 
   // Huevos en los nidos del panorama (dos nidos junto al árbol); los de cría primero
@@ -188,6 +187,7 @@
 
   // Cada plano tiene su propia velocidad. El espejo une los bordes sin inventar
   // píxeles en pantalla y se alinea a píxeles físicos para evitar líneas entre copias.
+  function velar(ctx, a) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.18)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(14,10,24,${a})`; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); } /* oscurece solo lo ya pintado */
   function pintarCapaCombate(ctx, im, offset, scale, dpr, viewport, y0) {
     scale *= 1280 / im.naturalHeight; // las HD (1920 de alto) se dibujan al mismo tamaño que las de siempre (1280)
     const ancho = im.naturalWidth * scale;
@@ -236,8 +236,8 @@
   // Fase y oro en la zona del juego.
   function pintarBarra() {
     { const b = $('mBarra'), N = PLANTAS_POR_ZONA, ver = !S.verJardin && !S.modoLiga && !S.duelo && S.fase !== 'elegir' && S.fase !== 'nacer'; b.style.visibility = ver ? '' : 'hidden';
-      if (ver) { const f = E.prof % N, m = b.lastChild; if (m.children.length !== N) m.replaceChildren(...Array.from({ length: N }, (_, i) => { const d = document.createElement('i'); d.style.left = (i / (N - 1)) * 100 + '%'; if (i === N - 1) d.className = 'jefe'; return d; }));
-        if (b._f !== f) { b._f = f; [...m.children].forEach((d, i) => { d.classList.toggle('hecha', i < f); d.classList.toggle('actual', i === f); }); b.firstChild.style.width = (f / (N - 1)) * 100 + '%'; } b.classList.toggle('jefe-activo', (S.enemigos || []).some((e) => e.c && e.c.jefe && e.c.vida > 0)); } } // barra del acto: se llena fase a fase hasta el jefe
+      if (ver) { const f = E.prof % N, m = b.lastChild, paso = N / 10; const M = 10; /* solo 10 marcas por acto (una cada dos fases): con 20 no se distinguían */ if (m.children.length !== M) m.replaceChildren(...Array.from({ length: M }, (_, j) => { const d = document.createElement('i'), i = (j + 1) * paso - 1; d._i = i; d.style.left = (i / (N - 1)) * 100 + '%'; if (j === M - 1) d.className = 'jefe'; return d; }));
+        if (b._f !== f) { b._f = f; [...m.children].forEach((d, j) => { const tramo = Math.floor(f / paso); d.classList.toggle('hecha', j < tramo); d.classList.toggle('actual', j === tramo); }); /* cada marca son dos fases: late la del tramo en curso */ b.firstChild.style.width = (f / (N - 1)) * 100 + '%'; } b.classList.toggle('jefe-activo', (S.enemigos || []).some((e) => e.c && e.c.jefe && e.c.vida > 0)); } } // barra del acto: se llena fase a fase hasta el jefe
     const z = $('hZona'), o = $('hOro'); $('mZona').textContent = (z && z.textContent) || ''; $('mOro').textContent = ((o && o.textContent) || '').trim() ? o.textContent : '';
     if (!vert) $('log').style.setProperty('width', AN + 'px', 'important');
   }
@@ -262,8 +262,8 @@
       if (!ICONOS_M.has(k)) { b.hidden = true; return; }
       b.classList.remove('arte'); b.classList.add('pm'); b.dataset.k = k;
       b.setAttribute('aria-label', t);
-      if (b.classList.contains('bloq')) { const nv = b.querySelector('.nv-bloq'); b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil-v2/icono-${k}.png`, className: 'ico-m' }), nv || ''); }
-      else b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil-v2/icono-${k}.png`, className: 'ico-m' }));
+      if (b.classList.contains('bloq')) { const nv = b.querySelector('.nv-bloq'); b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }), nv || ''); }
+      else b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }));
       b.style.removeProperty('background');
     });
   }
@@ -392,7 +392,7 @@
 
   // Las pestañas existen aunque el menú esté cerrado; se rehacen al subir de nivel.
   let nivVisto = -1;
-  setInterval(() => { colocar(); pintarBarra(); if (vert && !panelAbierto && typeof nivelMax === 'function' && nivelMax() !== nivVisto) { nivVisto = nivelMax(); try { pintarPanel(); } catch (e) {} } }, 250);
+  setInterval(() => { colocar(); pintarBarra(); if (vert && !panelAbierto && typeof nivelMax === 'function' && nivelMax() + '|' + E.profMax !== nivVisto) { nivVisto = nivelMax() + '|' + E.profMax; try { pintarPanel(); } catch (e) {} } }, 250);
   window.addEventListener('resize', colocar);
   // Pantalla «Toca para empezar»: el toque desbloquea el sonido y arranca la intro y la música a la vez.
   if (window.ESPERA_TOQUE) {
@@ -411,6 +411,19 @@
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((ev) => t.addEventListener(ev, empezar));
   }
   colocar(); vestirPestanas(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
+
+  // Menú recién abierto: su icono sale en grande en el centro con un destello y vuela a su sitio en la barra (el tutorial espera a que llegue).
+  { let vistos = null; const abierto = (k) => E.desb[k] === 2 || (!E.desb[k] && typeof desbloqueada === 'function' && desbloqueada(k)); /* también lo recién abierto que aún no tiene su marca */
+    const pendientes = () => (vistos && typeof E !== 'undefined' && E.desb ? [...ICONOS_M].filter((k) => !vistos.has(k) && abierto(k)) : []);
+    window._vuelaPend = () => !!(vert && pendientes().length);
+    setInterval(() => { if (!vert || typeof E === 'undefined' || !E.desb) return;
+      if (!vistos) { vistos = new Set([...ICONOS_M].filter((k) => E.desb[k] || abierto(k))); return; } /* lo que ya estaba abierto al cargar no vuela */
+      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo)) return; vistos.add(k); /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
+      const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) return; window._vuelaHasta = Date.now() + 2300; b.classList.add('espera-vuelo');
+      const v = document.createElement('div'); v.className = 'desb-vuela'; v.innerHTML = `<img src="ui-movil/icono-${k}.png" alt=""><b>¡Nuevo!</b><small>${PEST[k]}</small>`; document.body.append(v);
+      if (typeof sfx === 'function' && TURBO === 1) sfx('registro');
+      setTimeout(() => { const r = b.getBoundingClientRect(), rv = v.querySelector('img').getBoundingClientRect(); v.classList.add('va'); v.style.transform = `translate(${r.left + r.width / 2 - (rv.left + rv.width / 2)}px, ${r.top + r.height / 2 - (rv.top + rv.height / 2)}px) scale(${(r.width / rv.width).toFixed(3)})`; }, 1300);
+      setTimeout(() => { v.remove(); const b2 = document.querySelector(`#pestanas button[data-k="${k}"]`) || b; b.classList.remove('espera-vuelo'); b2.classList.remove('espera-vuelo'); b2.classList.add('llega'); setTimeout(() => b2.classList.remove('llega'), 700); }, 2000); }, 300); }
 
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

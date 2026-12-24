@@ -3,7 +3,7 @@
 E.cuenta = E.cuenta || {};        // contadores totales: kills, fases, runas, duelos, crias, jefes
 E.mis = E.mis || { dia: '', semana: '', diarias: [], semanales: [] };
 E.pase = E.pase || { xp: 0, cobrado: 0, temporada: 1 };
-const contar = (k, n) => { E.cuenta[k] = (E.cuenta[k] || 0) + (n || 1); E.pase.xp += { kills: 1, jefes: 15, fases: 25, runas: 5, duelos: 20, crias: 30 }[k] * (n || 1) || 0; };
+const contar = (k, n) => { if (typeof nivDesb === 'function' && !nivDesb('misiones')) return; /* las misiones no cuentan hasta que se abre su menú */ E.cuenta[k] = (E.cuenta[k] || 0) + (n || 1); E.pase.xp += { kills: 1, jefes: 15, fases: 25, runas: 5, duelos: 20, crias: 30 }[k] * (n || 1) || 0; };
 
 // ---------- enganches con el juego ----------
 { const f = muereEnemigo; muereEnemigo = function (e) { if (!S.duelo) { contar('kills'); if (e.c.jefe) contar('jefes'); if (eventoTipo() === elemDe(e.c) && Math.random() < 0.05) { const d = runaAlAzar(eventoTipo()), k = eventoTipo() + ':' + d.k; E.runas[k] = (E.runas[k] || 0) + 1; aviso('Runa del evento: ' + d.nombre, ELEMENTOS[eventoTipo()].color); } } return f(e); }; }
