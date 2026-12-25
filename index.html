@@ -7,7 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
-<link rel="stylesheet" href="movil.css?v=1798145628534">
+<link rel="stylesheet" href="movil.css?v=1798179407438">
+<link rel="stylesheet" href="interfaz.css?v=1798179407438">
+<link rel="stylesheet" href="casa.css?v=1798179407438">
+<link rel="stylesheet" href="dex.css?v=1798179407438">
+<link rel="stylesheet" href="escenas.css?v=1798179407438">
+<link rel="stylesheet" href="jardin.css?v=1798179407438">
+<link rel="stylesheet" href="cubo.css?v=1798179407438">
 <style>html.pre body { visibility: hidden; }</style>
 <script>if (innerHeight > innerWidth) { document.documentElement.classList.add('pre'); window.ESPERA_TOQUE = true; } /* en vertical no se enseña nada hasta que el diseño móvil está listo */</script>
 <title>Kizuna</title>
@@ -243,6 +249,7 @@
   .dexc canvas { width: 64px !important; height: 64px !important; image-rendering: pixelated; }
   .dexc b { font-size: 11px; margin: 2px 0; text-align: center; line-height: 1.1; } .dexc .tipo { font-size: 9px; padding: 0 6px; border-radius: 6px; color: #1a1420; font-weight: 700; }
   .dexc.visto canvas { filter: grayscale(1) brightness(.75); } .dexc.sombra canvas { filter: brightness(0) opacity(.45); } .dexc.sombra { cursor: default; }
+  :where(body:not(.movil) #panel) :where(img[src^="data:image/svg"]) { width: 20px; height: 20px; vertical-align: middle; } /* iconos vectoriales en el PC: sin esto salían a su tamaño natural (144 px) */
   .cielo { width: 100%; display: block; border: 2px solid #2a2a44; border-radius: 6px; image-rendering: auto; cursor: pointer; } .cab-const { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } .cab-const b { font: italic 700 16px Georgia, serif; color: #dfe6ff; letter-spacing: 2px; } .info-estrella { text-align: center; padding: 8px; background: rgba(10,12,30,.8); border: 1px solid #3a3a66; margin-top: 6px; } .info-estrella b { font: italic 700 15px Georgia, serif; color: #fff; } .info-estrella > * { margin: 3px 0; }
   .mas.puede { background: linear-gradient(#5fd068, #2a8a3a) !important; color: #fff !important; box-shadow: 0 0 6px #5fd06888; }
   .tier.apagada { opacity: .45; } .tier.apagada .check { pointer-events: none; }
@@ -336,6 +343,7 @@
   .ie-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .ie-cab b { font: italic 700 16px Georgia, serif; } .ie-rama { font-size: 10px; color: #a8b0d8; text-transform: uppercase; letter-spacing: 1px; }
   .ie-desc { font-size: 12px; color: #dfe4ff; margin: 4px 0 6px; } .ie-niv { display: flex; gap: 3px; margin-bottom: 8px; flex-wrap: wrap; } .ie-niv i { width: 14px; height: 5px; border-radius: 2px; background: #2e3156; } .ie-niv i.on { background: linear-gradient(#fff6c8, #ffd36b); box-shadow: 0 0 4px #ffd36b; }
   .info-estrella button { width: 100%; }
+  .ie-ahora { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; font-size: 12px; color: #a8b0d8; margin: 0 0 6px; } .ie-ahora em { font-style: normal; color: #dfe4ff; font-weight: 700; } .ie-ahora em.sube { color: #8ff08a; } .bono-cab { font: italic 700 13px Georgia, serif; margin-top: 4px; }
   .autos { margin-top: 8px; } .autos button { width: 100%; margin-bottom: 4px; }
   .bonos { display: grid; grid-template-columns: 1fr; gap: 3px; } .bono { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; background: rgba(20,22,44,.7); border: 1px solid #34386a; border-radius: 4px; font-size: 12px; } .bono b { color: #ffd36b; text-align: right; }
   .lista-hab.compacta .tier { min-height: 34px !important; padding: 2px 8px !important; } .lista-hab.compacta b { font-size: 13px !important; } .lista-hab.compacta small { font-size: 11px !important; } .lista-hab.compacta .mas { width: 30px !important; height: 28px !important; font-size: 18px !important; } .lista-hab.compacta { gap: 3px !important; }
@@ -358,6 +366,12 @@
   .adn { font-size: 9px; color: #8fffb0; font-weight: 700; } 
   .cubo-nv { padding: 6px 8px; margin-bottom: 6px; background: rgba(40,30,60,.6); border: 1px solid #6a4f9a; border-radius: 6px; } .cubo-nv b { color: #e0c8ff; }
   .obj .nvo { position: absolute; left: 2px; bottom: 1px; font: 800 9px 'Segoe UI'; color: #fff; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; pointer-events: none; line-height: 1; } .obj .nvo.alto { color: #ff4a4a; } /* rojo: pide más nivel que el Kizuna elegido */
+  .nota-runas { font-size: 11.5px; color: #c8c0d8; text-align: center; margin: 6px 4px 2px; } .nota-runas b { color: #ffd36b; }
+  .fila-hab { position: relative; display: flex; gap: 8px; align-items: center; padding: 5px 8px; background: #2a2536; border: 1px solid #4a4260; border-radius: 6px; text-align: left; } .fila-hab.activa { box-shadow: inset 3px 0 0 #ffd36b; } .fila-hab.apagada .fh-txt, .fila-hab.apagada .icono, .fila-hab.apagada .check { opacity: .55; } .fila-hab.apagada .check { pointer-events: none; }
+  .fila-hab .icono { width: 36px; height: 36px; flex: none; background: center / contain no-repeat; } .fh-txt { flex: 1; min-width: 0; line-height: 1.25; } .fh-cab { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .fh-cab b { font-size: 13px; color: #ffe2a0; } .fh-niv { font-size: 11px; font-weight: 700; color: #ffd36b; }
+  .fh-hace { font-size: 11.5px; color: #ece6f8; } .fh-sig { font-size: 11px; color: #8ff08a; } .fh-sig i { font-style: normal; color: #a8a0c0; } .fh-hito { color: #ffd36b; }
+  .fila-hab .mas { flex: none; width: 42px; height: 42px; display: grid; place-content: center; justify-items: center; line-height: 1; } .fila-hab .mas b { font-size: 20px; } .fila-hab .mas .n-runas { font-size: 10.5px; min-width: 0; text-align: center; color: inherit; }
+  .fila-hab.sube { animation: fhSube 1.3s; } @keyframes fhSube { 0% { background: #3f9a4c; border-color: #8ff08a; } 100% { background: #2a2536; border-color: #4a4260; } } .fh-mas { position: absolute; right: 58px; top: 4px; font-size: 16px; font-weight: 800; color: #8ff08a; text-shadow: 0 1px 3px #000; pointer-events: none; animation: fhMas 1.4s forwards; } @keyframes fhMas { 0% { transform: translateY(10px) scale(.6); opacity: 0; } 18% { transform: translateY(0) scale(1.25); opacity: 1; } 60% { transform: translateY(-2px); opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
   .n-runas { font-size: 11px; color: #c8b8ff; font-weight: 700; min-width: 26px; text-align: right; }
   .dexc.tengo { border-color: #5fd068 !important; box-shadow: 0 0 8px #5fd06888, inset 0 0 10px #5fd06833; } .dexc.tengo .num { color: #8fffb0 !important; }
 .reson { color: #ffd36b; font-size: 10px; font-weight: 700; text-shadow: 0 0 4px #ff9a20; }
@@ -384,31 +398,46 @@ window.ES_WEB = true;
 if (/[?&]borrar/.test(location.search)) { localStorage.removeItem('barrabichos-v2'); history.replaceState(null, '', location.pathname); }
 window.require = (m) => { if (m === 'electron') return { ipcRenderer: window.__ipc || (window.__ipc = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, send() {} }) }; const k = /disenos\/(\w+)\.json/.exec(m); if (k) return window.DIS_DATA[k[1]] || []; throw new Error('No disponible en navegador: ' + m); };
 </script>
-<script src="disenos-web.js?v=1798145628534"></script>
-<script src="datos.js?v=1798145628534"></script>
-<script src="criatura.js?v=1798145628534"></script>
-<script src="fondo.js?v=1798145628534"></script>
-<script src="mazmorra.js?v=1798145628534"></script>
-<script src="juego.js?v=1798145628534"></script>
-<script src="ui.js?v=1798145628534"></script>
-<script src="aldea.js?v=1798145628534"></script>
-<script src="misiones.js?v=1798145628534"></script>
-<script src="constelacion.js?v=1798145628534"></script>
-<script src="progreso.js?v=1798145628534"></script>
-<script src="jardin2.js?v=1798145628534"></script>
+<script src="disenos-web.js?v=1798179407438"></script>
+<script src="datos.js?v=1798179407438"></script>
+<script src="iconos.js?v=1798179407438"></script>
+<script src="criatura.js?v=1798179407438"></script>
+<script src="fondo.js?v=1798179407438"></script>
+<script src="mazmorra.js?v=1798179407438"></script>
+<script src="juego.js?v=1798179407438"></script>
+<script src="ui.js?v=1798179407438"></script>
+<script src="aldea.js?v=1798179407438"></script>
+<script src="misiones.js?v=1798179407438"></script>
+<script src="constelacion.js?v=1798179407438"></script>
+<script src="progreso.js?v=1798179407438"></script>
+<script src="jardin2.js?v=1798179407438"></script>
+<script src="casa.js?v=1798179407438"></script>
+<script src="dex.js?v=1798179407438"></script>
+<script src="cubo.js?v=1798179407438"></script>
 <script>
 // Navegador y móvil: fondo, escala para que quepa en pantalla y toques convertidos en ratón.
 document.body.style.background = '#0e0c16'; { const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); wk.onmessage = () => { if (document.hidden && typeof actualizar === 'function') { try { const ahora = performance.now(), dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora; actualizar(dt); } catch (e) {} } }; } /* oculta: solo avanza el juego, sin dibujar */ window.MOVIL = window.innerHeight > window.innerWidth; /* en segundo plano el juego sigue avanzando con el Worker */ 
 ['bSalir', 'bMover'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
 const tocar = (tipo, t, e) => { const ev = new MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY, button: 0 }); (document.elementFromPoint(t.clientX, t.clientY) || document.body).dispatchEvent(ev); };
-let tocando = false, ultToque = 0;
-document.addEventListener('touchstart', (e) => { tocando = true; ultToque = Date.now(); tocar('mousedown', e.touches[0], e); }, { passive: true });
-document.addEventListener('touchmove', (e) => { if (tocando) { ultToque = Date.now(); tocar('mousemove', e.touches[0], e); if (e.target.closest && e.target.closest('canvas, .obj')) e.preventDefault(); } }, { passive: false });
-document.addEventListener('touchend', (e) => { tocando = false; ultToque = Date.now(); const t = e.changedTouches[0]; tocar('mouseup', t, e); }, { passive: true });
-document.addEventListener('touchcancel', () => { tocando = false; ultToque = Date.now(); document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: -1, clientY: -1 })); }, { passive: true }); /* un gesto del sistema corta el toque: suelta lo que se arrastraba */
+let tocando = false, ultToque = 0, dedo = null;
+/* Deslizar en vertical sobre un objeto mueve la lista; para arrastrar el objeto, moverlo de lado o mantenerlo pulsado un momento (antes pasaban las dos cosas a la vez). */
+const seDesplaza = (n) => { for (; n && n !== document.body; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true; return false; };
+const dedoBaja = (e) => { tocando = true; ultToque = Date.now(); const q = e.touches[0]; dedo = { x: q.clientX, y: q.clientY, t: Date.now(), modo: '' }; ['touchmove', 'touchend', 'touchcancel'].forEach((t) => e.target.addEventListener(t, dedoSuelto, { passive: false })); tocar('mousedown', q, e); };
+const dedoMueve = (e) => { if (!tocando) return; ultToque = Date.now(); const q = e.touches[0], en = e.target.closest && e.target.closest('canvas, .obj'), obj = en && en.classList.contains('obj');
+  if (obj && dedo && !dedo.modo) { const dx = Math.abs(q.clientX - dedo.x), dy = Math.abs(q.clientY - dedo.y); if (dx + dy < 6) return; dedo.modo = dy > dx && Date.now() - dedo.t < 250 && seDesplaza(en) ? 'lista' : 'objeto'; if (dedo.modo === 'lista' && typeof inicio !== 'undefined') inicio = null; }
+  if (dedo && dedo.modo === 'lista') return; tocar('mousemove', q, e); if (en && e.cancelable) e.preventDefault(); };
+const dedoSube = (e) => { tocando = false; ultToque = Date.now(); tocar('mouseup', e.changedTouches[0], e); };
+const dedoCorta = () => { tocando = false; ultToque = Date.now(); document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: -1, clientY: -1 })); };
+const dedoSuelto = (e) => { if (!e.target.isConnected) (e.type === 'touchmove' ? dedoMueve : e.type === 'touchend' ? dedoSube : dedoCorta)(e); }; /* si el menú se repinta con el dedo puesto, el toque se queda en el elemento quitado y ya no llega al documento: el objeto se quedaba pegado */
+document.addEventListener('touchstart', dedoBaja, { passive: true });
+document.addEventListener('touchmove', dedoMueve, { passive: false });
+document.addEventListener('touchend', dedoSube, { passive: true });
+document.addEventListener('touchcancel', dedoCorta, { passive: true }); /* un gesto del sistema corta el toque: suelta lo que se arrastraba */
 /* tras cada toque el navegador manda además su propio mousedown/mouseup: se descartan para que cada toque cuente una vez (antes un toque compraba una estrella y el doble toque dos o tres); el click no se toca */
 ['mousedown', 'mouseup', 'mousemove'].forEach((t) => window.addEventListener(t, (e) => { if (e.isTrusted && Date.now() - ultToque < 1000) e.stopImmediatePropagation(); }, true));
 </script>
-<script src="movil.js?v=1798145628534"></script>
+<script src="movil.js?v=1798179407438"></script>
+<script src="golpes.js?v=1798179407438"></script>
+<script src="escenas.js?v=1798179407438"></script>
 </body>
 </html>

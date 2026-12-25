@@ -1,0 +1,5 @@
+/* Escenas a pantalla completa (escenas.js). El lienzo solo existe mientras hay escena. */
+#escenaM { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 75; pointer-events: none; image-rendering: auto; }
+/* Evolución: tapa todo y se queda con los toques (el dedo que la cierra no pulsa nada de debajo). */
+#escenaM.tapa { z-index: 80; pointer-events: auto; touch-action: none; }
+body.escena-evo #log { visibility: hidden; }

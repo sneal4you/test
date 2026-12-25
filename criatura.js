@@ -280,9 +280,11 @@ function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
   if (o.anim === 'ataque') dx = Math.sin((1 - u / 0.22) * Math.PI) * 5; else if (o.anim === 'hab1' || o.anim === 'hab2') dx = Math.sin((1 - u / 0.45) * Math.PI) * 9;
   dest.save(); dest.imageSmoothingEnabled = im === hd; dest.imageSmoothingQuality = 'high'; /* el HD se suaviza al reducir; el píxel no */
   if (o.alfa != null) dest.globalAlpha = o.alfa;
-  dest.filter = o.blanco ? 'brightness(0) invert(1)' : 'drop-shadow(0 0 1px #000) saturate(1.1)';
+  const golpe = hd && o.blanco && o.flashTiempo > 0; /* al recibir un golpe brilla un instante, pero se le sigue viendo: en blanco entero, con tres atacando, el jefe estaba casi siempre tapado */
+  if (o.blanco && !golpe) dest.filter = 'brightness(0) invert(1)'; else if (!(window.FINO > 1)) dest.filter = 'drop-shadow(0 0 1px #000) saturate(1.1)'; /* a tamaño fino el dibujo ya trae su contorno, y el filtro costaría nueve veces más */
   dest.translate(Math.round(px + dx * dir), Math.round(py + H * 8 / 128)); if (s < 0) dest.scale(-1, 1);
   if (hd) dest.drawImage(hd, (fr % 16) * cel, (fr >> 4) * cel, cel, cel, -H / 2, -H, H, H); /* hoja por forma: 16 fotogramas x 2 filas */ else dest.drawImage(im, fr * cel, fila * cel, cel, cel, -H / 2, -H, H, H);
+  if (golpe) { dest.globalCompositeOperation = 'lighter'; dest.globalAlpha = Math.min(1, o.flashTiempo / 0.12) * 0.4; /* la hoja ya trae su fotograma aclarado */ dest.drawImage(hd, (fr % 16) * cel, (fr >> 4) * cel, cel, cel, -H / 2, -H, H, H); }
   dest.restore(); return true;
 }
 function pintarSprite(dest, f, px, py, yaw, t, o) {
@@ -302,7 +304,7 @@ function pintarSprite(dest, f, px, py, yaw, t, o) {
   const pequeno = animado && typeof E !== 'undefined' && !E.grande ? imagenArte(`sprites/peq/${f._linea}.png`) : null;
   const base = pequeno || f._img, prefijo = pequeno ? 'sprites/peq' : 'sprites', filas = f._nf || 3;
   const cel = base.naturalHeight / filas;
-  const larga = animado && (col !== 0 || o.anim === 'ko' || o.aparece != null) ? imagenArte(`${prefijo}/anim2/${f._linea}.png`) : null;
+  const larga = null; /* las hojas largas (anim2) ya no existen: pedirlas era un error 404 por especie */
   const celLarga = larga ? larga.naturalHeight / filas : 0;
   const extendida = !!(larga && celLarga > 0 && larga.naturalWidth === 32 * celLarga);
   if (extendida && !bote) { salto = 0; sy = 1; dx = 0; }
@@ -328,7 +330,7 @@ function pintarSprite(dest, f, px, py, yaw, t, o) {
 
 // Runa: tablilla de piedra con un glifo luminoso del elemento (h1, h2 o pasiva).
 function pintarRuna(g, x, y, tam, elem, k) {
-  const ri = imagenArte(`iconos/runas/${elem}-${k}.png`); if (ri) { g.drawImage(ri, x - tam / 2, y - tam / 2, tam, tam); return; }
+  const ri = imagenArte(icoRuna(elem, k)); if (ri) { g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(ri, x - tam / 2, y - tam / 2, tam, tam); g.restore(); return; }
   const w = tam * 0.72, h = tam * 0.95, col = ELEMENTOS[elem].color;
   g.save(); g.translate(x, y);
   g.fillStyle = '#2a2420'; g.beginPath(); g.roundRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2, tam * 0.16); g.fill();
@@ -361,20 +363,33 @@ const _alCargarArte = () => { clearTimeout(_repintoArte); _repintoArte = setTime
 // Una imagen que falla (cobertura que se corta a media partida) se vuelve a pedir hasta dos veces, a los 8 y a los 16 s; si no existe, se queda marcada y ya no se pide más.
 const _fallosArte = {};
 const _falloArte = (src, im) => { if (!im.getAttribute('src')) return; /* hoja soltada a propósito: no cuenta como fallo */ im._mal = 1; const n = _fallosArte[src] = (_fallosArte[src] || 0) + 1; if (n <= 2 && im.getAttribute('src')) setTimeout(() => { if (ARTE[src] === im) delete ARTE[src]; }, 8000 * n); };
-function imagenArte(src) { let im = ARTE[src]; if (im) im._uso = Date.now(); if (!im) { im = ARTE[src] = new Image(); im.onload = _alCargarArte; im.onerror = () => _falloArte(src, im); im.src = src; im._uso = Date.now(); } return im.complete && im.naturalWidth ? im : null; }
+// Las láminas de animación (4096x512) y las tiras de efectos solo se pintan en un lienzo, y ahí el navegador las descomprime en el primer fotograma en que salen: un tirón de hasta una décima con cada Kizuna nuevo.
+// Se piden como mapa de bits, que se descomprime fuera del hilo del juego. Donde no se puede (abierto desde un archivo, navegador antiguo) se usa la imagen normal.
+const _EN_MAPA = /^(sprites-hd-w\/f|efectos-movil)\//, _hayMapa = location.protocol.startsWith('http') && typeof createImageBitmap === 'function';
+function _cargaArte(src, fin) {
+  const im = ARTE[src] = new Image(); im._uso = Date.now();
+  const normal = () => { im.onload = () => { if (fin) fin(); _alCargarArte(); }; im.onerror = () => { _falloArte(src, im); if (fin) fin(); }; im.src = src; };
+  if (!_hayMapa || !_EN_MAPA.test(src)) { normal(); return im; }
+  fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => createImageBitmap(b)).then((m) => {
+    if (ARTE[src] !== im) { m.close(); if (fin) fin(); return; }
+    m.naturalWidth = m.width; m.naturalHeight = m.height; m.complete = true; m._uso = im._uso; ARTE[src] = m; im.dispatchEvent(new Event('load')); /* la barra de carga espera a esta */ if (fin) fin(); _alCargarArte();
+  }, normal);
+  return im;
+}
+function imagenArte(src) { let im = ARTE[src]; if (im) im._uso = Date.now(); else im = _cargaArte(src); return im.complete && im.naturalWidth ? im : null; }
 // Precarga en segundo plano: lo que va a verse enseguida (rivales de la zona, efectos del equipo…) se pide de 3 en 3, sin quitarle la red a lo que ya está en pantalla.
 // Antes el juego pedía todo su arte al abrirse (38 MB en el móvil); ahora cada imagen se pide cuando hace falta o un poco antes.
 const _colaArte = []; let _bajandoArte = 0;
-function precargar(lista) { for (const s of lista) if (s && !ARTE[s] && !_colaArte.includes(s)) _colaArte.push(s); _sigArte(); }
+function precargar(lista) { for (const s of lista) { if (!s) continue; if (ARTE[s]) ARTE[s]._uso = Date.now(); /* va a hacer falta: que no se suelte */ else if (!_colaArte.includes(s)) _colaArte.push(s); } _sigArte(); }
 function _sigArte() {
   while (_bajandoArte < 3 && _colaArte.length) {
     const s = _colaArte.shift(); if (ARTE[s]) continue;
-    const im = ARTE[s] = new Image(); let libre = false; const fin = () => { if (libre) return; libre = true; _bajandoArte--; _sigArte(); };
-    _bajandoArte++; im._uso = Date.now(); im.onload = () => { fin(); _alCargarArte(); }; im.onerror = () => { _falloArte(s, im); fin(); }; setTimeout(fin, 20000); /* una descarga colgada no para la cola */ im.src = s;
+    let libre = false; const fin = () => { if (libre) return; libre = true; _bajandoArte--; _sigArte(); };
+    _bajandoArte++; setTimeout(fin, 20000); /* una descarga colgada no para la cola */ _cargaArte(s, fin);
   }
 }
-// Las hojas HD de los Kizuna ocupan de 8 a 25 MB cada una ya descomprimidas: las que llevan minuto y medio sin dibujarse se sueltan (si vuelven a hacer falta, salen de la caché del navegador).
-setInterval(() => { const ya = Date.now(); for (const k in ARTE) if (k.startsWith('sprites-hd-w/') && !k.includes('/perfil/') && ya - (ARTE[k]._uso || 0) > 90000) { ARTE[k].src = ''; delete ARTE[k]; } }, 20000);
+// Las hojas HD de los Kizuna ocupan 8 MB cada una ya descomprimidas, y los efectos de los diez tipos suman más de 300: lo que lleva minuto y medio sin usarse se suelta (si vuelve a hacer falta, sale de la caché del navegador).
+setInterval(() => { const ya = Date.now(); for (const k in ARTE) { const im = ARTE[k]; if (ya - (im._uso || 0) < 90000) continue; if (im.close) { im.naturalWidth = 0; im.close(); } else if (k.startsWith('sprites-hd-w/') && !k.includes('/perfil/')) im.src = ''; else continue; delete ARTE[k]; } }, 20000);
 
 // Caja del dibujo real en el primer fotograma de la animación (es lo que se ve en la escena).
 function cajaAnim(f) {

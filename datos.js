@@ -25,6 +25,23 @@ const multElemento = (a, d) => (FUERTE[a].includes(d) ? 2 : FLOJO[a].includes(d)
 const EVO = [8, 20];            // niveles a los que evoluciona
 const ETAPA_MULT = [1, 1.3, 1.7];
 const RANGO_MAX = 100; // niveles por habilidad (se suben con runas)
+// Las runas son lo que más daño da: cada nivel suma +15 % de fuerza hasta el 10, +8 % hasta el 30 y +5 % después (antes +5 % siempre: no se notaba).
+const fuerzaHab = (rg) => 1 + 0.15 * (Math.min(rg, 10) - 1) + 0.08 * Math.max(0, Math.min(rg, 30) - 10) + 0.05 * Math.max(0, rg - 30);
+// En estos niveles, además, una mejora grande: se turnan «vuelve antes» (−8 % de recarga) y la propia de cada habilidad (un golpe más, más duración, más cura…).
+const HITOS_HAB = [3, 6, 10, 15, 20, 30, 40, 60, 80, 100];
+function hitosHab(rg) { let cd = 0, x = 0; HITOS_HAB.forEach((n, i) => { if (rg >= n) { if (i % 2) x++; else cd++; } }); return { cd, x }; }
+const textoHito = (d, n) => (HITOS_HAB.indexOf(n) % 2 === 0 ? 'vuelve un 8 % antes' : d.buff || d.dot ? 'dura 2 s más' : d.mult ? 'da un golpe más' : d.cura ? 'cura un 25 % más' : 'protege un 25 % más');
+const recargaHab = (d, rg, el) => d.cd * ((RASGO_TIPO[el] || {}).cd || 1) * (1 - 0.08 * hitosHab(rg).cd);
+// Lo que hace una habilidad a ese nivel, con cifras (rasgo del tipo e hitos incluidos): así se ve qué da cada runa.
+function efectoHab(d, rg, el) {
+  const RS = RASGO_TIPO[el] || {}, f = fuerzaHab(Math.max(1, rg)), H = hitosHab(rg), pc = (v) => Math.round(v * 100) + ' %', t = [];
+  if (d.mult) { const g = d.golpes || 1, x = (d.zona ? 0 : RS.golpeExtra || 0) + (d.dot ? 0 : H.x), tot = d.mult * (RS.mult || 1) * f * (g + 0.5 * x); t.push(`Daño ${pc(tot)}${g + x > 1 ? ` en ${g + x} golpes` : ''}${d.zona ? ' a todos' : ''}`); }
+  if (d.dot) t.push(`${d.cond} ${pc(d.dot * f * (RS.dot || 1))} por s, ${d.dur + 2 * H.x} s`);
+  if (d.cura) t.push(`Cura el ${pc(d.cura * f * (RS.cura || 1) * (1 + 0.25 * H.x))} de la vida${d.zona ? ' a todos' : ''}`);
+  if (d.esc) t.push(`Escudo del ${pc(d.esc * f * (RS.esc || 1) * (1 + 0.25 * H.x))} de la vida${d.zona ? ' a todos' : ''}`);
+  if (d.buff) t.push(`+${pc(d.buff * f)} de daño al equipo, ${d.dur + 2 * H.x} s`);
+  return t.join(' + ');
+}
 // Cada tipo cambia cómo funcionan sus habilidades (no solo el nombre): así importa de qué tipo es cada Kizuna.
 const RASGO_TIPO = {
   fuego: { dot: 1.6, txt: 'Sus quemaduras hacen un 60 % más de daño' },
@@ -94,6 +111,8 @@ const imgPerezosa = (src, alCargar) => { const im = new Image(); let pedida = fa
 const ponImg = (f, dame) => Object.defineProperty(f, '_img', { configurable: true, enumerable: true, get: dame, set(v) { Object.defineProperty(f, '_img', { value: v, writable: true, configurable: true, enumerable: true }); } });
 for (const id in LINEAS) { const dame = imgPerezosa(`sprites/${id}.png`); LINEAS[id].formas.forEach((f, i) => { ponImg(f, dame); f._fila = i; }); }
 const INICIALES = ['ascuo', 'gotin', 'brotin', 'voltin'];
+// Los cuatro iniciales no se consiguen (ni salvajes, ni en huevos, ni en cambios) hasta abrir la dificultad Difícil: allí viven en el acto 1. Antes, a la hora de empezar ya se tenían todos.
+const inicialesLibres = () => (E.difMax || 0) >= 1, seConsigue = (id) => !INICIALES.includes(id) || inicialesLibres(), saleSalvaje = (id) => !INICIALES.includes(id) || (E.dif || 0) >= 1; /* salvajes, solo jugando en Difícil o más */
 
 const HAB = (nombre, nivel, cd, mult, porRango, desc, extra) => Object.assign({ nombre, nivel, cd, mult, porRango, desc }, extra);
 const HABILIDADES = {
@@ -130,6 +149,9 @@ const TIPOS_OBJ = {
   colgante: { nombre: 'Colgante', nombres: ['Cordón', 'Medallón', 'Amuleto', 'Talismán', 'Relicario', 'Amuleto rúnico', 'Colgante de luna', 'Amuleto astral', 'Relicario eterno', 'Colgante divino'] },
 };
 const ADJETIVOS = ['tenaz', 'vivaz', 'sereno', 'antiguo', 'brillante', 'astuto', 'audaz', 'errante'];
+// El adjetivo concuerda con la pieza: «Espada astuta», «Guantes tenaces».
+const PIEZA_F = /^(Daga|Espada|Hacha|Lanza|Hoja|Garras?|Rodela|Égida|Muralla|Celada|Corona|Diadema|Túnica|Cota|Coraza|Armadura|Placas|Escamas|Zarpas|Manos|Sandalias|Botas|Grebas|Zancadas)( |$)/, PIEZA_P = /^(Placas|Escamas|Mitones|Guantes|Guanteletes|Garras|Puños|Zarpas|Manos|Sandalias|Botas|Grebas|Pasos|Zancadas)( |$)/;
+function concuerda(pieza, adj) { if (PIEZA_F.test(pieza) && /o$/.test(adj)) adj = adj.slice(0, -1) + 'a'; if (PIEZA_P.test(pieza)) adj = /z$/.test(adj) ? adj.slice(0, -1) + 'ces' : adj + 's'; return adj; }
 const NOMBRE_STAT = { regen: '% vida/s', atq: 'Daño', vida: 'Vida', def: 'Resistencia', crit: '% crítico', vel: '% velocidad', oro: '% oro', exp: '% exp' };
 
 const MEJORAS = [
@@ -255,8 +277,13 @@ MEJORAS.push({ id: 'runico', nombre: 'Runista', desc: '+8 % de runas', max: 20, 
   { id: 'piedra', nombre: 'Geólogo', desc: '+10 % de piedras de evolución', max: 10, base: 3000, factor: 1.8 });
 MEJORAS.push({ id: 'critico', nombre: 'Precisión', desc: '+1 % de crítico', max: 15, base: 800, factor: 1.6 }, { id: 'coraza', nombre: 'Coraza', desc: '+5 % de resistencia', max: 25, base: 150, factor: 1.55 });
 // Peso de cada runa al caer o salir del cubo: las habilidades más fuertes son más raras.
-const PESO_RUNA = { golpe: 10, rafaga: 8, cond: 8, cura: 8, escudo: 8, zona: 5, condz: 4, curaz: 4, escudoz: 3, poder: 2 };
-function runaAlAzar(el) { const L = HABS[el], tot = L.reduce((a, x) => a + PESO_RUNA[x.k], 0); let r = Math.random() * tot; for (const x of L) if ((r -= PESO_RUNA[x.k]) < 0) return x; return L[0]; }
+const PESO_RUNA = { golpe: 10, rafaga: 9, cond: 9, cura: 8, escudo: 8, zona: 8, condz: 7, curaz: 6, escudoz: 6, poder: 6 };
+// Reparto equilibrado: cada runa acumula turno según su peso y sale la que más lleva esperando, con algo de azar para que no se adivine. Con azar puro salían seis de una y ninguna de otra. El turno se guarda por tipo.
+function runaAlAzar(el) {
+  const L = HABS[el], B = (E.turnoRuna = E.turnoRuna || {}), b = (B[el] = B[el] || {}), tot = L.reduce((a, x) => a + PESO_RUNA[x.k], 0); let mejor = L[0], mv = -1e9;
+  for (const x of L) { b[x.k] = (b[x.k] || 0) + PESO_RUNA[x.k] / tot; const v = b[x.k] + Math.random() * 0.6; if (v > mv) { mv = v; mejor = x; } }
+  b[mejor.k] -= 1; return mejor;
+}
 const PIEDRA = 'Piedra de evolución';
 // Recarga según potencia: las más fuertes tardan más.
 const RECARGA = { golpe: 6, rafaga: 8, cond: 9, cura: 11, escudo: 12, zona: 15, condz: 17, curaz: 20, escudoz: 22, poder: 28 };

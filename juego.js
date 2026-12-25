@@ -13,6 +13,7 @@ const go = document.getElementById('capa').getContext('2d');
 g.imageSmoothingEnabled = false; go.scale(0.5, 0.5);
 
 const fmt = (n) => Math.round(n).toLocaleString('es-ES');
+const junta = (t) => String(t).replace(/(\d) (?=(?:%|s|h|min|oro|exp)(?![\p{L}\d]))/gu, '$1\u00a0').replace(/(nv\.?|nivel) (?=\d)/g, '$1\u00a0'); // la cifra y su unidad no se separan al partir la línea
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- estado guardado ----------
@@ -22,13 +23,16 @@ function estadoNuevo() {
 }
 function cargar() { const txt = localStorage.getItem(CLAVE); try { const e = JSON.parse(txt); if (e && e.v === 2) return e; } catch {} if (txt) try { localStorage.setItem(CLAVE + '-roto', txt); } catch {} return null; } // si la partida no se puede leer, se guarda una copia antes de empezar otra (si no, el guardado de los 10 s la machacaba)
 let _avisoGuardar = 0; /* si el navegador no deja guardar (almacenamiento lleno o modo privado), se avisa en vez de perder la partida en silencio */
-function guardar() { if (window.ES_WEB && !window._arrancado) return; /* antes de arrancar no se guarda: si no, ocultar la página a media carga borraba el tiempo de ausencia */ E.ultimo = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(E, (k, v) => (k[0] === '_' ? undefined : v))); } catch (e) { if (Date.now() > _avisoGuardar) { _avisoGuardar = Date.now() + 120000; if (typeof aviso === 'function') aviso('No se puede guardar la partida: el almacenamiento del navegador está lleno o bloqueado', '#ff8a7a'); } } }
+function guardar() { if (window.ES_WEB && !window._arrancado) return; /* antes de arrancar no se guarda: si no, ocultar la página a media carga borraba el tiempo de ausencia */ if (!(window.ES_WEB && document.hidden && E.ultimo)) E.ultimo = Date.now(); /* en segundo plano la partida está parada: la hora se queda en la de ocultarla; antes se seguía apuntando y, si el móvil cerraba la app, ese rato no contaba como ausencia */ try { localStorage.setItem(CLAVE, JSON.stringify(E, (k, v) => (k[0] === '_' ? undefined : v))); } catch (e) { if (Date.now() > _avisoGuardar) { _avisoGuardar = Date.now() + 120000; if (typeof aviso === 'function') aviso('No se puede guardar la partida: el almacenamiento del navegador está lleno o bloqueado', '#ff8a7a'); } } }
 let E = cargar() || estadoNuevo();
 // Las conversiones de partidas antiguas van antes de los filtros de abajo: si no, los objetos y Kizuna de antes se borraban sin llegar a convertirse.
 // Objetos de antes (gemas, píldoras y auras) pasan a las 8 piezas
 { const T = { cristal_n: 'arma', cristal_s: 'armadura', cristal_e: 'escudo', cristal_o: 'botas', pildora: 'anillo', aura: 'colgante' }, conv = (it) => { if (it && T[it.tipo]) { it.tipo = T[it.tipo]; const L = TIPOS_OBJ[it.tipo].nombres; it.nombre = (L[Math.min(L.length - 1, it.r)] || it.nombre) + (it.nombre.match(/ (\+\d+)$/) ? ' ' + it.nombre.match(/ (\+\d+)$/)[1] : ''); } };
   [E.inv, E.arcon, E.cofresP].forEach((L) => (L || []).forEach(conv));
   for (const id in E.cr) { const c = E.cr[id], eq = c.eq || (c.eq = {}); for (const k of Object.keys(eq)) if (T[k]) { const it = eq[k]; delete eq[k]; conv(it); if (it) eq[T[k]] = it; } for (const k of Object.keys(TIPOS_OBJ)) if (!(k in eq)) eq[k] = null; } }
+// Nombres guardados sin concordancia («Espada astuto»)
+{ const conc = (it) => { const m = it && it.nombre && /^(.+?) (\S+)( \+\d+)?$/.exec(it.nombre); if (m && ADJETIVOS.includes(m[2])) it.nombre = m[1] + ' ' + concuerda(m[1], m[2]) + (m[3] || ''); };
+  [E.inv, E.arcon, E.cofresP].forEach((L) => (L || []).forEach(conc)); for (const id in E.cr) for (const k in E.cr[id].eq) conc(E.cr[id].eq[k]); }
 // Partidas antiguas: los bichos de líneas quitadas pasan a una línea elegida del mismo tipo; Voltín pierde su primera forma.
 {
   const deTipo = (el) => Object.keys(LINEAS).filter((id) => LINEAS[id].elem === el), cambia = (id) => { const l = deTipo(LINEAS_QUITADAS[id]); return l[hashTxt(id) % l.length]; };
@@ -58,7 +62,8 @@ const nombreDe = (c) => (c.jefe ? 'Gran ' : '') + formaDe(c).nombre;
 const expNec = (n) => Math.round(60 * Math.pow(n, 2.5)); // nivel 2 en pocos combates; después cuesta cada vez más
 // Huecos de equipo por nivel total del equipo: 2.º hueco con nivel total 4, 3.º con 9.
 const huecosEquipo = () => 1 + Math.min(2, mej('vinculo')); // el 2.º y 3.er hueco se desbloquean en la constelación
-const huecosMochila = () => 30 + 2 * Math.min(10, mej('mochila')); // hasta 50 con la constelación
+const huecosMochila = () => 30 + 6 * Math.min(15, mej('mochila')); // una fila más por nivel, hasta 120, con la constelación del Almacén
+const nivelCompi = () => Math.max(1, Math.min(5, Math.max(1, ...E.equipo.map((id) => (E.cr[id] ? E.cr[id].nivel : 1))) - 1)); // los nuevos llegan a nivel 5 como mucho y siempre por debajo del mejor de tu equipo
 const nivelProf = (d) => 1 + Math.floor(d / 4) + 50 * (E.dif || 0); // cada dificultad empieza 50 niveles por encima
 const zonaDe = (d) => ZONAS[Math.min(ZONAS.length - 1, Math.floor(d / PLANTAS_POR_ZONA))];
 const nombrePlanta = (d) => { const z = Math.floor(d / PLANTAS_POR_ZONA); return z < ZONAS.length ? `${ZONAS[z].nombre} ${1 + (d % PLANTAS_POR_ZONA)}` : `Abismo ${d - ZONAS.length * PLANTAS_POR_ZONA + 1}`; };
@@ -66,16 +71,23 @@ const nombrePlanta = (d) => { const z = Math.floor(d / PLANTAS_POR_ZONA); return
 // Multiplicador de la forma: la última vale x1,7 tenga la línea 3, 2 o 1 forma (antes las de 2 formas, como el inicial de rayo, se quedaban en x1,3 para siempre). Los salvajes no cambian.
 // Números del equilibrio de los enemigos en un solo sitio (las simulaciones los cambian para comparar).
 // Ajustado con simulaciones (23-12): desde Difícil la vida enemiga crece algo menos por fase y cada dificultad multiplica menos (antes x2,2 de vida y la partida se quedaba parada en Difícil);
-// el oro de las fases ya no vuelve a casi cero al cambiar de dificultad, y caen más runas (las habilidades eran el cuello de botella). Valores de antes: prVidaDif 1.019, prAtqDif 1.013, difVida 2.2, difAtq 1.7, difDef 1.5, runaBicho 0.008, runaJefe 0.25.
-const AJUSTE = { prVida: 1.019, prAtq: 1.013, prVidaDif: 1.015, prAtqDif: 1.010, difVida: 1.5, difAtq: 1.3, difDef: 1.2, oroFaseDif: true, runaBicho: 0.02, runaJefe: 0.4, kDef: 6, atqEnem: 1, jefeRampa: 14 }; // kDef: defensa de tu equipo frente al nivel del atacante (0 = como antes: casi inmune desde Normal acto 5)
+// el oro de las fases ya no vuelve a casi cero al cambiar de dificultad, y caen más runas (las habilidades eran el cuello de botella). 25-12: cada dificultad tiene su fila en «difs» (v, a, d: cuánto más fuerte empieza; k: cuánto crece por fase). Antes las tres crecían igual: los cinco primeros actos se pasaban solos y el último era un muro (Infernal 10, 66 h). Medido con el jugador automático y dos semillas: Normal 23 h, Difícil 46 h, Infernal 84-96 h, Hardcore unas 210 h. Valores de antes: prVidaDif 1.019, prAtqDif 1.013, difVida 2.2, difAtq 1.7, difDef 1.5, runaBicho 0.008, runaJefe 0.25.
+const AJUSTE = { prVida: 1.019, prAtq: 1.013, prVidaDif: 1.015, prAtqDif: 1.010, difs: [{ k: 1, v: 1, a: 1, d: 1 }, { k: 0.86, v: 4.8, a: 3.4, d: 1.2 }, { k: 0.55, v: 15.8, a: 5.8, d: 1.44 }, { k: 0.425, v: 21.5, a: 5.9, d: 1.73 }], oroFaseDif: true, runaBicho: 0.024, runaJefe: 0.48, kDef: 6, atqEnem: 1, jefeRampa: 14, jefeVida: 40, premio: 0.66, runaVida: 2.2, runaAtq: 1.2, runaFin: 70 }; // kDef: defensa de tu equipo frente al nivel del atacante (0 = como antes: casi inmune desde Normal acto 5)
 // Primeros jefes de verdad (fases 6 a jefeRampa, solo en Normal): en la fase 6 les llegan a la vez dos niveles más, la forma evolucionada, tres habilidades y un acompañante; para que ese escalón no tumbe al jugador en el minuto 3, su ataque empieza al 75 % y sube fase a fase hasta el 100 %.
+// Desde la fase 5 los enemigos ganan aguante (hasta runaFin) y dan algo menos (hasta la 41): compensa las runas (ahora suben mucho el daño) y que hay más peleas por hora. El principio se queda ágil.
+const rampaRunas = (fin) => (E.dif ? 1 : Math.min(1, Math.max(0, E.prof - 4) / (fin - 4)));
+// Y su vida crece de x1,4 a x2,6 hasta la fase jefeVida (antes hasta la 20: en las primeras del acto 2, con solo dos Kizuna, el inicial de fuego perdía ocho o nueve veces seguidas).
 const suaveJefe = () => (!E.dif && AJUSTE.jefeRampa > 5 && E.prof >= 5 && E.prof < AJUSTE.jefeRampa ? 0.75 + 0.25 * (E.prof - 5) / (AJUSTE.jefeRampa - 5) : 1);
-function multEtapa(c) { const F = LINEAS[c.linea].formas.length, e = etapaDe(c); if (c.salvaje || F >= 3) return ETAPA_MULT[e]; return F === 2 ? [1.1, 1.7][e] : c.nivel >= 30 ? 1.7 / 1.45 : 1; }
+function multEtapa(c) { const F = LINEAS[c.linea].formas.length, e = etapaDe(c); if (c.salvaje && F === 1 && c.nivel < 30) return (c.nivel >= 8 ? 1.3 : 1) / 1.45; /* los de una sola forma tienen la base un 45 % más alta porque no evolucionan: como salvajes al principio pegaban de más; así van como los que sí evolucionan */ if (c.salvaje || F >= 3) return ETAPA_MULT[e]; return F === 2 ? [1.1, 1.7][e] : c.nivel >= 30 ? 1.7 / 1.45 : 1; }
+const RITMO = 1.35; // los golpes básicos van un 35 % más seguidos y cada uno pega en proporción: el mismo daño por segundo, pero la pelea no se para
+const BONO_MEDALLA = 0.03; // cada medalla de la Kizunadex: +3 % de daño y de vida para todos tus Kizuna, para siempre
+function marcaDex(k) { if (E.dex[k] !== 2) { E.dex[k] = 2; verStats++; } } // conseguido (puede dar medalla: las estadísticas se recalculan)
+const BONO_RUNA = 0.005; // por cada nivel de habilidad: +0,5 % de daño (ataques y potencia) o de vida (curas y escudos)
 function stats(c) {
   const L = LINEAS[c.linea], n = c.nivel, m = multEtapa(c);
   let vida = L.base.vida * (1 + 0.13 * (n - 1)) * m, atq = L.base.atq * (1 + 0.11 * (n - 1)) * m, def = L.base.def * (1 + 0.09 * (n - 1)) * m;
   let crit = 5, regen = 0, vel = 0, oro = 0, exp = 0;
-  if (c.salvaje) { const pr = Math.max(0, E.prof - 2); vida *= (c.jefe ? (E.prof < PLANTAS_POR_ZONA ? 1.4 + 1.2 * (E.prof / PLANTAS_POR_ZONA) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prVidaDif : AJUSTE.prVida, Math.max(0, pr - 60)); atq *= AJUSTE.atqEnem * (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) * suaveJefe() : 0.5) * Math.pow(1.012, n) * Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prAtqDif : AJUSTE.prAtq, Math.max(0, pr - 60)); def *= 0.7; if (E.dif) { vida *= Math.pow(AJUSTE.difVida, E.dif); atq *= Math.pow(AJUSTE.difAtq, E.dif); def *= Math.pow(AJUSTE.difDef, E.dif); } } // las dos primeras fases son de aprendizaje; cada dificultad multiplica
+  if (c.salvaje) { const pr = Math.max(0, E.prof - 2), D = AJUSTE.difs[E.dif || 0]; vida *= (c.jefe ? (!E.dif && E.prof < AJUSTE.jefeVida ? 1.4 + 1.2 * (E.prof / AJUSTE.jefeVida) : 2.6) : 0.7) * Math.pow(1.02, n) * Math.pow(Math.pow(1.06, Math.min(pr, 8)) * Math.pow(1.049, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prVidaDif : AJUSTE.prVida, Math.max(0, pr - 60)), D.k) * D.v; atq *= AJUSTE.atqEnem * (c.jefe ? (E.prof < 2 ? 0.55 : 0.7) * suaveJefe() : 0.5) * Math.pow(1.012, n) * Math.pow(Math.pow(1.04, Math.min(pr, 8)) * Math.pow(1.034, Math.max(0, Math.min(pr, 60) - 8)) * Math.pow(E.dif ? AJUSTE.prAtqDif : AJUSTE.prAtq, Math.max(0, pr - 60)), D.k) * D.a; def *= 0.7 * D.d; if (c.parte) { vida *= c.parte; atq *= c.parte; } /* en grupo, la fuerza se reparte */ { const q = rampaRunas(AJUSTE.runaFin); vida *= 1 + (AJUSTE.runaVida - 1) * q; atq *= 1 + (AJUSTE.runaAtq - 1) * q; } } // las dos primeras fases son de aprendizaje; cada dificultad empieza más arriba (D.v, D.a, D.d) y crece menos por fase (D.k)
   else {
     for (const k in c.eq) { const it = c.eq[k]; if (!it) continue; const s = it.s; vida += s.vida || 0; atq += s.atq || 0; def += s.def || 0; crit += s.crit || 0; regen += (s.regen || 0) / 100; vel += s.vel || 0; oro += s.oro || 0; exp += s.exp || 0; }
     const p = c.hab.p || 0, el = L.elem;
@@ -84,8 +96,11 @@ function stats(c) {
     const G = c.genes || {}; vida *= 1 + 0.015 * (G.vida || 0); atq *= 1 + 0.015 * (G.atq || 0); def *= 1 + 0.015 * (G.def || 0); vel += 1 * (G.vel || 0); const N = c.nut || {}; vida *= 1 + 0.01 * (N.vida || 0); atq *= 1 + 0.01 * (N.atq || 0); def *= 1 + 0.01 * (N.def || 0); vel += 0.5 * (N.vel || 0); /* comedero */
     atq *= 1 + 0.002 * (c.afinidad || 0); if (LINEAS[c.linea].especial) { vida *= 1.3; atq *= 1.3; }
     { const r = resonancia(c); atq *= 1 + r; vida *= 1 + r / 2; } // resonancia: equipo del mismo tipo
+    if (!c.npc && window.medallasDex) { const q = 1 + BONO_MEDALLA * medallasDex(); atq *= q; vida *= q; } // medallas de la Kizunadex
+    { const u = c.npc ? 0 : mej('union'); if (u && E.equipo && E.equipo.includes(c.id)) { const q = 1 + 0.01 * u * (E.equipo.length - 1); atq *= q; vida *= q; } } // estrella Unión: por cada compañero que lucha a su lado
+    { let a = 0, v = 0; for (const d of HABS[el]) { const n2 = c.hab[d.k] || 0; if (d.mult || d.buff) a += n2; else v += n2; } atq *= 1 + BONO_RUNA * a; vida *= 1 + BONO_RUNA * v; } // cada runa gastada cuenta, también en las habilidades que no lleva puestas
   }
-  return { vida: Math.round(vida), atq, def, cad: L.base.cad / (1 + vel / 100), crit, regen, oro, exp };
+  return { vida: Math.round(vida), atq, def, cad: L.base.cad / (1 + vel / 100) / RITMO, crit, regen, oro, exp };
 }
 // Resonancia (idea de TBH): si en el equipo hay varios Kizuna del mismo tipo, ganan daño y vida.
 function resonancia(c) { if (!E.equipo || !E.equipo.includes(c.id)) return 0; const el = elemDe(c), n = E.equipo.filter((id) => E.cr[id] && elemDe(E.cr[id]) === el).length; return n >= 3 ? 0.15 : n === 2 ? 0.06 : 0; }
@@ -93,7 +108,7 @@ function st(c) { const v = verStats + '|' + E.equipo.join(); if (c._v !== v) { c
 function crearCriatura(lineaId, nivel) {
   const c = { id: E.sig++, linea: lineaId, nivel: nivel || 1, exp: 0, vida: 0, pts: 0, hab: { h1: 0, h2: 0, p: 0 }, eq: Object.fromEntries(Object.keys(TIPOS_OBJ).map((k) => [k, null])) };
   c.genes = genesAlAzar(); c.afinidad = 0; c.etapa = etapaDe(c);
-  E.cr[c.id] = c; c.vida = st(c).vida; E.dex[lineaId + ':' + etapaDe(c)] = 2; return c;
+  E.cr[c.id] = c; marcaDex(lineaId + ':' + etapaDe(c)); c.vida = st(c).vida; return c;
 }
 function curar(c, n) { if (c.vida > 0) c.vida = Math.min(st(c).vida, c.vida + n); }
 function darExp(c, n) {
@@ -102,10 +117,10 @@ function darExp(c, n) {
     c.exp -= expNec(c.nivel);
     const et = etapaDe(c), vieja = formaDe(c);
     c.nivel++; c.pts++; verStats++;
-    if (E.equipo.includes(c.id) && !S.verJardin && TURBO === 1) { const r = RT(c.id); if (r && r.x != null) { flotar(r.x, SUELO - 46, '¡Nivel ' + c.nivel + '!', '#ffe14d', 15); chispas(r.x, SUELO - 20, '#ffe14d', 14, 40); } sfx('nivel'); } /* se nota cada subida de nivel (antes pasaba en silencio) */
+    if (E.equipo.includes(c.id) && !S.verJardin && TURBO === 1) { const r = RT(c.id); if (r && r.x != null) { flotar(r.x, SUELO - 46, '¡Nivel ' + c.nivel + '!', '#ffe14d', 15); chispas(r.x, SUELO - 20, '#ffe14d', 14, 40); if (window.FXG) FXG.nivel(r.x); } sfx('nivel'); } /* se nota cada subida de nivel (antes pasaba en silencio) */
     c.vida = st(c).vida; sucio = true;
     if (etapaDe(c) !== et) {
-      E.dex[c.linea + ':' + etapaDe(c)] = 2;
+      marcaDex(c.linea + ':' + etapaDe(c));
       if (E.equipo.includes(c.id)) (S.evoPend = S.evoPend || {})[c.id] = vieja;
       aviso(`¡${vieja.nombre} evoluciona a ${formaDe(c).nombre}!`);
     }
@@ -131,14 +146,14 @@ function crearObjeto(nivel, suerte, forzado, rFija) { // rFija: grado exacto (s�
     s[k] = (s[k] || 0) + (k === 'regen' ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v))); ops.push(k); }
   const tpls = OBJETOS.filter((o) => o.ranura === tipo && RAREZAS[r].nombre === o.rareza), tpl = tpls.length ? elige(tpls) : null;
   if (tpl) s.txt = tpl.efecto;
-  return { id: E.sig++, tipo, r, nivel, s, poder: Math.round(pres), tpl: tpl && tpl.id, nombre: tpl ? tpl.nombre : `${TIPOS_OBJ[tipo].nombres[r]} ${sabor || elige(ADJETIVOS)}` };
+  return { id: E.sig++, tipo, r, nivel, s, poder: Math.round(pres), tpl: tpl && tpl.id, nombre: tpl ? tpl.nombre : `${TIPOS_OBJ[tipo].nombres[r]} ${sabor || concuerda(TIPOS_OBJ[tipo].nombres[r], elige(ADJETIVOS))}` };
 }
 const valorVenta = (it) => Math.round(it.poder * (1 + it.r) * 2);
 function aMochila(it) {
   E.inv.push(it);
   if (E.inv.length > huecosMochila()) {
     E.inv.sort((a, b) => b.r - a.r || b.poder - a.poder);
-    const peor = E.inv.pop(); E.oro += valorVenta(peor); aviso(`Mochila llena: ${peor.nombre} vendido (+${fmt(valorVenta(peor))} oro)`);
+    const enCubo = typeof cubo !== 'undefined' && panelAbierto && pest === 'cubo' ? [...cubo, ...romperSel] : []; let i = E.inv.length - 1; while (i >= 0 && (E.inv[i].fijo || enCubo.includes(E.inv[i]))) i--; /* no se vende nada con candado ni, con el cubo abierto, lo que has metido en él */ if (i < 0) { sucio = true; return; } /* todo protegido: se queda de más hasta que hagas sitio */ const peor = E.inv.splice(i, 1)[0]; E.oro += valorVenta(peor); aviso(`Mochila llena: ${peor.nombre} vendido (+${fmt(valorVenta(peor))} oro)`);
   }
   sucio = true;
 }
@@ -161,7 +176,7 @@ function darObjeto(it) {
   aMochila(it); aviso(`Objeto: ${it.nombre} (${RAREZAS[it.r].nombre})`, RAREZAS[it.r].color);
 }
 function forzarRareza(nivel, r, tipo) { return crearObjeto(nivel, 0, tipo, Math.min(RAREZAS.length - 1, r)); }
-function vender(it) { const i = E.inv.indexOf(it); if (i < 0) return; E.inv.splice(i, 1); E.oro += valorVenta(it); sucio = true; }
+function vender(it) { const i = E.inv.indexOf(it); if (i < 0 || it.fijo) return; E.inv.splice(i, 1); E.oro += valorVenta(it); sucio = true; }
 function comprarMejora(m) {
   const n = mej(m.id); if (n >= m.max) return;
   const coste = costeMejora(m, n); if (E.oro < coste) return aviso('No hay oro suficiente');
@@ -197,13 +212,13 @@ function nuevaPlanta(prof) {
   const nueva = prof > E.profMax; E.prof = Math.max(0, prof); if (nueva) for (let d = E.profMax; d < E.prof; d++) premioFase(d); E.profMax = Math.max(E.profMax, E.prof);
   E.maz = generarMazmorra(E.prof); fondo = crearFondo(zonaDe(E.prof)); precargaZona(E.prof);
   S.enemigos = []; S.proy = []; S.prop = null; S.fundido = 1;
-  aviso(`${nombrePlanta(E.prof)} · salvajes nv. ${nivelProf(E.prof)}`, '#ffd36b'); sucio = true;
+  aviso(`${nombrePlanta(E.prof)} · salvajes nv. ${nivelProf(E.prof)}`, '#ffd36b', !!window.MOVIL); /* en el móvil la fase ya sale arriba: no tapa una pista */ sucio = true;
   siguiente();
 }
 function siguiente() {
   const m = E.maz, ruta = m.jefeHecho ? null : rutaSiguiente(m);
   if (!ruta) { if (m.jefeHecho && E.prof < E.profMax) premioRepeticion(E.prof); else if (m.jefeHecho && E.repetir) { premioFase(E.prof); E.profMax = E.prof + 1; } /* repitiendo la fase más alta: se cobra y se abre la siguiente (antes no) */ return nuevaPlanta(E.repetir ? E.prof : E.prof + 1); }
-  S.ruta = ruta; darPaso();
+  if (ruta.length > 1) { const q = ruta[ruta.length - 2]; m.pos = { x: q.x, y: q.y }; } S.ruta = ruta.slice(-1); darPaso(); // las salas ya limpias no se vuelven a recorrer: cada pelea está a un paso de la anterior
 }
 function darPaso() {
   const m = E.maz, a = S.ruta.shift(), dx = a.x - m.pos.x;
@@ -211,6 +226,8 @@ function darPaso() {
   S.angObj += d; S.ang = S.angCam = S.angObj;
   S.paso = { de: { x: m.pos.x, y: m.pos.y }, a, t: 0 }; S.fase = 'andar'; S.prop = null;
 }
+// Cuántos salvajes salen juntos: el primero, solo; luego parejas y tríos, y desde el final del primer medio acto hasta cuatro. Entre todos suman lo que antes uno o dos, y dan lo mismo.
+function tamGrupo() { const p = E.prof, r = Math.random; if (p === 0) return (S.nComb || 0) >= 2 && r() < 0.4 ? 2 : 1; if (p < 4) return 1 + (r() < 0.6 ? 1 : 0); if (p < 9) return 1 + (r() < 0.75 ? 1 : 0) + (r() < 0.35 ? 1 : 0); return 1 + (r() < 0.85 ? 1 : 0) + (r() < 0.55 ? 1 : 0) + (r() < 0.2 ? 1 : 0); }
 function entrarSala(cel) {
   cel.visto = true; S.t = 0;
   if (cel.hecho || cel.tipo === 'inicio') { cel.hecho = true; return S.ruta.length ? darPaso() : siguiente(); }
@@ -218,11 +235,11 @@ function entrarSala(cel) {
   const z = zonaDe(E.prof), nv = nivelProf(E.prof), lista = [];
   const salvaje = (nivel, jefe) => { const grandes = z.salvajes.filter((id) => LINEAS[id].formas.length >= 3), lin = typeof especieSalvaje === 'function' ? especieSalvaje(z, jefe) : jefe ? elige(grandes.length ? grandes : z.salvajes) : elige(z.salvajes); const c = { linea: lin, forzarEtapa: jefe && E.prof >= 5 ? Math.min(LINEAS[lin].formas.length - 1, LINEAS[lin].formas.filter((x, i) => i > 0 && nivel >= (x.nivel || EVO[i - 1])).length + 1) : null, nivel: Math.max(1, nivel), salvaje: true, jefe, hab: {}, eq: {} }; c.vida = st(c).vida; const k = c.linea + ':' + etapaDe(c); if (!E.dex[k]) E.dex[k] = 1; return c; };
   if (cel.tipo === 'jefe') { lista.push(salvaje(nv + (E.prof < 5 ? 0 : 2), true)); if (E.prof >= 6) lista.push(salvaje(nv, false)); }
-  else { const n = 1 + (E.prof >= 9 && Math.random() < 0.4 ? 1 : 0) + (E.prof >= 8 && Math.random() < 0.3 ? 1 : 0); for (let i = 0; i < n; i++) lista.push(salvaje(nv + ((Math.random() * 3) | 0) - 1, false)); }
+  else { const n = tamGrupo(), parte = Math.min(1, ((E.prof < 8 ? 1 : E.prof === 8 ? 1.3 : 1.7) * (1 + 0.06 * (n - 1))) / n); for (let i = 0; i < n; i++) { const c = salvaje(nv + ((Math.random() * 3) | 0) - 1, false); if (n > 1) { c.parte = parte; c._v = null; c.vida = st(c).vida; } lista.push(c); } }
   S.nComb = (S.nComb || 0) + 1; // número de combate (para el detector de atasco)
-  S.enemigos = lista.map((c, j) => ({ c, n: 50 + j, x: AN / 2 + S.ladoObj * 300, yaw: 0, flash: 0, anim: null, tAnim: 0, tAtq: 0.9 + Math.random() * 0.7 + j * 0.3, tH1: 5, tH2: 9, ko: 0, entra: 1 }));
+  S.enemigos = lista.map((c, j) => ({ c, n: 50 + j, x: AN / 2 + S.ladoObj * 300, yaw: 0, flash: 0, anim: null, tAnim: 0, tAtq: 0.5 + Math.random() * 0.5 + j * 0.25, tH1: 5, tH2: 9, ko: 0, entra: 1 }));
   S.enemigos.forEach((e) => { if (e.c.jefe && E.prof >= PLANTAS_POR_ZONA) e.escudo = st(e.c).vida * 0.25; }); // en el primer acto los jefes van sin escudo
-  if (cel.tipo === 'jefe') aviso(`¡${nombreDe(lista[0])} guarda la salida!`, '#ff7a6a');
+  if (cel.tipo === 'jefe') { aviso(`¡${nombreDe(lista[0])} guarda la salida!`, '#ff7a6a'); if (window.FXG) FXG.jefe(nombreDe(lista[0])); }
   S.fase = 'combate'; precargaCombate();
 }
 
@@ -230,42 +247,49 @@ function entrarSala(cel) {
 function lanzar(at, ref, mult, o) {
   o = o || {};
   const rayo = at.elem === 'rayo';
-  S.proy.push({ t0: o.retardo || 0, x0: o.arriba ? ref.x + (Math.random() - 0.5) * 30 : at.x, y0: o.arriba ? -6 : at.y, ref, t: 0, dur: rayo ? 0.14 : o.arriba ? 0.4 : 0.32, elem: at.elem, grande: o.grande, arriba: o.arriba, at, mult, o });
+  const pr = { t0: o.retardo || 0, x0: o.arriba ? ref.x + (Math.random() - 0.5) * 30 : at.x, y0: o.arriba ? -6 : at.y, ref, t: 0, dur: rayo ? 0.14 : o.arriba ? 0.4 : 0.32, elem: at.elem, grande: o.grande, arriba: o.arriba, at, mult, o }; S.proy.push(pr); if (window.FXG) FXG.lanza(pr);
 }
 // Defensa: contra tu equipo se mide frente al nivel del enemigo que ataca (con mucha defensa ya no eras casi inmune desde el acto 5); el daño que haces tú sigue igual.
 const defensaK = (p) => (p.ref.jug && p.at.c && p.at.c.salvaje ? 100 + AJUSTE.kDef * Math.max(0, (p.at.c.nivel || 1) - 1) : 100);
+// Medidor de daño: qué parte hace cada uno y cuánto por segundo, contando sobre todo el último minuto de pelea. Se ve en Habilidades: así se nota lo que hace cada runa.
+const _med = { t: 0, d: {} };
+function apuntaDano(id, n) { if (id && E.cr[id]) _med.d[id] = (_med.d[id] || 0) + n; }
+function pasoMedidor(dt) { const k = Math.exp(-dt / 45); _med.t = _med.t * k + dt; for (const id in _med.d) _med.d[id] *= k; }
+function repartoDano() { const l = E.equipo.map((id) => ({ id, v: _med.d[id] || 0 })), tot = l.reduce((a, x) => a + x.v, 0); return _med.t < 5 || !tot ? null : { seg: tot / _med.t, l: l.map((x) => ({ id: x.id, p: x.v / tot })) }; }
 function impacto(p) {
   const d = p.ref.c, at = p.at; if (d.vida <= 0) return;
   const me0 = multElemento(at.elem, elemDe(d)), me = E.prof < 4 ? (me0 > 1 ? 1.35 : me0 < 1 ? 0.8 : 1) : me0, crit = p.o.crit || Math.random() * 100 < at.crit;
   let dn = (d.jefe && !p.ref.jug ? 1 + 0.05 * mej('cazador') : 1) * Math.max(1, Math.round(at.atq * p.mult * me * (0.9 + Math.random() * 0.2) * (crit ? 1.8 : 1) * defensaK(p) / (defensaK(p) + st(d).def * 2.2)));
-  if (p.ref.escudo > 0) { const ab = Math.min(p.ref.escudo, dn); p.ref.escudo -= ab; dn -= ab; }
+  if (p.ref.escudo > 0) { const ab = Math.min(p.ref.escudo, dn); p.ref.escudo -= ab; dn -= ab; p.abs = ab; }
   dn = Math.max(0, Math.round(dn));
+  if (!p.ref.jug && at.c) apuntaDano(at.c.id, dn);
   d.vida = Math.max(0, d.vida - dn); p.ref.flash = 0.12;
   if (p.o.dot) onda(p.ref.x, SUELO - 12, ELEMENTOS[at.elem].color, 'nube');
-  if (p.o.dot) p.ref.dot = { v: at.atq * p.o.dot * me * defensaK(p) / (defensaK(p) + st(d).def * 2.2), t: p.o.dur || 5, /* con defensa y tipo, como un golpe: si no, en las dificultades altas el daño por estado valía hasta diez golpes */ cond: p.o.cond || 'daño', col: ELEMENTOS[at.elem].color };
-  const y = SUELO - altoDe(d);
-  flotar(p.ref.x, y - altoDe(d) - 4, dn + (crit ? '!' : ''), crit ? '#ffe14d' : me > 1 ? '#ffb070' : me < 1 ? '#b0b8c8' : p.ref.jug ? '#ff8080' : '#ffffff', crit ? 16 : 13);
-  chispas(p.ref.x, y, ELEMENTOS[at.elem].color, p.grande ? 6 : 3, 45); if (fxMovil(at.elem, 'impacto')) { if (p.o.k && !p.o.arriba && !(p.o.gl > 0)) efectoM(at.elem, p.o.k, p.ref.x, SUELO, false); else if (!p.o.k) efectoM(at.elem, 'impacto', p.ref.x, y + 20, false, 0.7); } else S.imp.push({ x: p.ref.x, y, el: at.elem, t: 0 });
+  if (p.o.dot) p.ref.dot = { v: at.atq * p.o.dot * me * defensaK(p) / (defensaK(p) + st(d).def * 2.2), t: p.o.dur || 5, /* con defensa y tipo, como un golpe: si no, en las dificultades altas el daño por estado valía hasta diez golpes */ cond: p.o.cond || 'daño', col: ELEMENTOS[at.elem].color, de: at.c && at.c.id };
+  const y = SUELO - altoDe(d) + (p.ref.dy || 0), pie = SUELO + (p.ref.dy || 0), grande = window.FXG && FXG.activo(); p.ref.x += (p.ref.jug ? -1 : 1) * S.lado * (crit || p.o.k ? 13 : 5); /* el golpe lo echa atrás y vuelve solo a su sitio */ if (grande) FXG.golpe(p, dn, crit, me);
+  if (!grande) flotar(p.ref.x, y - altoDe(d) - 4, dn + (crit ? '!' : ''), crit ? '#ffe14d' : me > 1 ? '#ffb070' : me < 1 ? '#b0b8c8' : p.ref.jug ? '#ff8080' : '#ffffff', crit ? 16 : 13);
+  chispas(p.ref.x, y, ELEMENTOS[at.elem].color, p.grande ? 6 : 3, 45); if (fxMovil(at.elem, 'impacto')) { if (p.o.k && !p.o.arriba && !(p.o.gl > 0)) efectoM(at.elem, p.o.k, p.ref.x, pie, false, 1, p.o.rg); else if (!p.o.k) efectoM(at.elem, 'impacto', p.ref.x, y + 20, false, 0.7); } else S.imp.push({ x: p.ref.x, y, el: at.elem, t: 0 });
   if (p.o.roba && at.c.vida > 0) curar(at.c, dn * p.o.roba);
-  if (d.vida <= 0) (p.ref.jug ? aviso(`${nombreDe(d)} cae agotado`, '#ff9a8a') : muereEnemigo(p.ref));
+  if (d.vida <= 0) (p.ref.jug ? (window.MOVIL && S.verJardin) || aviso(`${nombreDe(d)} cae agotado`, '#ff9a8a') : muereEnemigo(p.ref));
 }
 function muereEnemigo(e) {
-  const c = e.c, vivos = equipoVivo(), bonoOro = vivos.reduce((a, x) => a + st(x).oro, 0), bonoExp = vivos.reduce((a, x) => a + st(x).exp, 0);
-  let oro = Math.round(2.4 * c.nivel * (c.jefe ? 6 : 1) * (1 + (E.dif || 0)) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
-  let exp = Math.round(8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
+  const c = e.c, parte = (c.parte || 1) * (1 + (AJUSTE.premio - 1) * rampaRunas(40)), vivos = equipoVivo(), bonoOro = vivos.reduce((a, x) => a + st(x).oro, 0), bonoExp = vivos.reduce((a, x) => a + st(x).exp, 0);
+  let oro = Math.round(parte * 2.4 * c.nivel * (c.jefe ? 6 : 1) * (1 + (E.dif || 0)) * (1 + 0.08 * mej('codicia') + (c.jefe ? 0.2 * mej('oro_jefe') : 0.15 * mej('oro_bicho')) + bonoOro / 100));
+  let exp = Math.round(parte * 8 * c.nivel * (c.jefe ? 5 : 1) * (1 + 0.08 * mej('sabiduria') + (c.jefe ? 0.2 * mej('exp_jefe') : 0.15 * mej('exp_bicho')) + bonoExp / 100));
   const a = arranque(); { const k = 1 + 4 * a; oro = Math.round(oro * k); exp = Math.round(exp * k); } // primer acto: x5 que baja a x1
   /* experiencia de cada uno según su propio nivel: al principio cada nivel cuesta unos 10 combates, pero sin pasar de 2 niveles por encima de los salvajes; más allá, cada vez menos (antes se miraba el nivel más bajo del equipo y uno rezagado quitaba el freno a todos) */
-  const expDe = (x) => { const sobra = x.nivel - c.nivel; let v = exp; if (a > 0 && sobra <= 2) v = Math.max(v, Math.round((expNec(x.nivel) / 10) * a)); if (sobra > 2) v = Math.max(1, Math.round(v * Math.max(0.05, 1 - (sobra - 2) * 0.3))); return v; };
+  const expDe = (x) => { const sobra = x.nivel - c.nivel; let v = exp; if (a > 0 && sobra <= 2) v = Math.max(v, Math.round((expNec(x.nivel) / 10) * a * parte)); if (sobra > 2) v = Math.max(1, Math.round(v * Math.max(0.05, 1 - (sobra - 2) * 0.3))); return v; };
+  if (window.FXG) FXG.muere(e, oro); e.sale = S.lado * (c.jefe ? 60 : 170); /* sale despedido */
   E.oro += oro; flotar(e.x, SUELO - 30, `+${fmt(oro)}`, '#ffd36b', 12);
   E.equipo.forEach((id) => darExp(E.cr[id], expDe(E.cr[id])));
   { const tope = Math.max(...E.equipo.map((id) => E.cr[id].nivel)); E.caja.forEach((id) => { const x = E.cr[id]; darExp(x, Math.round(expDe(x) * 0.5 * Math.max(1, (tope - x.nivel) / 3))); }); } // los del jardín crecen a la mitad, y mucho más rápido si van por detrás del equipo (las crías se ponen al día)
   const suerte = (E.prof + 200 * (E.dif || 0)) * 0.04; // la suerte sigue al avance total (antes volvía a 0 al empezar cada dificultad)
   darMaterial(c);
-  if (Math.random() < (c.jefe ? 0.2 : 0.015)) { E.incubadoras = (E.incubadoras || 0) + 1; S.cofres.push({ col: '#ffd36b', txt: 'Incubadora', t: 3, icono: 'iconos/incubadora.png' }); aviso('¡Has encontrado una incubadora!', '#ffd36b'); }
-  if (Math.random() < (c.jefe ? AJUSTE.runaJefe : AJUSTE.runaBicho) * (1 + 0.08 * mej('runico'))) darRuna();
+  if (Math.random() < (c.jefe ? 0.2 : 0.015 * parte)) { E.incubadoras = (E.incubadoras || 0) + 1; S.cofres.push({ col: '#ffd36b', txt: 'Incubadora', t: 3, icono: 'iconos/incubadora.png' }); aviso('¡Has encontrado una incubadora!', '#ffd36b'); }
+  if (Math.random() < (c.jefe ? AJUSTE.runaJefe : AJUSTE.runaBicho * parte) * (1 + 0.08 * mej('runico'))) darRuna();
   if (c.jefe && Math.random() < 0.05) darRuna();
   // Objetos: las 8 piezas caen por igual (antes anillos y colgantes caían cinco veces más, de cuando eran píldoras y auras que se gastaban). La amistad no sube combatiendo: solo en el jardín.
-  if (!c.jefe && Math.random() < 0.08 * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
+  if (!c.jefe && Math.random() < 0.08 * parte * (1 + 0.08 * mej('botin'))) darObjeto(crearObjeto(c.nivel, suerte));
   if (c.jefe) { darObjeto(crearObjeto(c.nivel, 2.5)); darObjeto(crearObjeto(c.nivel, Math.max(1, suerte))); if (Math.random() < 0.5) darObjeto(crearObjeto(c.nivel, 1)); if (Math.random() < 0.3 * (1 + 0.1 * mej('piedra'))) darPiedra();
     if (!E.piedra1 && E.prof >= 7 && E.equipo.length) { const c0 = E.cr[E.equipo[0]]; E.piedra1 = 1; if (c0 && !(E.piedras[elemDe(c0)] > 0) && requisitosEvo(c0)) { darPiedra(elemDe(c0)); aviso(`¡Piedra de evolución de ${ELEMENTOS[elemDe(c0)].nombre}! Con ella ${nombreDe(c0)} podrá evolucionar`, '#ffd36b'); } } } /* la primera piedra, asegurada hacia la fase 1-8: la primera evolución ya no depende de la suerte */
 }
@@ -282,15 +306,15 @@ function combate(dt) {
   for (const { c, r } of jug) {
     r.tH1 -= dt; r.tH2 -= dt; r.tAtq -= dt; tickEstado(r, dt); if (c.vida <= 0) continue;
     const s = st(c); if (s.regen) curar(c, s.vida * s.regen * dt);
-    if (r.tAtq <= 0) cand.push({ t: r.tAtq, f: () => (r.tAtq = turnoDe(c, r, { x: r.x + S.lado * 10, y: SUELO - altoDe(c) }, enem, true)) });
+    if (r.tAtq <= 0) cand.push({ t: r.tAtq, f: () => (r.tAtq = turnoDe(c, r, { x: r.x + S.lado * 10, y: SUELO - altoDe(c) + (r.dy || 0) }, enem, true)) });
   }
   for (const e of enem) {
     if (e.entra > 0.05) continue;
     e.tH1 -= dt; e.tH2 -= dt; e.tAtq -= dt; tickEstado(e, dt); if (e.c.vida <= 0) continue;
-    if (e.tAtq <= 0) cand.push({ t: e.tAtq, f: () => (e.tAtq = turnoDe(e.c, e, { x: e.x - S.lado * 10, y: SUELO - altoDe(e.c) }, refJ, false)) });
+    if (e.tAtq <= 0) cand.push({ t: e.tAtq, f: () => (e.tAtq = turnoDe(e.c, e, { x: e.x - S.lado * 10, y: SUELO - altoDe(e.c) + (e.dy || 0) }, refJ, false)) });
   }
   // Turnos: solo actúa uno cada vez, el que más tiempo lleva esperando.
-  S.turno = (S.turno || 0) - dt; S.bloqueoHab = (S.bloqueoHab || 0) - dt; if (S.turno <= 0 && cand.length) { cand.sort((a, b) => a.t - b.t)[0].f(); S.turno = 0.15; }
+  S.turno = (S.turno || 0) - dt; S.bloqueoHab = (S.bloqueoHab || 0) - dt; if (S.turno <= 0 && cand.length) { cand.sort((a, b) => a.t - b.t)[0].f(); S.turno = 0.1; }
 }
 // Al acabar un combate se quitan los estados del equipo: antes la quemadura seguía quemando y la potencia se quedaba congelada para el siguiente.
 function limpiarEstados() { for (const id of E.equipo) { const r = RT(id); r.dot = null; r.buff = 0; r.lentoHasta = 0; r.debilHasta = 0; r.escudo = 0; } }
@@ -323,13 +347,13 @@ function actualizar(dt) {
 
   // huevos
   for (let i = E.huevos.length - 1; i >= 0; i--) {
-    const h = E.huevos[i]; h.t -= dt; if (h.t < 20 && !h._pre) { h._pre = 1; precargaEclosion(h.linea); } /* su arte, pedido unos segundos antes */
+    const h = E.huevos[i]; if (!h.dur) prepararHuevo(h); h.t -= dt; if (h.t < 20 && !h._pre) { h._pre = 1; precargaEclosion(h.linea); } /* su arte, pedido unos segundos antes */
     if (h.t > 0) continue;
     if (E.equipo.length >= huecosEquipo() && E.caja.length >= MAX_CAJA) { h.t = 20; if (!h.avisado) { h.avisado = 1; aviso('Jardín lleno: el huevo espera en el nido. Libera algún Kizuna en el Criadero.', '#ffb070'); } continue; } // no se pierde
     E.huevos.splice(i, 1);
-    const c = crearCriatura(h.linea, h.nivel || 5); /* las crías nacen al 95 % del nivel de sus padres (lo guarda el huevo); los demás, a nivel 5 */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c) }; { const gh = h.genes || h.genesFijos; /* genesFijos: los del huevo de un intercambio (no ocupa incubadora) */ if (gh) { const { mut, ...gg } = gh; c.genes = gg; c.mut = mut || 0; verStats++; c.vida = st(c).vida; } }
+    const c = crearCriatura(h.linea, h.nivel || nivelCompi()); /* las crías nacen al 95 % del nivel de sus padres (lo guarda el huevo); los demás, a nivel 5 como mucho */ S.eclosion = { linea: h.linea, t: 0, forma: formaDe(c), id: c.id }; { const gh = h.genes || h.genesFijos; /* genesFijos: los del huevo de un intercambio (no ocupa incubadora) */ if (gh) { const { mut, ...gg } = gh; c.genes = gg; c.mut = mut || 0; verStats++; c.vida = st(c).vida; } }
     if (E.equipo.length < huecosEquipo()) E.equipo.push(c.id); else if (E.caja.length < MAX_CAJA) E.caja.push(c.id); else { delete E.cr[c.id]; E.oro += 200; }
-    aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); sucio = true;
+    aviso(`¡Ha nacido un ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].color); if (window.escenaHuevo && escenaHuevo(c, h.linea)) S.eclosion = null; /* en el móvil nace en el cielo (escenas.js) */ sucio = true;
   }
 
   // posiciones y giro de cada criatura
@@ -338,16 +362,16 @@ function actualizar(dt) {
   E.equipo.forEach((id) => {
     const r = RT(id), yo = festejo || S.giro > 0 ? 0 : S.lado * S.yawMag, an = [14, 22, 30][etapaDe(E.cr[id])];
     ac += an; const dx = ac; ac += an + 4;
-    r.x += (XA(E.equipo.indexOf(id)) - r.x) * Math.min(1, dt * 9); r.yaw += (yo - r.yaw) * Math.min(1, dt * 9);
+    r.x += (XA(E.equipo.indexOf(id)) - r.x) * Math.min(1, dt * 9); pasoPlano(r, E.equipo.indexOf(id), dt); r.yaw += (yo - r.yaw) * Math.min(1, dt * 9);
     if (S.evoPend && S.evoPend[id] && !(window.MOVIL && panelAbierto) && !S.verJardin) { r.formaVieja = S.evoPend[id]; delete S.evoPend[id]; r.evo = 2.6; chispas(r.x, SUELO - 14, '#ffffff', 30, 70); chispas(r.x, SUELO - 24, ELEMENTOS[elemDe(E.cr[id])].claro, 22, 55); flotar(r.x, SUELO - 50, '¡' + formaDe(E.cr[id]).nombre + '!', '#ffe14d', 16); if (TURBO === 1) sfx('registro'); } /* evolucionó con el menú tapando el combate: la animación sale al volver */
     r.flash -= dt; r.evo -= dt; r.tAnim -= dt; if (r.tAnim <= 0) r.anim = null;
   });
   S.enemigos = S.enemigos.filter((e) => e.c.vida > 0 || (e.ko += dt) < 0.7);
   ac = 52;
   S.enemigos.forEach((e) => {
-    e.entra = Math.max(0, e.entra - dt * 1.6);
+    e.entra = Math.max(0, e.entra - dt * 2.8);
     const an = [14, 22, 30][etapaDe(e.c)] * (e.c.jefe ? 1.5 : 1); ac += an; const dx = ac; ac += an + 4;
-    e.x += (XE(S.enemigos.indexOf(e)) + e.entra * 190 - e.x) * Math.min(1, dt * 9);
+    if (e.c.vida <= 0) e.x += (e.sale || 0) * dt; else e.x += (XE(S.enemigos.indexOf(e)) + e.entra * 190 - e.x) * Math.min(1, dt * 9); pasoPlano(e, S.enemigos.indexOf(e), dt);
     e.yaw += (-S.lado * S.yawMag - e.yaw) * Math.min(1, dt * 9);
     e.flash -= dt; e.tAnim -= dt; if (e.tAnim <= 0) e.anim = null;
   });
@@ -355,11 +379,11 @@ function actualizar(dt) {
   if (S.fase === 'nacer') { nacimientoPaso(); if (S.t * VEL_NAC > NACER_DUR) { const c = E.cr[E.equipo[0]]; aviso(`¡Ha nacido ${nombreDe(c)}!`, ELEMENTOS[elemDe(c)].claro); nuevaPlanta(0); S.jardEl = elemDe(c); S.verJardin = !!E.tutoHecho; if (typeof empezarTutorial === 'function') empezarTutorial(); } /* tras nacer: el tutorial empieza en el combate y luego lleva al jardín */ return; }
   if (S.fase === 'andar') {
     const v = velMarcha();
-    if (S.giro > 0) S.giro -= dt; else { S.paso.t += (dt * v) / 2.3; S.cam += S.lado * 62 * v * dt; }
-    E.equipo.forEach((id) => { const c = E.cr[id]; if (c.vida <= 0) c.vida = 1; curar(c, st(c).vida * 0.05 * dt); });
+    if (S.giro > 0) S.giro -= dt; else { S.paso.t += (dt * v) / 1.15; S.cam += S.lado * 105 * v * dt; }
+    E.equipo.forEach((id) => { const c = E.cr[id]; if (c.vida <= 0) c.vida = 1; curar(c, st(c).vida * 0.1 * dt); });
     if (S.paso.t >= 1) { E.maz.pos = S.paso.a; S.paso = null; entrarSala(celdaEn(E.maz, E.maz.pos)); }
-  } else if (S.fase === 'combate') combate(dt);
-  else if (S.fase === 'festejo') { if (S.t > 1.1) siguiente(); }
+  } else if (S.fase === 'combate') { combate(dt); if (S.enemigos.some((e) => e.c.vida > 0)) pasoMedidor(dt); }
+  else if (S.fase === 'festejo') { if (S.t > (E.maz.jefeHecho ? 1 : 0.4)) siguiente(); }
   else if (S.fase === 'evento') {
     const cel = celdaEn(E.maz, E.maz.pos), px = AN / 2 + S.lado * 58;
     if (!S.prop.abierto && S.t > 0.7) {
@@ -369,17 +393,23 @@ function actualizar(dt) {
     }
     if (S.t > 1.7) { cel.hecho = true; sucio = true; siguiente(); }
   } else if (S.fase === 'derrota') {
-    if (S.t > 3) { E.equipo.forEach((id) => (E.cr[id].vida = st(E.cr[id]).vida)); nuevaPlanta(E.prof); }
+    if (S.t > 2) { E.equipo.forEach((id) => (E.cr[id].vida = st(E.cr[id]).vida)); nuevaPlanta(E.prof); }
   }
 }
 
 // ---------- dibujo ----------
-function barra(x, y, w, f, col) { g.fillStyle = '#0c0a12'; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = '#3a3448'; g.fillRect(x, y, w, 3); f = Math.min(1, f); g.fillStyle = col; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
+function barra(x, y, w, f, col) {
+  if (window.MOVIL) { // redondeada, con brillo arriba y el filo justo
+    f = Math.max(0, Math.min(1, f)); g.fillStyle = '#130c20'; g.beginPath(); g.roundRect(x - 1.3, y - 1.3, w + 2.6, 5.8, 2.9); g.fill(); g.fillStyle = '#3d3556'; g.beginPath(); g.roundRect(x, y, w, 3.2, 1.6); g.fill();
+    if (f > 0) { const a = Math.max(2.4, w * f), d = g.createLinearGradient(0, y, 0, y + 3.2); d.addColorStop(0, tono(col, 1.35)); d.addColorStop(0.5, col); d.addColorStop(1, tono(col, 0.72)); g.fillStyle = d; g.beginPath(); g.roundRect(x, y, a, 3.2, 1.6); g.fill(); } return;
+  }
+  g.fillStyle = '#0c0a12'; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = '#3a3448'; g.fillRect(x, y, w, 3); f = Math.min(1, f); g.fillStyle = col; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, Math.max(0, Math.round(w * f)), 1); }
 function dibujarEnte(c, r, jug) {
   let f = formaDe(c), blanco = r.flash > 0;
   const esc = c.jefe ? ESC_JEFE : 1, muerto = c.vida <= 0;
   if (r.evo > 0.35) { blanco = true; if (Math.floor(r.evo * 12) % 2) f = r.formaVieja; }
   const anim = muerto ? 'ko' : r.anim || (jug ? (S.fase === 'andar' ? 'andar' : S.fase === 'festejo' ? 'festejo' : null) : r.entra > 0.05 ? 'andar' : null);
+  const dy = window.MOVIL ? Math.round((r.dy || 0) * 4) / 4 : 0; g.save(); if (dy) g.translate(0, dy); // plano de atrás: todo sube menos su nivel, que va en la línea de abajo con los demás
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(r.x, SUELO + 1, f.t * 0.95 * esc * KE, 3, 0, 0, 7); g.fill();
   if (jug && c.eq && c.eq.colgante && !muerto) pintarAura(c, r); // el colgante da el aura visible
   if (c.jefe && !muerto) pintarAuraOscura(c, r);
@@ -390,8 +420,9 @@ function dibujarEnte(c, r, jug) {
     barra(Math.round(r.x - w / 2), y, w, c.vida / st(c).vida, jug ? '#5fe06a' : '#ff5a5a');
     go.font = 'bold 20px "Segoe UI"'; go.textAlign = 'center'; go.lineWidth = 3; go.strokeStyle = '#1a1420'; go.fillStyle = jug ? '#eaffea' : '#ffe3df';
     
-    go.font = `bold ${Math.round(17 * KT())}px "Segoe UI"`; const lv = (c.jefe ? nombreDe(c) + ' · ' : '') + 'lvl. ' + c.nivel, lw = go.measureText(lv).width + 12, lh = 20 * KT(); go.fillStyle = 'rgba(16,12,28,.78)'; go.beginPath(); go.roundRect(r.x * 2 - lw / 2, (SUELO + 10) * 2 - lh + 5, lw, lh, 6); go.fill(); go.fillStyle = jug ? '#eaffea' : '#ffe3df'; go.strokeText(lv, r.x * 2, (SUELO + 10) * 2); go.fillText(lv, r.x * 2, (SUELO + 10) * 2);
+    go.font = `bold ${Math.round(17 * KT())}px "Segoe UI"`; if (c.jefe && window.MOVIL) { go.font = 'bold 21px "Segoe UI"'; go.lineWidth = 4; go.strokeText(nombreDe(c), r.x * 2, (y + dy - 4) * 2); go.fillStyle = '#ffb0a0'; go.fillText(nombreDe(c), r.x * 2, (y + dy - 4) * 2); go.lineWidth = 3; go.font = `bold ${Math.round(17 * KT())}px "Segoe UI"`; } /* en el móvil, el nombre del jefe va encima de su barra: abajo pisaba el nivel de su acompañante */ const lv = (c.jefe && !window.MOVIL ? nombreDe(c) + ' · ' : '') + 'lvl. ' + c.nivel; let lw = go.measureText(lv).width + 12; const lh = 20 * KT(), hueco = 2 * Math.abs(jug ? XA(0) - XA(1) : XE(0) - XE(1)) - 4; if (window.MOVIL && lw > hueco && hueco > 20 && (jug ? E.equipo.length : S.enemigos.length) > 1) { const k = Math.max(0.68, hueco / lw); go.font = `bold ${Math.floor(17 * KT() * k)}px "Segoe UI"`; lw = Math.min(hueco, go.measureText(lv).width + 8); } /* con niveles de tres cifras, la chapa se encoge para no pisar la del vecino */ go.fillStyle = 'rgba(16,12,28,.78)'; go.beginPath(); go.roundRect(r.x * 2 - lw / 2, (SUELO + 10) * 2 - lh + 5, lw, lh, 6); go.fill(); go.fillStyle = jug ? '#eaffea' : '#ffe3df'; go.strokeText(lv, r.x * 2, (SUELO + 10) * 2); go.fillText(lv, r.x * 2, (SUELO + 10) * 2);
   }
+  g.restore();
 }
 function dibujarProp() {
   const x = Math.round(AN / 2 + S.lado * 58), y = SUELO;
@@ -407,27 +438,27 @@ function dibujarProp() {
     for (let i = 0; i < 5; i++) { const u = ((T * 1.4 + i / 5) % 1); g.fillStyle = '#9fe4ff'; g.fillRect(Math.round(x + (i % 2 ? 1 : -1) * u * 7), Math.round(y - 13 - Math.sin(u * 3.14) * 5 + u * 8), 1, 1); }
   }
 }
-// Efectos nuevos del móvil: efectos-movil/<tipo>/<runa>.png, tiras de 8 fotogramas de 192 (cada runa con su animación).
+// Efectos nuevos del móvil: efectos-movil/<tipo>/<runa>.webp (los saca herramientas/efectos-lisos.py de los .png, con los bordes suavizados), tiras de 8 fotogramas de 192 (cada runa con su animación).
 const FX_TIPOS_M = { fuego: 1, agua: 1, planta: 1, rayo: 1, tierra: 1, aire: 1, fisico: 1, psiquico: 1, sagrado: 1, oscuro: 1 }; S.fxM = [];
-function fxMovil(el, k) { if (!window.MOVIL || !FX_TIPOS_M[el]) return null; const im = imagenArte(`efectos-movil/${el}/${k}.png`); return im && im.naturalWidth ? im : null; }
+function fxMovil(el, k) { if (!window.MOVIL || !FX_TIPOS_M[el]) return null; const im = imagenArte(`efectos-movil/${el}/${k}.webp`); return im && im.naturalWidth ? im : null; }
 function efectoM(el, k, x, y, zona, esc) { if (S.fxM.length > 60) S.fxM = S.fxM.filter((f) => T - f.t0 < f.dur).slice(-60); S.fxM.push({ el, k, x, y, zona, t0: T, dur: zona ? 0.75 : 0.5, esc: esc || 1 }); }
 function dibujarFxM() {
   S.fxM = S.fxM.filter((f) => T - f.t0 < f.dur);
   for (const f of S.fxM) { const im = fxMovil(f.el, f.k); if (!im) continue; const n = Math.max(1, Math.round(im.naturalWidth / im.naturalHeight)), c = im.naturalHeight, fr = Math.min(n - 1, Math.floor((T - f.t0) / f.dur * n)), d = (f.zona ? 190 : 96) * f.esc;
-    g.save(); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.95; g.drawImage(im, fr * c, 0, c, c, Math.round(f.x - d / 2), Math.round(f.y - d * 0.9), d, d); g.restore(); }
+    g.save(); g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.95; g.drawImage(im, fr * c, 0, c, c, Math.round(f.x - d / 2), Math.round(f.y - d * 0.9), d, d); g.restore(); }
 }
 // Los efectos se piden cuando van a verse: los del equipo y los de los rivales del combate que empieza (antes se bajaban los 120 de los diez tipos al abrir el juego: 16 MB).
-function precargaCombate() { if (!window.MOVIL) return; const L = []; for (const c of [...E.equipo.map((id) => E.cr[id]), ...(S.enemigos || []).map((e) => e.c)]) { if (!c || !LINEAS[c.linea]) continue; const el = elemDe(c); L.push(hojaHD(formaDe(c)), `efectos-movil/${el}/basico.png`, `efectos-movil/${el}/impacto.png`); for (const x of skillsDe(c)) L.push(`efectos-movil/${el}/${x.d.k}.png`); } precargar(L); }
+function precargaCombate() { if (!window.MOVIL) return; const L = []; for (const c of [...E.equipo.map((id) => E.cr[id]), ...(S.enemigos || []).map((e) => e.c)]) { if (!c || !LINEAS[c.linea]) continue; const el = elemDe(c); L.push(hojaHD(formaDe(c)), `efectos-movil/${el}/basico.webp`, `efectos-movil/${el}/impacto.webp`); for (const x of skillsDe(c)) L.push(`efectos-movil/${el}/${x.d.k}.webp`); } precargar(L); }
 // Al entrar en una fase se piden ya las especies que pueden salir en ella (unas tres por acto), los huevos que tengas y, lo último, el fondo de tu jardín.
-function precargaZona(prof) { if (!window.MOVIL) return; const L = []; for (const id of zonaDe(prof).salvajes || []) { if (!LINEAS[id]) continue; void LINEAS[id].formas[0]._img; L.push(hojaHD(formaDe({ linea: id, nivel: nivelProf(prof), salvaje: true })), `efectos-movil/${LINEAS[id].elem}/basico.png`, `efectos-movil/${LINEAS[id].elem}/impacto.png`); } for (const hv of E.huevos || []) if (LINEAS[hv.linea]) L.push(`iconos/huevos/${LINEAS[hv.linea].elem}.png`); if (prof % PLANTAS_POR_ZONA >= PLANTAS_POR_ZONA - 3) { const i = ZONAS.indexOf(zonaDe(prof + 3)); if (i >= 0) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`fondos-hd-w/combate/${(i % 10) + 1}/${n}.webp`); } /* al final de un acto, el fondo del siguiente */ if (S.jardEl) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`jardin-hd-w/${S.jardEl}/${n}.webp`); precargar(L); }
+function precargaZona(prof) { if (!window.MOVIL) return; const L = []; for (const id of zonaDe(prof).salvajes || []) { if (!LINEAS[id]) continue; void LINEAS[id].formas[0]._img; L.push(hojaHD(formaDe({ linea: id, nivel: nivelProf(prof), salvaje: true })), `efectos-movil/${LINEAS[id].elem}/basico.webp`, `efectos-movil/${LINEAS[id].elem}/impacto.webp`); } for (const hv of E.huevos || []) if (LINEAS[hv.linea]) L.push(`iconos/huevos/${LINEAS[hv.linea].elem}.png`); if (prof % PLANTAS_POR_ZONA >= PLANTAS_POR_ZONA - 3) { const i = ZONAS.indexOf(zonaDe(prof + 3)); if (i >= 0) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`fondos-hd-w/combate/${(i % 10) + 1}/${n}.webp`); } /* al final de un acto, el fondo del siguiente */ if (S.jardEl) for (const n of ['cielo', 'muy-fondo', 'fondo', 'suelo']) L.push(`jardin-hd-w/${S.jardEl}/${n}.webp`); precargar(L); }
 // Arte de la eclosión de un tipo (tira del huevo, cáscara y sombra) y la hoja del Kizuna que va a salir.
 function precargaEclosion(linea) { if (!LINEAS[linea]) return; const el = LINEAS[linea].elem; precargar([`efectos-movil/eclosion/${el}.png`, `efectos-movil/eclosion/${el}-cascara.png`, 'efectos-movil/eclosion/sombra.png', window.MOVIL ? hojaHD(LINEAS[linea].formas[0]) : null, window.MOVIL ? `sprites-hd-w/perfil/${linea}-${(LINEAS[linea].formas[0]._idx || 0) + 1}.webp` : null]); }
 // Partida nueva: mientras pasa la intro se piden los cuatro huevos iniciales y el arte de su eclosión.
 function precargaIniciales() { const L = INICIALES.map((id) => `iconos/huevos/${LINEAS[id].elem}.png`); for (const id of INICIALES) L.push(`efectos-movil/eclosion/${LINEAS[id].elem}.png`, `efectos-movil/eclosion/${LINEAS[id].elem}-cascara.png`); L.push('efectos-movil/eclosion/sombra.png'); precargar(L); }
 function dibujarProyectil(p) {
   if (p.t0 > 0) return;
-  { const imB = fxMovil(p.elem, 'basico'); if (imB) { if (p.o && p.o.k) return; const u = Math.min(1, p.t / p.dur); if (u >= 1) return; const tx = p.ref.x, ty = SUELO - altoDe(p.ref.c), c = imB.naturalHeight, n = Math.round(imB.naturalWidth / c), fr = Math.floor(T * 14) % n, x = p.x0 + (tx - p.x0) * u, y = p.y0 + (ty - p.y0) * u - Math.sin(u * 3.14) * 9; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (tx < p.x0) g.scale(-1, 1); g.drawImage(imB, fr * c, 0, c, c, -24, -24, 48, 48); g.restore(); return; } }
-  const u = Math.min(1, p.t / p.dur), E_ = ELEMENTOS[p.elem], tx = p.ref.x, ty = SUELO - altoDe(p.ref.c);
+  { const imB = fxMovil(p.elem, 'basico'); if (imB) { if (p.o && p.o.k) return; const u = Math.min(1, p.t / p.dur); if (u >= 1) return; const tx = p.ref.x, ty = SUELO - altoDe(p.ref.c) + (p.ref.dy || 0), c = imB.naturalHeight, n = Math.round(imB.naturalWidth / c), fr = Math.floor(T * 14) % n, x = p.x0 + (tx - p.x0) * u, y = p.y0 + (ty - p.y0) * u - Math.sin(u * 3.14) * 9; g.save(); g.imageSmoothingEnabled = true; g.translate(x, y); if (tx < p.x0) g.scale(-1, 1); g.drawImage(imB, fr * c, 0, c, c, -24, -24, 48, 48); g.restore(); return; } }
+  const u = Math.min(1, p.t / p.dur), E_ = ELEMENTOS[p.elem], tx = p.ref.x, ty = SUELO - altoDe(p.ref.c) + (p.ref.dy || 0);
   const im = fx(p.elem, p.arriba ? 'habilidad2' : p.grande ? 'habilidad1' : 'basico');
   if (im) {
     if (u >= 1) return;
@@ -471,23 +502,28 @@ function dibujar() {
   go.clearRect(0, 0, AN * 2, 192);
   if (!fondo) fondo = crearFondo(zonaDe(E.prof));
   g.save(); if (S.temblor > 0 && !S.verJardin) g.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
+  const dj = S.verJardin && window.despJ ? window.despJ() : 0; if (dj) { g.clearRect(-8, -8, AN + 16, AL + 16); g.translate(-dj, 0); } /* en el móvil los Kizuna del jardín viven en un sitio del mapa: al arrastrarlo se van con él */
   if (S.verJardin) dibujarJardin(); else if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); else { pintarFondo(g, fondo, S.cam, T, S.frontal, 0); dibujarCamino(); g.fillStyle = 'rgba(8,6,20,.28)'; g.fillRect(0, 0, AN, AL); } // FONDO_FUERA: el móvil pinta su propio fondo detrás
   if (S.verJardin) {} else if (S.fase === 'nacer') dibujarNacimiento();
   else if (S.fase !== 'elegir') {
     if (S.prop) dibujarProp();
-    for (let i = E.equipo.length - 1; i >= 0; i--) dibujarEnte(E.cr[E.equipo[i]], RT(E.equipo[i]), true);
-    for (let j = S.enemigos.length - 1; j >= 0; j--) dibujarEnte(S.enemigos[j].c, S.enemigos[j], false);
+    for (const par of window.MOVIL ? [1, 0] : [-1]) { // primero los del plano de atrás
+      for (let i = E.equipo.length - 1; i >= 0; i--) if (par < 0 || i % 2 === par) dibujarEnte(E.cr[E.equipo[i]], RT(E.equipo[i]), true);
+      for (let j = S.enemigos.length - 1; j >= 0; j--) if (par < 0 || j % 2 === par) dibujarEnte(S.enemigos[j].c, S.enemigos[j], false);
+    }
     for (const p of S.proy) dibujarProyectil(p);
     for (const o of S.ondas) dibujarOnda(o);
     dibujarEclosion(); dibujarFxM();
     for (const i of S.imp) { const im = fx(i.el, 'impacto'); if (im) cuadroFx(im, Math.floor(i.t / 0.06), i.x, i.y, false); }
   }
-  for (const p of S.part) { g.fillStyle = p.col; g.fillRect(Math.round(p.x), Math.round(p.y), p.t > 0.2 ? 2 : 1, p.t > 0.2 ? 2 : 1); }
+  for (const p of S.part) { g.fillStyle = p.col; if (window.MOVIL) { g.beginPath(); g.arc(p.x, p.y, p.t > 0.2 ? 1.15 : 0.7, 0, 6.29); g.fill(); } /* chispas redondas en el móvil */ else g.fillRect(Math.round(p.x), Math.round(p.y), p.t > 0.2 ? 2 : 1, p.t > 0.2 ? 2 : 1); }
   if (!S.verJardin && !window.FONDO_FUERA) pintarFrente(g, fondo, S.cam); g.restore();
-  if (S.fundido > 0 && !window.FONDO_FUERA) { g.fillStyle = `rgba(10,8,20,${Math.min(1, S.fundido)})`; g.fillRect(0, 0, AN, AL); }
+  if (S.fundido > 0 && !window.FONDO_FUERA && !S.verJardin) { g.fillStyle = `rgba(10,8,20,${Math.min(1, S.fundido)})`; g.fillRect(0, 0, AN, AL); }
 
   go.textAlign = 'center';
-  for (const f of S.verJardin ? [] : S.flot) { go.globalAlpha = Math.min(1, f.t * 3); go.font = `bold ${Math.round(f.tam * 1.6 * KT())}px "Segoe UI"`; go.lineWidth = 3; go.strokeStyle = '#1a1420'; go.strokeText(f.txt, f.x, f.y); go.fillStyle = f.col; go.fillText(f.txt, f.x, f.y); }
+  if (dj) { go.save(); go.translate(-dj * 2, 0); }
+  for (const f of S.verJardin ? (window.MOVIL ? S.flot.filter((q) => q.txt[0] === '♥') : []) : S.flot) { go.globalAlpha = Math.min(1, f.t * 3); go.font = `bold ${Math.round(f.tam * 1.6 * KT())}px "Segoe UI"`; go.lineWidth = 3; go.strokeStyle = '#1a1420'; go.strokeText(f.txt, f.x, f.y); go.fillStyle = f.col; go.fillText(f.txt, f.x, f.y); }
+  if (dj) go.restore();
   go.globalAlpha = 1;
   S.avisos.forEach((a, i) => {
     go.globalAlpha = Math.min(1, a.t * 2); go.font = 'bold 22px "Segoe UI"';
@@ -511,6 +547,8 @@ function elegirInicial(lineaId) {
 // Un huevo tarda 4 h en Normal, 8 en Difícil, 16 en Infernal y 24 en Hardcore (corre también con el juego cerrado).
 // Incubación: 4, 8, 16 o 24 h según la dificultad a la que pertenece la especie (antes, según la dificultad puesta en ese momento: bastaba pasar a Normal antes de criar para que un huevo de Hardcore tardase 4 h).
 function tiempoHuevo(linea) { let n = 0; try { n = (linea && numDex[linea]) || 0; } catch (e) { n = 0; } /* numDex (progreso.js): número de Kizunadex de la especie; 25 por dificultad */ return [4, 8, 16, 24][Math.min(3, n ? Math.floor((n - 1) / 25) : E.dif || 0)] * 3600; }
+/* Todo lo que enseña la ficha de un huevo queda decidido y guardado desde que existe, para que nazca lo que se anuncia. `dur` es lo que tarda en total (para la barra). */
+function prepararHuevo(hv) { if (!hv.genes && !hv.genesFijos) hv.genesFijos = genesAlAzar(); if (!hv.dur) hv.dur = Math.max(hv.t, tiempoHuevo(hv.linea)); return hv; }
 const textoTiempo = (s) => { s = Math.max(0, Math.ceil(s)); const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return hh ? `${hh} h ${mm} min` : mm ? `${mm} min` : `${s} s`; };
 function sinConexion() {
   const fuera = Math.max(0, (Date.now() - (E.ultimo || Date.now())) / 1000);
@@ -522,7 +560,7 @@ function premioAusencia(seg) {
   seg = Math.min(8 * 3600, seg);
   if (seg < 120 || !E.equipo.length) return;
   const nv = nivelProf(E.prof), bajas = (seg / 9) * 0.4 * (1 + 0.15 * mej('descanso'));
-  const oro = Math.round(bajas * 4 * nv * (1 + 0.08 * mej('codicia'))), exp = Math.round(bajas * 8 * nv * (1 + 0.08 * mej('sabiduria')));
+  const oro = Math.round(bajas * 4 * nv * (1 + 4 * arranque()) /* en el primer acto, el mismo empujón que las bajas; la experiencia no, o se subirían niveles durmiendo */ * (1 + 0.08 * mej('codicia'))), exp = Math.round(bajas * 8 * nv * (1 + 0.08 * mej('sabiduria')));
   const nv0 = E.equipo.reduce((t, id) => t + E.cr[id].nivel, 0);
   E.oro += oro; E.equipo.forEach((id) => darExp(E.cr[id], exp)); E.caja.forEach((id) => darExp(E.cr[id], Math.round(exp * 0.3)));
   const cofres = Math.min(6, Math.floor(bajas * 0.02)); for (let i = 0; i < cofres; i++) darObjeto(crearObjeto(nv, (E.prof + 200 * (E.dif || 0)) * 0.04)); /* y unos cofres para abrir al volver (hasta 6) */
@@ -541,7 +579,7 @@ function arrancar() {
 }
 let antes = performance.now();
 { let oculto = 0, tOculto = 0; document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { oculto = Date.now(); tOculto = T; guardar(); return; } // en el móvil, cerrar la app desde aquí no avisa: se guarda al ocultarla
+  if (document.hidden) { oculto = E.ultimo = Date.now(); tOculto = T; guardar(); return; } // en el móvil, cerrar la app desde aquí no avisa: se guarda al ocultarla
   if (!oculto) return; const falta = (Date.now() - oculto) / 1000 - (T - tOculto); oculto = 0; // solo el tiempo que el juego estuvo parado de verdad (en segundo plano puede seguir corriendo y ya contó los huevos)
   if (falta > 1) { E.huevos.forEach((h) => { h.t -= falta; }); premioAusencia(falta); }
 }); window.addEventListener('pagehide', guardar); }
@@ -550,8 +588,10 @@ function cuadro() {
     const ahora = performance.now(), dt = PRUEBA ? 1 / 60 : Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
     const pausaTuto = window.tuto && window.tuto.activo && window.MOVIL && (panelAbierto || S.verJardin || !!((TUTOS[window.tuto.k] || [])[window.tuto.i] || {}).el); /* y también mientras el tutorial te pide tocar algo: el combate solo corre en los pasos de mirar */ // en un tutorial, el combate espera mientras no lo miras
     const pausaDex = window.MOVIL && panelAbierto && pest === 'dex'; /* mirando la Kizunadex el combate espera */
-    if (!pausaTuto && !pausaDex) for (let i = 0; i < TURBO; i++) actualizar(dt * PASO);
-    if (TURBO === 1 || (cuadro.n = (cuadro.n || 0) + 1) % 20 === 0) dibujar(); // en las simulaciones casi no se dibuja: nadie lo ve
+    const freno = TURBO === 1 && ahora < (S.freno || 0) ? 0.12 : 1; // los golpes fuertes se clavan unas centésimas
+    if (!pausaTuto && !pausaDex && !window.pausaEscena /* evolución a pantalla completa (escenas.js) */) { for (let i = 0; i < TURBO; i++) actualizar(dt * PASO * freno); if (freno < 1) for (const hv of E.huevos) if (hv.t > 25) hv.t -= dt * (1 - freno); /* un golpe clavado no retrasa la cuenta atrás de los huevos */ }
+    else { if (S.fundido > 0) S.fundido -= dt * 2; /* el fundido entre fases termina siempre: si el tutorial paraba el combate a mitad, la pantalla (y luego el jardín entero) se quedaba casi negra */ for (const hv of E.huevos) if (hv.t > 25) hv.t -= dt; } /* el combate espera, pero la cuenta atrás de los huevos no se para (tampoco nacen a mitad de un tutorial) */
+    if (!window.escenaTapa && (TURBO === 1 || (cuadro.n = (cuadro.n || 0) + 1) % 20 === 0)) dibujar(); // en las simulaciones casi no se dibuja: nadie lo ve (y con una escena tapándolo todo, tampoco)
     if (typeof alCuadro === 'function') alCuadro(dt);
   } catch (e) { console.error(e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e); } // un fallo en un fotograma no debe parar el juego entero (se apunta dónde fue)
   if (!PRUEBA) requestAnimationFrame(cuadro);
@@ -578,7 +618,13 @@ const costeRuna = (rango) => 1 + Math.floor(rango / 10); // runas para subir un 
 function subirHabilidad(c, k) {
   const clave = elemDe(c) + ':' + k, coste = costeRuna(rangoHab(c, k));
   if (!(E.runas[clave] >= coste) || rangoHab(c, k) >= RANGO_MAX) return;
-  E.runas[clave] -= coste; c.hab[k] = rangoHab(c, k) + 1; verStats++; sucio = true;
+  const v0 = st(c).vida; E.runas[clave] -= coste; const rg = (c.hab[k] = rangoHab(c, k) + 1), el = elemDe(c), d = HABS[el].find((x) => x.k === k), hito = rg > 1 && HITOS_HAB.includes(rg); if (rg === 1 && c.activas && !c.activas.includes(k) && activasDe(c).length < MAX_ACTIVAS) c.activas.push(k); /* recién aprendida y con hueco libre: se pone sola (antes, si habías tocado las casillas, se quedaba apagada sin avisar) */ verStats++; sucio = true;
+  if (c.vida > 0) c.vida = Math.min(st(c).vida, c.vida + Math.max(0, st(c).vida - v0)); // la vida que gana la tiene ya
+  if (TURBO > 1 || !d) return;
+  const cifra = (q) => +(efectoHab(d, q, el).match(/(\d+) %/) || [0, 0])[1], sube = rg === 1 ? '¡Aprendida!' : `+${cifra(rg) - cifra(rg - 1)} %`;
+  S.habSube = { c: c.id, k, t: Date.now(), txt: hito ? '¡Mejora!' : sube }; sfx(hito || rg === 1 ? 'registro' : 'nivel');
+  if (hito) aviso(`¡${d.nombre} nivel ${rg}: ${textoHito(d, rg)}!`, '#ffd36b');
+  else if (!panelAbierto) { const r = E.equipo.includes(c.id) && RT(c.id); if (r && r.x != null) flotar(r.x, SUELO - 58, `${d.nombre} nv. ${rg}`, '#ffd36b', 12); } // con las runas automáticas también se ve
 }
 function darRuna() {
   const c = E.cr[elige(E.equipo)], el = elemDe(c), d = runaAlAzar(el), clave = el + ':' + d.k;
@@ -591,7 +637,7 @@ function tickEstado(r, dt) {
   r.cds = r.cds || {}; for (const k in r.cds) r.cds[k] -= dt; if (r.gcd > 0) r.gcd -= dt;
   if (r.buff > 0) r.buff -= dt;
   if (r.dot && r.c && r.c.vida > 0) {
-    r.dot.t -= dt; r.c.vida = Math.max(0, r.c.vida - r.dot.v * dt);
+    if (!r.jug) apuntaDano(r.dot.de, Math.min(r.c.vida, r.dot.v * dt)); r.dot.t -= dt; r.c.vida = Math.max(0, r.c.vida - r.dot.v * dt);
     if (Math.random() < dt * 6) S.part.push({ x: r.x + (Math.random() - 0.5) * 14, y: SUELO - 8 - Math.random() * 20, vx: 0, vy: -20, t: 0.4, col: r.dot.col, g: 0 });
     if (r.c.vida <= 0) { if (r.jug) aviso(nombreDe(r.c) + ' cae por ' + r.dot.cond, '#ff9a8a'); else muereEnemigo(r); }
     if (r.dot && r.dot.t <= 0) r.dot = null;
@@ -605,25 +651,26 @@ function turnoDe(c, r, origen, rivales, esJugador) {
   const listos = r.gcd > 0 || S.bloqueoHab > 0 ? [] : skillsDe(c).filter((x) => !(r.cds[x.d.k] > 0));
   const el2 = listos.find((x) => x.d.cura && bajo && bajo.f < 0.55) || listos.find((x) => x.d.esc && bajo && bajo.f < 0.8 && !(bajo.a.escudo > 0)) || listos.find((x) => x.d.buff && !(r.buff > 0)) || listos.find((x) => x.d.mult);
   const obj = !esJugador && rivales.length > 1 && Math.random() < 0.25 ? elige(rivales) : rivales[0];
-  if (!el2) { lanzar(at, obj, 1); return s.cad * (T < (r.lentoHasta || 0) ? 1.4 : 1); }
-  const d = el2.d, m = 1 + 0.05 * (el2.rango - 1), RS = RASGO_TIPO[el] || {}; // hasta nivel 100: x5,95 al máximo
-  const mult = (d.mult || 0) * (RS.mult || 1), golpes = (d.golpes || 1) + (d.mult && !d.zona ? RS.golpeExtra || 0 : 0);
-  r.cds[d.k] = d.cd * (RS.cd || 1); r.gcd = 1; S.bloqueoHab = 1; r.anim = d.zona ? 'hab2' : 'hab1'; r.tAnim = d.zona ? 0.5 : 0.4;
-  flotar(origen.x, origen.y - 16, d.nombre, ELEMENTOS[el].claro, 12);
+  r.x += (esJugador ? 1 : -1) * S.lado * (el2 ? 15 : 8); // se lanza hacia delante al atacar y vuelve a su sitio
+  if (!el2) { lanzar(at, obj, 1 / RITMO); return s.cad * (T < (r.lentoHasta || 0) ? 1.4 : 1); }
+  const d = el2.d, RS = RASGO_TIPO[el] || {}, H = c.salvaje ? { cd: 0, x: 0 } : hitosHab(el2.rango), m = (c.salvaje ? 1 + 0.05 * (el2.rango - 1) : fuerzaHab(el2.rango)) * (d.cura || d.esc ? 1 + 0.25 * H.x : 1), dur = (d.dur || 0) + 2 * H.x; // los salvajes, como siempre: su fuerza ya sube con la fase
+  const mult = (d.mult || 0) * (RS.mult || 1), golpes = (d.golpes || 1) + (d.mult && !d.zona ? RS.golpeExtra || 0 : 0) + (d.mult && !d.dot ? H.x : 0);
+  r.cds[d.k] = d.cd * (RS.cd || 1) * (1 - 0.08 * H.cd); r.gcd = 0.8; S.bloqueoHab = 0.6; r.anim = d.zona ? 'hab2' : 'hab1'; r.tAnim = d.zona ? 0.5 : 0.4;
+  if (window.FXG && FXG.activo()) FXG.habilidad(c, d, el2.rango, el, r, d.mult ? (d.zona ? rivales : [obj]) : d.zona ? aliados : [bajo ? bajo.a : r], esJugador); else flotar(origen.x, origen.y - 16, d.nombre, ELEMENTOS[el].claro, 12);
   aviso(`${nombreDe(c)} usa ${d.nombre}`, esJugador ? ELEMENTOS[el].claro : '#ff9a8a', true); // prioridad baja: no tapa cofres, capturas ni nacimientos
   if (c.jefe) { onda(origen.x, SUELO - 20, '#b04aff', 'jefe'); S.temblor = 0.35; chispas(origen.x, SUELO - 20, '#ff3a6a', 18, 70); }
   onda(origen.x, SUELO - 14, ELEMENTOS[el].color, 'carga');
-  if (d.mult) for (const o of d.zona ? rivales : [obj]) for (let gl = 0; gl < golpes; gl++) lanzar(at, o, mult * m * (gl >= (d.golpes || 1) ? 0.5 : 1), { arriba: d.zona, grande: true, dot: d.dot ? d.dot * m * (RS.dot || 1) : 0, dur: d.dur, cond: d.cond, retardo: gl * 0.15, k: d.k, gl, roba: RS.robo || 0 }); /* el golpe extra del rayo va a mitad de fuerza; el robo de vida se calcula sobre el daño que entra de verdad (en impacto) */
-  if (d.mult && d.zona && fxMovil(el, d.k)) { const v = rivales.filter((e) => e.c.vida > 0); if (v.length) efectoM(el, d.k, v.reduce((a, e) => a + e.x, 0) / v.length, SUELO, true); }
+  if (d.mult) for (const o of d.zona ? rivales : [obj]) for (let gl = 0; gl < golpes; gl++) lanzar(at, o, mult * m * (gl >= (d.golpes || 1) ? 0.5 : 1), { arriba: d.zona, grande: true, dot: d.dot ? d.dot * m * (RS.dot || 1) : 0, dur, cond: d.cond, retardo: gl * 0.15, k: d.k, rg: el2.rango, gl, roba: RS.robo || 0 }); /* el golpe extra del rayo va a mitad de fuerza; el robo de vida se calcula sobre el daño que entra de verdad (en impacto) */
+  if (d.mult && d.zona && fxMovil(el, d.k)) { const v = rivales.filter((e) => e.c.vida > 0); if (v.length) efectoM(el, d.k, v.reduce((a, e) => a + e.x, 0) / v.length, SUELO, true, 1, el2.rango); }
   const dest = d.zona ? aliados : [bajo ? bajo.a : r];
-  if (d.cura) for (const a of dest) { const v = st(a.c).vida * d.cura * m * (RS.cura || 1) * (esJugador ? 1 + 0.06 * mej('curacion') : 1); /* las estrellas solo valen para tu equipo */ if (RS.curaEscudo) a.escudo = Math.max(a.escudo || 0, v * RS.curaEscudo); curar(a.c, v); chispas(a.x, SUELO - 12, '#8fffb0', 8, 30); onda(a.x, SUELO - 14, '#7fffa0', 'cura'); flotar(a.x, SUELO - 34, '+' + Math.round(v), '#8fffb0', 12); }
+  if (d.cura) for (const a of dest) { const v = st(a.c).vida * d.cura * m * (RS.cura || 1) * (esJugador ? 1 + 0.06 * mej('curacion') : 1); /* las estrellas solo valen para tu equipo */ if (RS.curaEscudo) a.escudo = Math.max(a.escudo || 0, v * RS.curaEscudo); curar(a.c, v); chispas(a.x, SUELO - 12, '#8fffb0', 8, 30); onda(a.x, SUELO - 14, '#7fffa0', 'cura'); flotar(a.x, SUELO - 34 + (a.dy || 0), '+' + Math.round(v), '#8fffb0', 12); }
   if (d.esc) for (const a of dest) { a.escudo = st(a.c).vida * d.esc * m * (RS.esc || 1) * (esJugador ? 1 + 0.06 * mej('escudos') : 0.5); /* los enemigos, escudos a la mitad y sin tus estrellas: si no, un jefe se protegía más rápido de lo que se le podía hacer daño */ chispas(a.x, SUELO - 14, '#9fe4ff', 8, 30); onda(a.x, SUELO - 16, '#a8e8ff', 'escudo'); }
-  if ((d.cura || d.esc || d.buff) && fxMovil(el, d.k)) { const L = d.zona ? aliados : dest; if (d.zona) efectoM(el, d.k, L.reduce((q, a) => q + a.x, 0) / L.length, SUELO, true); else for (const a of L) efectoM(el, d.k, a.x, SUELO, false); }
+  if ((d.cura || d.esc || d.buff) && fxMovil(el, d.k)) { const L = d.zona ? aliados : dest; if (d.zona) efectoM(el, d.k, L.reduce((q, a) => q + a.x, 0) / L.length, SUELO, true, 1, el2.rango); else for (const a of L) efectoM(el, d.k, a.x, SUELO + (a.dy || 0), false, 1, el2.rango); }
   // rasgos que actúan al lanzar: savia, frío, mente y rayo (el robo de vida va en impacto)
   if (d.mult) {
     if (RS.savia) for (const a of aliados) curar(a.c, st(a.c).vida * RS.savia * (esJugador ? 1 : 0.5)); // los enemigos, a la mitad (como sus escudos)
     for (const o of d.zona ? rivales : [obj]) { if (RS.lento) o.lentoHasta = T + RS.lento; if (RS.debil) o.debilHasta = T + RS.debil; if (RS.aturde && Math.random() < RS.aturde) { o.gcd = Math.max(o.gcd || 0, 1.2); o.tAtq = Math.max(o.tAtq || 0, 1.2); /* aturdido: tampoco ataca */ flotar(o.x, SUELO - 40, '¡Aturdido!', '#ffe14d', 11); } } }
-  if (d.buff) for (const a of aliados) { a.buff = d.dur; a.buffV = d.buff * m; chispas(a.x, SUELO - 14, '#ffd36b', 8, 30); onda(a.x, SUELO - 14, '#ffd36b', 'poder'); }
+  if (d.buff) for (const a of aliados) { a.buff = dur; a.buffV = d.buff * m; chispas(a.x, SUELO - 14, '#ffd36b', 8, 30); onda(a.x, SUELO - 14, '#ffd36b', 'poder'); }
   return s.cad * (T < (r.lentoHasta || 0) ? 1.4 : 1); // el frío del agua ralentiza
 }
 
@@ -647,10 +694,12 @@ function requisitosEvo(c) {
 }
 function evolucionar(c) {
   const q = requisitosEvo(c); if (!q || !q.okNivel || !q.okAfin || !q.okPiedra) return;
-  const vieja = formaDe(c); E.piedras[elemDe(c)]--; c.etapa++; verStats++; c.vida = st(c).vida; E.dex[c.linea + ':' + c.etapa] = 2;
+  const vieja = formaDe(c); E.piedras[elemDe(c)]--; c.etapa++; verStats++; marcaDex(c.linea + ':' + c.etapa); c.vida = st(c).vida;
   if (E.equipo.includes(c.id)) (S.evoPend = S.evoPend || {})[c.id] = vieja;
   aviso(`¡${vieja.nombre} evoluciona a ${formaDe(c).nombre}!`); sucio = true;
 }
+const azarCria = (a, b) => { const am = ((a.afinidad || 0) + (b.afinidad || 0)) / 200; return { pMejor: 0.55 + 0.2 * am, pMut: 0.025 + 0.01 * am }; }; /* lo usan criar() y la previsión del Criadero: que digan siempre lo mismo */
+const MUT_TOPE = 20;
 function criar(a, b) {
   if (elemDe(a) !== elemDe(b)) return aviso('Tienen que ser del mismo tipo');
   if (a === b) return aviso('Elige dos Kizuna distintos');
@@ -659,11 +708,11 @@ function criar(a, b) {
   // Genética al estilo ARK: cada estadística viene de un padre (55 % el mejor); 3 tiradas de mutación del 2,5 % (+2 a una estadística al azar);
   // un padre con 20 mutaciones o más ya no transmite mutaciones nuevas.
   // la amistad de los padres ayuda: hasta 75 % de heredar el mejor gen y hasta 3,5 % por tirada de mutación
-  const am = ((a.afinidad || 0) + (b.afinidad || 0)) / 200, pMejor = 0.55 + 0.2 * am, pMut = 0.025 + 0.01 * am;
-  const genes = {}, ks = ['vida', 'atq', 'def', 'vel']; for (const k of ks) { const hi = Math.max(a.genes[k], b.genes[k]), lo = Math.min(a.genes[k], b.genes[k]); genes[k] = Math.random() < pMejor ? hi : lo; }
-  let mut = 0; for (let i = 0; i < 3; i++) { const p = Math.random() < 0.5 ? a : b; if ((p.mut || 0) < 20 && Math.random() < pMut) { genes[elige(ks)] += 2; mut++; } }
+  const { pMejor, pMut } = azarCria(a, b);
+  const genes = {}, origen = {}, mutados = {}, ks = ['vida', 'atq', 'def', 'vel']; for (const k of ks) { const hi = Math.max(a.genes[k], b.genes[k]), lo = Math.min(a.genes[k], b.genes[k]); genes[k] = Math.random() < pMejor ? hi : lo; origen[k] = hi === lo ? '' : (genes[k] === a.genes[k] ? a : b).sexo; } /* origen y mutados: solo para la ficha del huevo */
+  let mut = 0; for (let i = 0; i < 3; i++) { const p = Math.random() < 0.5 ? a : b; if ((p.mut || 0) < MUT_TOPE && Math.random() < pMut) { const k = elige(ks); genes[k] += 2; mutados[k] = (mutados[k] || 0) + 1; mut++; } }
   genes.mut = (a.mut || 0) + (b.mut || 0) + mut; if (mut) aviso(`¡Mutación! (+${2 * mut} en los genes)`, '#c77dff');
-  const lnH = Math.random() < 0.5 ? a.linea : b.linea; E.huevos.push({ linea: lnH, t: tiempoHuevo(lnH), genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)) }); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
+  const lnH = Math.random() < 0.5 ? a.linea : b.linea; const padre = (c) => ({ n: nombreDe(c), linea: c.linea, etapa: c.etapa || 0, nivel: c.nivel, sexo: c.sexo }); E.huevos.push(prepararHuevo({ linea: lnH, t: tiempoHuevo(lnH), genes, nivel: Math.max(1, Math.floor(Math.min(a.nivel, b.nivel) * 0.95)), padres: (a.sexo === 'M' ? [a, b] : [b, a]).map(padre), origen, mutados })); for (const x of [a, b]) x.afinidad = Math.min(100, (x.afinidad || 0) + 5 * (1 + 0.1 * mej('afinidad'))); aviso('¡Han puesto un huevo! (+5 ♥ a los padres)', '#ffd36b'); sucio = true;
 }
 // Jardín: escena con los bichos sueltos; acariciarlos sube la afinidad.
 S.verJardin = false; const jard = {}; let fondoJardin = null;
@@ -692,12 +741,13 @@ document.getElementById('escena').addEventListener('click', (e) => {
 let avisoFuerte = 0; // hora del último aviso importante: los de prioridad baja (habilidades en combate) no lo tapan
 function aviso(txt, col, baja) {
   if (TURBO > 1) return; // simulaciones: nadie lo lee y llenaba la memoria de nodos sueltos
-  if (baja && Date.now() - avisoFuerte < 2500) return; if (!baja) avisoFuerte = Date.now();
+  if (baja && window.MOVIL && (panelAbierto || S.verJardin)) return; /* con un menú abierto no se ve la batalla: sus líneas solo tapan botones */
+  if (baja && Date.now() - avisoFuerte < 2500) return; if (!baja) avisoFuerte = Date.now() + Math.min(3400, Math.max(0, String(txt).length - 45) * 40); /* un aviso largo no lo tapa enseguida la línea del combate */
   const log = document.getElementById('logTxt') || document.getElementById('log'); if (!log) return;
-  const d = document.createElement('div'); d.className = 'linea-log'; d.textContent = txt; d.style.color = col || '#fff';
+  const d = document.createElement('div'); d.className = 'linea-log' + (baja ? ' baja' : ''); d.textContent = junta(txt); d.style.color = col || '#fff';
   log.querySelectorAll('.linea-log').forEach((x) => { x.remove(); });
   log.append(d); const l = log.querySelectorAll('.linea-log'); if (l.length > 2) l[0].remove();
-  setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, 2600);
+  setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, Math.min(6000, 2600 + Math.max(0, String(txt).length - 45) * 40)); /* los largos se quedan más para poder leerlos */
 }
 const _push = S.cofres.push;
 S.cofres.push = function (o) {
@@ -730,17 +780,22 @@ const _criar = criar;
 criar = function (a, b) { if (a.sexo === b.sexo) return aviso('Hace falta un macho y una hembra'); return _criar(a, b); };
 S.jardEl = 'fuego';
 dibujarJardin = function () {
-  if (!fondoJardin || fondoJardin._el !== S.jardEl) { const el = S.jardEl, zj = Object.assign({}, ZONAS[0], { nombre: 'Jardín' }); zj._imgs = CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = () => { im.onerror = null; im.src = `fondos/1-${n}.png`; }; im.src = `fondos/jardin-${n}.png`; }; im.src = `fondos/jardin-${el}-${n}.png`; return { im, vel, n }; }); fondoJardin = crearFondo(zj); fondoJardin._el = el; }
+  if (!window.FONDO_FUERA && (!fondoJardin || fondoJardin._el !== S.jardEl)) { /* en el móvil el fondo es otro: no se bajan estas seis capas */ const el = S.jardEl, zj = Object.assign({}, ZONAS[0], { nombre: 'Jardín' }); zj._imgs = CAPAS_IMG.map(([n, vel]) => { const im = new Image(); im.onerror = () => { im.onerror = () => { im.onerror = null; im.src = `fondos/1-${n}.png`; }; im.src = `fondos/jardin-${n}.png`; }; im.src = `fondos/jardin-${el}-${n}.png`; return { im, vel, n }; }); fondoJardin = crearFondo(zj); fondoJardin._el = el; }
   if (window.FONDO_FUERA) g.clearRect(-8, -8, AN + 16, AL + 16); /* en el móvil el fondo es el bioma de su tipo */ else { g.save(); g.translate(240, 96); g.scale(1.35, 1.35); g.translate(-240, -96); pintarFondo(g, fondoJardin, 0, T, 0, 0); g.restore(); }
   // criadero: cercado a la derecha con los huevos
   const NI = window.MOVIL ? null : imagenArte('jardin-movil/nido.png'), CR = window.MOVIL ? null : imagenArte('ui/criadero.png'); if (window.MOVIL) { /* en el móvil los nidos y los huevos son los del dibujo del jardín */ } else if (NI) g.drawImage(NI, NIDO_X(), SUELO - 40, 96, 64); /* nido nuevo */ else if (CR) g.drawImage(CR, 0, 54, 100, 40); else { g.fillStyle = '#d8b050'; g.fillRect(4, 84, 86, 10); for (let i = 0; i < 70; i++) { const px = 5 + ((i * 37) % 84), py = 83 + ((i * 13) % 10); g.fillStyle = i % 3 ? '#f0d070' : '#b08830'; g.save(); g.translate(px, py); g.rotate(((i * 47) % 10 - 5) / 6); g.fillRect(-3, 0, 6, 1); g.restore(); } g.fillStyle = '#7a5230';
   for (let x = 4; x <= 88; x += 7) g.fillRect(x, 62, 2, 30); g.fillRect(4, 66, 86, 2); g.fillRect(4, 78, 86, 2); }
   if (!window.MOVIL) E.huevos.forEach((hv, i) => pintarHuevo(g, LINEAS[hv.linea].elem, NIDO_X() + 20 + i * 24, 92, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }));
   const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl);
+  const suelto = window.MOVIL && (comiendo > 0 || Date.now() < pelota.hasta); // comiendo o jugando pueden ir por todo el jardín
   ids.forEach((id, i) => {
-    const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: JX0() + 6 + Math.random() * (JX1() - JX0() - 12), vx: 0, t: Math.random() * 3, mimo: -30 }); /* el primer mimo cuenta enseguida */
+    if (window.nidoEclosion && window.MOVIL && S.eclosion && S.eclosion.id === id) { jard[id] = { x: window.nidoEclosion().x, vx: 12, t: 1.4, mimo: -30 }; return; } /* está naciendo: sale andando de su nido */
+    const [ra, rb] = rangoJ(i, ids.length);
+    const c = E.cr[id]; const j = jard[id] || (jard[id] = { x: ra + 6 + Math.random() * (rb - ra - 12), vx: 0, t: Math.random() * 3, mimo: -30 }); /* el primer mimo cuenta enseguida */
+    if (j.x < -900) j.x = ra + 6 + Math.random() * (rb - ra - 12);
     if (j.corral != null) { j.x = 26 + j.corral * 38; j.vx = 0; } else if (j.arrastre) { j.vx = 0; } else { j.t -= 1 / 60; if (j.t <= 0) { j.vx = Math.random() < 0.4 ? 0 : (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10); j.t = 1 + Math.random() * 3; }
-    j.x = lim(j.x + j.vx / 60, JX0(), JX1()); if (j.x <= JX0() || j.x >= JX1()) j.vx = -j.vx; } j.mimo -= 1 / 60;
+    if (window.MOVIL && !suelto && (j.x < ra - 4 || j.x > rb + 4)) { j.vx = j.x < ra ? 26 : -26; j.t = 0.5; j.x += j.vx / 60; } /* ha acabado de comer o de jugar: vuelve andando a su rincón */
+    else { const a = suelto ? JX0() : ra, b = suelto ? JX1() : rb; j.x = lim(j.x + j.vx / 60, a, b); if (j.x <= a || j.x >= b) j.vx = -j.vx; } } j.mimo -= 1 / 60;
     const y = SUELO + 6 - (i % 3) * 4;
     pintarCriatura(g, formaDe(c), j.x, y, j.vx < 0 ? -1.1 : 1.1, T, { anim: j.mimo > 0 ? 'festejo' : j.vx ? 'andar' : null, e: E.grande ? 1 : 0, fase: id });
     if (j.mimo > 0 && Math.random() < 0.15) S.part.push({ x: j.x, y: y - 20, vx: (Math.random() - 0.5) * 10, vy: -25, t: 0.6, col: '#ff6a9a', g: 0 });
@@ -781,17 +836,18 @@ function pintarAuraOscura(c, r) {
   if (Math.random() < 0.7) S.part.push({ x: r.x + (Math.random() - 0.5) * an * 2.4, y: SUELO - Math.random() * hh, vx: (Math.random() - 0.5) * 10, vy: -40 - Math.random() * 40, t: 0.5, col: Math.random() < 0.6 ? '#3a0a4a' : '#ff3a6a', g: 0 });
 }
 
-['iconos/huevo.png', 'ui/burbuja.png', 'iconos/cofre-runa.png', 'efectos/aura-jefe.png', 'efectos/cura.png', 'efectos/escudo.png', 'efectos/potenciar.png', 'efectos/estado.png'].forEach(imagenArte);
+if (!window.ES_WEB) imagenArte('efectos/aura-jefe.png'); /* en el móvil el aura se dibuja por código (golpes.js) */
+['iconos/huevo.png', 'ui/burbuja.png', 'iconos/cofre-runa.png', 'efectos/cura.png', 'efectos/escudo.png', 'efectos/potenciar.png', 'efectos/estado.png'].forEach(imagenArte);
 if (!window.ES_WEB) { for (const elem of Object.keys(ELEMENTOS)) imagenArte(`iconos/huevos/${elem}.png`); for (let r = 0; r < 10; r++) { imagenArte(`iconos/cofre-${r}.png`); if (r < 5) imagenArte(`efectos/aura-${r}.png`); /* las auras 5-9 no existen: se pedían y fallaban */ } for (const id in LINEAS) imagenArte(`sprites/anim/${id}.png`); } /* en el navegador cada imagen se pide cuando hace falta */
 
 // Cría desde el jardín: arrastra dos bichos al cercado. Un clic sin arrastrar los acaricia.
 S.corral = [];
 (() => {
   const esc = document.getElementById('escena'); let drag = null;
-  const xDe = (e) => { const r = esc.getBoundingClientRect(); return ((e.clientX - r.left) * AN) / r.width; };
+  const xDe = (e) => { const r = esc.getBoundingClientRect(); return ((e.clientX - r.left) * AN) / r.width + (window.despJ ? window.despJ() : 0); };
   const cerca = (x) => { let m = null; for (const id in jard) if (E.cr[id] && elemDe(E.cr[id]) === S.jardEl && (!m || Math.abs(jard[id].x - x) < Math.abs(jard[m].x - x))) m = id; return m && Math.abs(jard[m].x - x) < 22 ? m : null; };
-  esc.addEventListener('mousedown', (e) => { if (!S.verJardin) return; const id = cerca(xDe(e)); if (id) drag = { id, x0: xDe(e), mov: false }; else if (xDe(e) < 92) abrirCria(); });
-  document.addEventListener('mousemove', (e) => { if (!drag) return; const x = xDe(e), j = jard[drag.id]; if (Math.abs(x - drag.x0) > 4) drag.mov = true; if (drag.mov) { if (j.corral != null) { S.corral = S.corral.filter((q) => q !== drag.id); j.corral = null; } j.arrastre = true; j.x = lim(x, 8, 470); } });
+  esc.addEventListener('mousedown', (e) => { if (!S.verJardin) return; const id = cerca(xDe(e)); if (id) drag = { id, x0: xDe(e), cx: e.clientX, mov: false }; else if (!window.MOVIL && xDe(e) < 92) abrirCria(); });
+  document.addEventListener('mousemove', (e) => { if (!drag) return; if (window.MOVIL) { if (Math.abs(e.clientX - drag.cx) > 8) drag = null; return; } /* en el móvil arrastrar mueve el mapa, nunca al Kizuna */ const x = xDe(e), j = jard[drag.id]; if (Math.abs(x - drag.x0) > 4) drag.mov = true; if (drag.mov) { if (j.corral != null) { S.corral = S.corral.filter((q) => q !== drag.id); j.corral = null; } j.arrastre = true; j.x = lim(x, 8, 470); } });
   document.addEventListener('mouseup', () => {
     if (!drag) return; const j = jard[drag.id], c = E.cr[drag.id]; j.arrastre = false;
     if (!drag.mov) { if (j.mimo < -25) { c.afinidad = Math.min(100, (c.afinidad || 0) + 2 * (1 + 0.1 * mej('afinidad'))); flotar(j.x, SUELO - 30, '♥ ' + Math.floor(c.afinidad), '#ff8ab0', 12); } j.mimo = 1.5; sucio = true; }
@@ -819,6 +875,7 @@ function motivoNoCria(a, b) {
   return null;
 }
 function criarConCoste(a, b) {
+  if (!a || !b) return; /* doble toque: la pareja ya se ha soltado */
   const no = motivoNoCria(a, b); if (no) return aviso(no);
   const antes = E.huevos.length; criar(a, b);
   if (E.huevos.length > antes) { const m = a.sexo === 'H' ? a : b, p = a.sexo === 'H' ? b : a; E.oro -= costeCria(a); m.criaHasta = ahoraCria() + 24 * 3600 * 1000; p.criaHasta = ahoraCria() + 3600 * 1000; criaP = criaM = null; }
@@ -850,19 +907,21 @@ function premioFase(d) {
     const oa = Math.round(p.oro * 2 * (1 + 0.25 * mej('oro_acto'))), xa = Math.round(200 * nivelProf(d) * (1 + 0.25 * mej('exp_acto'))); E.oro += oa; E.equipo.forEach((id) => darExp(E.cr[id], xa));
     aviso(`¡Acto ${Math.floor(d / PLANTAS_POR_ZONA) + 1} completado! +${fmt(oa)} oro y +${fmt(xa)} exp`, '#ffd36b');
   }
-  if (p.huevo) { const lnH = elige(zonaDe(d).salvajes); E.huevos.push({ linea: lnH, t: tiempoHuevo(lnH) }); aviso('¡Recompensa: un huevo!', '#ffd36b'); }
+  if (p.huevo) { // el primero de la partida nace en 10 minutos y, si puede ser, de una especie que no tengas: así se ve nacer uno en la primera sesión (los demás tardan horas)
+    const primero = d === 9 && !E.dif, Z = zonaDe(d).salvajes, nuevas = primero ? Z.filter((id) => E.dex[id + ':0'] !== 2) : [], lnH = elige(nuevas.length ? nuevas : Z);
+    E.huevos.push(prepararHuevo(primero ? { linea: lnH, t: 600, dur: 600 } : { linea: lnH, t: tiempoHuevo(lnH) })); aviso(primero ? '¡Recompensa: un huevo! Nace en 10 minutos.' : '¡Recompensa: un huevo!', '#ffd36b'); }
   if (p.runa) darRuna(); if (p.objeto) darObjeto(forzarRareza(nivelProf(d) + 2, p.objeto)); if (p.piedra) darPiedra(); if (p.incubadora) E.incubadoras = (E.incubadoras || 0) + 1;
 }
 // ---------- Materiales (para el cubo) ----------
 const MATERIALES = { polvo: { nombre: 'Polvo estelar', col: '#b8c8ff' }, escama: { nombre: 'Escama antigua', col: '#7fd88a' }, nucleo: { nombre: 'Núcleo de poder', col: '#ff8a5a' }, alma: { nombre: 'Fragmento de alma', col: '#ff7a5a' }, llave: { nombre: 'Llave de jefe', col: '#ffb070' } };
 E.materiales = E.materiales || {};
 function darMaterial(c) {
-  const k = c.jefe ? (Math.random() < 0.15 ? 'nucleo' : 'escama') : Math.random() < 0.06 ? 'polvo' : null; if (!k) return;
+  const k = c.jefe ? (Math.random() < 0.15 ? 'nucleo' : 'escama') : Math.random() < 0.06 * (c.parte || 1) ? 'polvo' : null; if (!k) return;
   E.materiales[k] = (E.materiales[k] || 0) + 1; S.cofres.push({ col: MATERIALES[k].col, txt: MATERIALES[k].nombre, t: 3, icono: `iconos/materiales/${k}.png` });
 }
 // ---------- Eclosión animada del huevo ----------
 function dibujarEclosion() {
-  const e = S.eclosion; if (!e) return; e.t += 1 / 60; const x = S.verJardin ? 46 : AN / 2, y = SUELO;
+  const e = S.eclosion; if (!e) return; e.t += 1 / 60; const x = S.verJardin ? mJ(367, 46) : AN / 2, y = SUELO;
   const el = LINEAS[e.linea].elem, tira = imagenArte(`efectos/eclosion/${el}.png`);
   if (tira && e.t < 2.4 && !e.sonido) {
     e.sonido = true;
@@ -883,8 +942,10 @@ function KT() { const z = parseFloat(document.getElementById('franja').style.zoo
 const NACER_DUR = 15; /* 2 s menos de espera tras el nacimiento: el combate empieza antes */
 // Tres huecos para tu equipo a la izquierda y tres para los enemigos a la derecha; el resto queda en medio.
 // En el móvil (vista recortada al centro) el combate va más junto.
-function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 56 : 210 - Math.max(0, i) * 72; }
-function XE(j) { return window.MOVIL ? 410 + Math.max(0, j) * 56 : AN - 210 + Math.max(0, j) * 72; }
+// En el móvil, en dos planos: uno delante y el siguiente detrás, asomando entre los dos. Así caben bastante más grandes.
+const planoDe = (i) => (window.MOVIL && i % 2 ? -15 : 0), pasoPlano = (r, i, dt) => { const p = planoDe(i); r.dy = r.dy == null ? p : r.dy + (p - r.dy) * Math.min(1, dt * 9); };
+function XA(i) { return window.MOVIL ? 350 - Math.max(0, i) * 32 : 210 - Math.max(0, i) * 72; }
+function XE(j) { const sep = S.enemigos.length > 3 ? 0.75 : 1; return window.MOVIL ? 410 + Math.max(0, j) * (S.enemigos[0] && S.enemigos[0].c.jefe ? 50 : sep < 1 ? 27 : 32) : AN - 210 + Math.max(0, j) * 72 * sep; } // cuatro, un poco más juntos para que quepan
 let nacEv = {};
 // Sonidos sintetizados (sin archivos): crujido, temblor, brillo y fanfarria de registro.
 const pistasEclosion = new Map();
@@ -958,7 +1019,7 @@ function dibujarNacimiento() {
 function mostrarRegistro() {
   const L = LINEAS[S.nace], f = L.formas[0], lista = typeof ordenDex === 'function' ? ordenDex() : [L]; let num = 1; for (const x of lista) { if (x === L) break; num += x.formas.length; }
   const cv = typeof retrato === 'function' ? retrato(f) : document.createElement('canvas');
-  const d = document.createElement('div'); d.className = 'registro';
+  const d = document.createElement('div'); d.className = 'registro'; d.style.setProperty('--ct', ELEMENTOS[L.elem].color);
   d.innerHTML = `<div class="reg-cab">¡Nuevo registro en la Kizunadex!</div><div class="reg-cuerpo"></div>`;
   const cu = d.querySelector('.reg-cuerpo'); cu.append(cv); if (window.MOVIL && !cv.classList.contains('perfil-hd')) { let n = 0; const tk = setInterval(() => { const c2 = retrato(f); if (c2.classList.contains('perfil-hd')) { const v = cu.querySelector('canvas'); if (v) v.replaceWith(c2); clearInterval(tk); } else if (++n > 25 || !d.isConnected) clearInterval(tk); }, 200); } /* el retrato HD se pide al momento: si aún no ha llegado, se cambia en cuanto llega (antes se quedaba el dibujo pequeño) */ const info = document.createElement('div');
   info.innerHTML = `<small>#${String(num).padStart(3, '0')}</small><b>${f.nombre}</b><span class="tipo" style="background:${ELEMENTOS[L.elem].color}">${ELEMENTOS[L.elem].nombre}</span>`; cu.append(info);
@@ -967,7 +1028,7 @@ function mostrarRegistro() {
   else { // franja pequeña: la ficha va a tamaño normal, fuera de la escena reducida, apoyada en la franja
     ipcRenderer.send('extra', 100); setTimeout(() => ipcRenderer.send('extra', 0), 7300);
     const rz = document.getElementById('raiz'), fr = document.getElementById('franja').getBoundingClientRect(), rr = rz.getBoundingClientRect(); rz.append(d); d.classList.add('reg-fuera');
-    d.style.setProperty('left', Math.round(Math.min(rr.width - d.offsetWidth - 4, Math.max(4, fr.left - rr.left + fr.width * 0.72 - d.offsetWidth / 2))) + 'px', 'important'); d.style.setProperty('top', 'auto', 'important'); d.style.setProperty('bottom', Math.round(rr.bottom - fr.bottom + 2) + 'px', 'important'); } d.style.setProperty('right', 'auto', 'important'); d.style.setProperty('bottom', 'auto', 'important'); setTimeout(() => d.classList.add('fuera'), 6500); setTimeout(() => d.remove(), 7200);
+    d.style.setProperty('left', Math.round(Math.min(rr.width - d.offsetWidth - 4, Math.max(4, fr.left - rr.left + fr.width * 0.72 - d.offsetWidth / 2))) + 'px', 'important'); d.style.setProperty('top', 'auto', 'important'); d.style.setProperty('bottom', Math.round(rr.bottom - fr.bottom + 2) + 'px', 'important'); } d.style.setProperty('right', 'auto', 'important'); d.style.setProperty('bottom', 'auto', 'important'); const dura = window.MOVIL ? 3600 : 6500; setTimeout(() => d.classList.add('fuera'), dura); setTimeout(() => d.remove(), dura + 700); if (window.MOVIL) { d.style.pointerEvents = 'auto'; d.onclick = () => d.remove(); }
 }
 
 // Rareza máxima según lo avanzado: al principio solo objetos comunes.
@@ -1023,8 +1084,12 @@ setTimeout(pintarCofres, 500);
 // ---------- Jardín: comedero (platos con comida) y pelota para jugar ----------
 const COMIDA_CD = 10 * 60 * 1000, JUEGO_CD = 5 * 60 * 1000, PLATOS = [AN - 96, AN - 70, AN - 44];
 // Zona del jardín según la pantalla: en el móvil solo se ve el centro de la escena (x 190..570), así que todo va ahí.
-function NIDO_X() { return window.MOVIL ? 194 : 0; } function JX0() { return window.MOVIL ? 296 : 104; } function JX1() { return window.MOVIL ? 560 : AN - 16; }
-setInterval(() => { const p = window.MOVIL ? [502, 528, 554] : [AN - 96, AN - 70, AN - 44]; for (let i = 0; i < 3; i++) PLATOS[i] = p[i]; }, 500);
+// En el móvil el jardín es un mapa de varias pantallas: las posiciones son del mapa entero (mundoJ pasa del dibujo a la escena) y cada Kizuna tiene su rincón. Los primeros, junto a la entrada.
+const mJ = (px, si) => (window.mundoJ ? window.mundoJ(px) : si);
+function rangoJ(i, n) { if (!window.MOVIL) return [JX0(), JX1()]; const c = 330 + i * Math.min(400, 2300 / Math.max(1, n)); return [mJ(Math.max(60, c - 220), 296), mJ(Math.min(2820, c + 220), 560)]; }
+function NIDO_X() { return window.MOVIL ? 194 : 0; } function JX0() { return window.MOVIL ? mJ(40, 296) : 104; } function JX1() { return window.MOVIL ? mJ(2840, 560) : AN - 16; }
+const PX0 = () => (window.MOVIL ? mJ(760, 302) : JX0() + 6), PX1 = () => (window.MOVIL ? mJ(1240, 470) : JX1() - 90); // la pelota no sale de la Zona de juego
+setInterval(() => { const p = window.MOVIL ? [-26, 0, 26].map((d) => mJ(1640, 528) + d) : [AN - 96, AN - 70, AN - 44]; for (let i = 0; i < 3; i++) PLATOS[i] = p[i]; }, 500);
 const pelota = { x: AN / 2, y: 0, vx: 0, vy: 0, hasta: 0 };
 let comiendo = 0;
 function hayComida() { return Date.now() - (E.jComida || 0) > COMIDA_CD; }
@@ -1045,14 +1110,14 @@ function pintarPelota() {
     const ids = [...E.equipo, ...E.caja].filter((id) => elemDe(E.cr[id]) === S.jardEl), dt = 1 / 60, jugando = Date.now() < pelota.hasta;
     // física de la pelota
     pelota.vy -= 260 * dt; pelota.y += pelota.vy * dt; pelota.x += pelota.vx * dt; if (pelota.y <= 0) { pelota.y = 0; pelota.vy = Math.abs(pelota.vy) > 30 ? -pelota.vy * 0.55 : 0; pelota.vx *= 0.9; }
-    if (pelota.x < JX0() + 6 || pelota.x > JX1() - 90) { pelota.vx = -pelota.vx * 0.8; pelota.x = lim(pelota.x, JX0() + 6, JX1() - 90); } pelota.vx *= 0.995;
+    if (pelota.x < PX0() || pelota.x > PX1()) { pelota.vx = -pelota.vx * 0.8; pelota.x = lim(pelota.x, PX0(), PX1()); } pelota.vx *= 0.995;
     ids.forEach((id, i) => {
       const j = jard[id]; if (!j || j.arrastre || j.corral != null) return;
       let obj = null;
       if (comiendo > 0) obj = PLATOS[i % 3] + (i >= 3 ? 6 : 0); else if (jugando) obj = pelota.x - (i % 2 ? 12 : -12);
       if (obj == null) return;
       const dx = obj - j.x; j.t = 1;
-      if (Math.abs(dx) > 4) { j.vx = Math.sign(dx) * (jugando ? 46 : 32); }
+      if (Math.abs(dx) > 4) { j.vx = Math.sign(dx) * Math.max(jugando ? 46 : 32, window.MOVIL ? Math.abs(dx) * 0.8 : 0); }
       else { j.vx = 0; if (comiendo > 0) { j.mimo = 0.3; if (Math.random() < 0.08) S.part.push({ x: j.x, y: SUELO - 4, vx: (Math.random() - 0.5) * 20, vy: -20, t: 0.4, col: '#f0c060', g: 60 }); } }
       if (jugando && Math.abs(j.x - pelota.x) < 10 && pelota.y < 6) { pelota.vx = (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 70); pelota.vy = 90 + Math.random() * 60; j.mimo = 0.8; }
     });
@@ -1062,7 +1127,7 @@ function pintarPelota() {
     pintarPelota();
   };
   const esc = document.getElementById('escena');
-  const pos = (e) => { const r = esc.getBoundingClientRect(); return [((e.clientX - r.left) * AN) / r.width, ((e.clientY - r.top) * AL) / r.height]; };
+  const pos = (e) => { const r = esc.getBoundingClientRect(); return [((e.clientX - r.left) * AN) / r.width + (window.despJ ? window.despJ() : 0), ((e.clientY - r.top) * AL) / r.height]; };
   esc.addEventListener('mousedown', (e) => {
     if (!S.verJardin) return; const [x, y] = pos(e);
     if (x > PLATOS[0] - 16 && x < PLATOS[2] + 16 && y > SUELO - 20) {

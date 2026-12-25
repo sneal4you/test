@@ -6,7 +6,7 @@
   const frenteM = document.createElement('canvas'); frenteM.id = 'frenteM'; document.body.append(frenteM); // la capa más cercana a la cámara, por DELANTE de los Kizuna
   const barra = document.createElement('div'); barra.id = 'barraM'; document.body.append(barra);
   const juegoM = document.createElement('div'); juegoM.id = 'juegoM'; juegoM.innerHTML = '<span id="mZona"></span><img id="mClima" alt=""><div id="mBarra"><div class="relleno"></div><div class="marcas"></div></div><span id="mOro"></span><i class="saltoM"></i><button id="bJardinM"></button>'; document.body.append(juegoM);
-  window.FONDO_FUERA = true;
+  window.FONDO_FUERA = true; window.geoM = () => geo; // para golpes.js: dónde cae cada punto de la escena en la pantalla
   const pes = $('pestanas'), panel = $('panel'), fr = $('franja'), elegir = $('elegir');
   let panX = 190; // en el jardín y la liga se ve la mitad de la escena y se desliza con el dedo
   let geo = { top: 0, h: 96, k: 1, x0: RECORTE_X }, vert = null;
@@ -18,35 +18,46 @@
   }, true);
   pes.addEventListener('click', (e) => { if (document.body.classList.contains('movil') && !panelAbierto) { const b = e.target.closest('button'); if (b && !b.classList.contains('bloq')) abrirPanel(true); } });
 
-  { let x = null, px = 0, p0 = 0;
-    fr.addEventListener('touchstart', (e) => { if (vert && (S.verJardin || S.modoLiga)) { x = e.touches[0].clientX; px = panX; p0 = window.panoJ || 0; } }, { passive: true });
-    fr.addEventListener('touchmove', (e) => { if (x == null) return; if (S.verJardin) { window.panoJ = Math.max(0, Math.min(1, p0 - (e.touches[0].clientX - x) / window.innerWidth / 1.5)); return; } panX = Math.max(0, Math.min(380, px - (e.touches[0].clientX - x) / geo.k)); colocar(); }, { passive: true });
-    fr.addEventListener('touchend', () => { x = null; }, { passive: true }); }
   // Jardín: también se desplaza arrastrando con el ratón (y con el dedo fuera de la franja)
   window.addEventListener('contextmenu', (e) => { if (vert) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // mantener pulsado en Android lanza «clic derecho»: vendía el objeto sin preguntar
-  { let x0 = null, p0 = 0, movido = false;
-    document.addEventListener('pointerdown', (e) => { movido = false; /* un arrastre anterior no se come este toque */ if (!vert || !S.verJardin || panelAbierto || (e.target.closest && e.target.closest('button, #panel, #tuto, #pestanas'))) return; x0 = e.clientX; p0 = window.panoJ || 0; movido = false; });
-    document.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6) movido = true; if (movido) window.panoJ = Math.max(0, Math.min(1, p0 - dx / window.innerWidth / 1.5)); });
-    window.addEventListener('pointerup', () => { x0 = null; }, true); /* antes que el bloqueo del tutorial */
+  { let x0 = null, p0 = 0, movido = false, rastro = [];
+    /* El mapa va pegado al dedo (un punto de dedo, un punto de mapa) y al soltar sigue un poco con la velocidad que llevaba. */
+    const anchoJ = () => Math.max(1, 2880 * escJ() - window.innerWidth), tope = (v) => Math.max(0, Math.min(1, v));
+    const tira = (x) => { if (x0 == null) return; const dx = x - x0; if (!movido && Math.abs(dx) > 6) { movido = true; window._tiraJ = true; } if (!movido) return; window.panoJ = tope(p0 - dx / anchoJ()); rastro.push([performance.now(), x]); if (rastro.length > 24) rastro.shift(); };
+    const suelta = () => { if (x0 != null && movido) { const t = performance.now(), R = rastro.filter((r) => t - r[0] < 110), a = R[0], b = R[R.length - 1]; if (R.length > 1 && b[0] > a[0]) { const v = Math.max(-3, Math.min(3, (b[1] - a[1]) / (b[0] - a[0]))); if (Math.abs(v) > 0.08) { window.panoJ = tope((window.panoJ || 0) - (v * 320) / anchoJ()); suaveJ = 0.052; } } } x0 = null; rastro = []; window._dedoJ = window._tiraJ = false; };
+    document.addEventListener('pointerdown', (e) => { movido = false; rastro = []; /* un arrastre anterior no se come este toque */ if (!vert || !S.verJardin || panelAbierto || (e.target.closest && e.target.closest('button, #panel, #tuto, #pestanas') && !e.target.closest('#zonasEsc'))) return; /* también se arrastra empezando sobre un huevo o el botón de una zona */ x0 = e.clientX; p0 = window.panoJ = panoV; /* si aún se deslizaba, se para donde está */ window._dedoJ = true; });
+    document.addEventListener('pointermove', (e) => tira(e.clientX)); document.addEventListener('touchmove', (e) => tira(e.touches[0].clientX), { passive: true, capture: true });
+    window.addEventListener('pointerup', suelta, true); window.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') suelta(); }, true); /* antes que el bloqueo del tutorial; con el dedo, el navegador «cancela» el puntero al empezar a deslizar, pero los touchmove siguen */
+    for (const ev of ['touchend', 'touchcancel']) window.addEventListener(ev, suelta, { passive: true, capture: true });
     document.addEventListener('click', (e) => { if (movido) { movido = false; e.stopPropagation(); e.preventDefault(); } }, true); } // si arrastró, no es un toque
+  // Cámara del combate: encuadra solo a los que luchan. Con un Kizuna se ve casi al doble de tamaño; se abre cuando crece el equipo y se acerca en los jefes.
+  const camC = { an: RECORTE_AN, x0: RECORTE_X };
+  function encuadre() { if (S.fase === 'nacer' || S.fase === 'elegir' || !E.equipo.length) return { an: RECORTE_AN, x0: RECORTE_X }; const jefe = S.enemigos.some((e) => e.c.jefe), m = jefe ? S.enemigos.length : E.prof < 4 && !S.duelo ? 2 : 3, n = S.enemigos.length, izq = XA(E.equipo.length - 1) - 42, der = XE(0) + (jefe ? 50 : 32) * (m - 1) + 42, an = Math.max(205, der - izq); if (n) camC.der = XE(n - 1) + 42; /* el zoom es siempre el mismo, pero el centro sale de los que hay ahora: con un enemigo quedaba un hueco a la derecha */ return { an, x0: (izq + Math.min(der, camC.der || der)) / 2 - an / 2 }; }
+  function moverCamara(dt) { if (!vert || S.verJardin) return; const q = encuadre(), v = S.fase === 'nacer' || S.fase === 'elegir' ? 1 : 1 - Math.pow(0.03, dt); if (Math.abs(q.an - camC.an) + Math.abs(q.x0 - camC.x0) < 0.3) return;
+    camC.an += (q.an - camC.an) * v; camC.x0 += (q.x0 - camC.x0) * v; geo.k = window.innerWidth / camC.an; geo.h = 96 * geo.k; geo.x0 = camC.x0; geo.top = Math.round(geo.sueloY - 81 * geo.k); fr.style.transform = `translate(${(-geo.x0 * geo.k).toFixed(1)}px, ${geo.top}px) scale(${geo.k.toFixed(4)})`; }
+  /* En un móvil no hay versión apaisada: girado, se pide volver a ponerlo en vertical. Y con el teclado abierto la ventana encoge y queda más ancha que alta: sigue siendo vertical (antes pasaba a la versión de PC y no dejaba escribir). */
+  const dedoM = matchMedia('(pointer: coarse)'), giraM = document.createElement('div'); giraM.id = 'giraM'; giraM.innerHTML = '<i></i><b>Gira el móvil</b><span>Kizuna se juega en vertical</span>'; document.body.append(giraM);
+  document.addEventListener('focusout', () => setTimeout(colocar, 350));
+  const segM = document.createElement('div'); segM.id = 'segM'; document.body.append(segM); let seg = segM.offsetHeight; for (const ev of ['resize', 'fullscreenchange', 'pageshow']) window.addEventListener(ev, () => { seg = segM.offsetHeight; }); /* hueco de la cámara: la barra de menús baja esa medida y con ella todo lo demás */
   function colocar() {
-    const m = window.innerHeight > window.innerWidth; window.MOVIL = m; document.body.classList.toggle('movil', m);
+    const alta = window.innerHeight > window.innerWidth, escribe = !alta && vert && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName), girado = !alta && !escribe && dedoM.matches && window.innerHeight < 600; document.body.classList.toggle('girado', girado);
+    const m = alta || escribe || girado; window.MOVIL = m; document.body.classList.toggle('movil', m);
     const raiz = $('raiz');
     if (m !== vert) {
       vert = m;
-      if (m) { document.body.append(pes); document.body.append(elegir); vestirPestanas(); }
-      else { const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.append(pes); fr.append(elegir); fr.style.transform = ''; if (E.equipo.length) pintarPanel(); }
+      if (m) { document.body.append(pes); document.body.append(elegir); if (window.barraMenu) barraMenu(); if (panelAbierto) setTimeout(() => { if (panelAbierto) pintarPanel(); }, 0); /* el menú abierto se rehace con la forma del móvil */ }
+      else { pes._firma = ''; const v = panel.querySelector('.ventana:not(.arcon)'); if (v) v.append(pes); fr.append(elegir); fr.style.transform = ''; if (E.equipo.length) pintarPanel(); }
     }
     if (!m) { window.FONDO_FUERA = false; // horizontal: la franja de siempre (con su fondo), escalada para que quepa
       const w = raiz.offsetWidth || 760, hh = raiz.offsetHeight || 140, k = Math.min(2.5, window.innerWidth / w, (window.innerHeight - 10) / hh);
       Object.assign(raiz.style, { left: '50%', right: 'auto', width: 'max-content', transformOrigin: 'bottom center', transform: 'translateX(-50%) scale(' + k + ')' });
       return;
     }
-    document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin || S.modoLiga, an = ancha ? 380 : RECORTE_AN; if (!ancha) panX = 190; const x0 = ancha ? panX : RECORTE_X;
+    document.body.classList.toggle('jardin', !!S.verJardin); const W = window.innerWidth, H = window.innerHeight, ancha = S.verJardin /* la Liga usa la misma cámara que el resto de combates */, an = ancha ? 380 : camC.an; if (!ancha) panX = 190; const x0 = ancha ? panX : camC.x0;
     // De arriba abajo (en unidades de una pantalla de 720 de ancho): cofres 140, barra de menús 140 y el juego hasta abajo. Un menú abierto ocupa todo lo de debajo de la barra de menús.
-    const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u), juegoH = Math.round(380 * u);
+    const u = W / 720, k = W / an, h = 96 * k, barH = Math.round(140 * u), navH = Math.round(140 * u) + seg, juegoH = Math.round(380 * u);
     document.body.style.setProperty('--barH', '0px'); document.body.style.setProperty('--navH', navH + 'px'); /* sin franja de cofres: la barra de menús va arriba del todo */ document.body.style.setProperty('--u', u);
-    const sueloY = H - Math.round(130 * u), top = Math.round(sueloY - 81 * k);
+    const sueloY = H - Math.max(82, Math.round(130 * u)) /* en pantallas bajas, el aviso de dos líneas tapaba los niveles */, top = Math.round(sueloY - 81 * k);
     geo = { top, h, k, x0, u, sueloY }; { const f = $('filaBotin'); if (f) { ['top', 'bottom', 'left', 'right', 'transform'].forEach((p) => f.style.removeProperty(p)); f.style.setProperty('zoom', (barH * 0.8 / 74).toFixed(3), 'important'); } } $('log').style.setProperty('width', 'auto', 'important');
     fr.style.transform = `translate(${-x0 * k}px, ${top}px) scale(${k})`;
     if (!panelAbierto) { document.body.classList.remove('menu-alto'); const c0 = $('contenido'); if (c0 && c0.style.zoom) c0.style.zoom = ''; }
@@ -54,7 +65,7 @@
     const panTop = navH + (document.body.classList.contains('con-tuto') ? parseFloat(document.body.style.getPropertyValue('--tutoH')) || 0 : 0), panBot = 4; /* con tutorial, el menú acaba encima de su caja */ document.body.style.setProperty('--panTop', panTop + 'px'); document.body.style.setProperty('--panBot', panBot + 'px');
     const jt = navH; Object.assign(juegoM.style, { top: jt + 'px', height: (H - jt) + 'px' }); juegoM.classList.remove('marco'); juegoM.style.visibility = panelAbierto ? 'hidden' : ''; document.body.classList.toggle('menu-lleno', !!panelAbierto); /* con un menú abierto no se ve la batalla */
     // El marco del menú ocupa justo su hueco y se ve entero (las cuatro esquinas); lo que no cabe se desplaza DENTRO del marco.
-    const kb = Math.min(1.6, W / 440), kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
+    const kb = Math.min(1.6, Math.max(W / 440, Math.min(0.936, W / 385))) /* en móviles estrechos no baja tanto: la letra se quedaba en 8 px */, kp = kb, hueco = H - panTop - panBot, v = panel.querySelector('.ventana:not(.arcon)'), extra = panel.querySelector('.ventana.arcon');
     document.body.style.setProperty('--altoV', Math.floor(hueco / kp) + 'px'); // alto exacto del marco del menú (sin zoom)
     panel.classList.toggle('con-extra', !!extra);
     if (Math.abs(kp - (parseFloat(document.body.style.getPropertyValue('--kp')) || 0)) > 0.005) document.body.style.setProperty('--kp', kp.toFixed(3));
@@ -64,7 +75,13 @@
   const fundidoM = document.createElement('div'); fundidoM.id = 'fundidoM'; document.body.append(fundidoM);
   const veloM = document.createElement('div'); veloM.id = 'veloM'; document.body.append(veloM); // con un menú abierto el paisaje se apaga y solo destacan los Kizuna // el fundido al cambiar de fase cubre toda la escena, no solo la franja
   const panos = {}, capasJard = {};
-  let panoV = 0;
+  let panoV = 0, panoF = -1, suaveJ = 0.22; /* suaveJ: lo que se acerca la vista a su sitio en cada fotograma de 60 Hz */
+  /* El mapa del jardín avanza una sola vez por fotograma, lo pida antes el fondo o los Kizuna: así van clavados al suelo y no se retrasan al arrastrar. */
+  const escJ = () => Math.max(geo.u, geo.sueloY / 900, (window.innerHeight - geo.sueloY) / 380);
+  function pasoPano() { const f = document.timeline ? document.timeline.currentTime : performance.now(); if (f === panoF) return; const dt = Math.min(100, Math.max(1, f - panoF)); panoF = f; const pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ, d = pj - panoV; panoV = window._tiraJ || Math.abs(d) < 0.0003 ? pj : panoV + d * (1 - Math.pow(1 - suaveJ, dt / 16.7)); if (panoV === pj) suaveJ = 0.22; }
+  const x0J = () => { const W = window.innerWidth, a = 2880 * escJ(); return Math.round(-(a - W) / 2 - (panoV - 0.5) * (a - W)); };
+  window.despJ = () => { if (!vert || !S.verJardin || !geo.sueloY) return 0; pasoPano(); return -x0J() / geo.k; };
+  window.mundoJ = (px) => 190 + (px * escJ()) / (window.innerWidth / 380); // de un punto del dibujo del jardín a la escena
   // Jardín por capas (de lejos a cerca): cielo, fondo lejano, fondo cercano, camino de los Kizuna y, delante de ellos, el suelo más cercano.
   const PROF_J = [['cielo', 0.6], ['lejos', 0.8], ['medio', 0.92], ['suelo', 1], ['frente', 1]];
   function capasJ(el) { const k = el || 'planta'; let l = capasJard[k]; if (!l) l = capasJard[k] = PROF_J.map(([n, f]) => { const im = new Image(); im.src = `jardin-movil/panorama/${k}/${n}.png`; return [n, im, f]; }); return l.every(([, im]) => im.complete && im.naturalWidth) ? l : null; }
@@ -75,12 +92,13 @@
   const recordar = (M, k, v, tope) => { if (M.get(k) !== v || M.size > 1) { M.delete(k); M.set(k, v); } while (M.size > tope) { const [k0, v0] = M.entries().next().value; M.delete(k0); for (const [, im] of v0) im.src = ''; } };
   const jardHD = new Map(); function jardinHD(el) { const k = el || 'planta'; let l = jardHD.get(k); if (!l) { l = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.onerror = () => { if (im.getAttribute('src')) l.mal = 1; }; im.src = `jardin-hd-w/${k}/${n}.webp`; return [n, im]; }); l.ims = l.map(([, im]) => im); } recordar(jardHD, k, l, 1); jardinHD.mal = !!l.mal; return l.ims.every((im) => im.complete && im.naturalWidth) ? l.ims : null; }
   function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
+  let antesF = performance.now();
   function pintarFondoM() {
-    requestAnimationFrame(pintarFondoM);
+    requestAnimationFrame(pintarFondoM); { const t = performance.now(); moverCamara(Math.min(0.1, (t - antesF) / 1000)); antesF = t; }
     veloM.classList.toggle('on', !!(vert && panelAbierto));
-    fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 ? Math.min(1, S.fundido).toFixed(2) : '0';
+    fundidoM.style.opacity = vert && window.FONDO_FUERA && S.fundido > 0 && !S.verJardin /* la aventura cambia de fase por detrás: el jardín no se apaga */ ? Math.min(1, S.fundido).toFixed(2) : '0';
     if (!vert) { limpiaFrente(); return; }
-    if (panelAbierto && document.body.classList.contains('menu-lleno')) return; // con un menú a pantalla completa el fondo no se ve: no se pinta
+    if (window.escenaTapa || (panelAbierto && document.body.classList.contains('menu-lleno'))) return; // con un menú (o una evolución) a pantalla completa el fondo no se ve: no se pinta
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = Math.min(3, window.devicePixelRatio || 1); // a la resolución real de la pantalla, para que no se vea estirado
     if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
@@ -88,7 +106,7 @@
     if (S.verJardin) { // jardín panorámico de su tipo (2880x1280, suelo a 900): se desplaza con el dedo de la zona del Criadero a la de la Casa
       const jh = jardinHD(S.jardEl), cj = !jh && window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj || jh || !jardinHD.mal ? null : panoramaJ(S.jardEl); /* la imagen entera (1,8 MB) solo si el HD no existe: antes se bajaba siempre mientras llegaba el HD */
       if (!jh && !cj && !jardinHD.mal) { window.FONDO_FUERA = true; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); limpiaFrente(); return; } /* el HD está llegando: un instante de fondo oscuro, sin bajar otro fondo provisional */ /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
-      if (cj || pm || jh) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, pj = window.panoJ = window.panoJ == null ? 0 : window.panoJ; panoV += (pj - panoV) * 0.15;
+      if (cj || pm || jh) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, _p = pasoPano();
         const X = (f) => Math.round(-(ancho - W) / 2 - (panoV - 0.5) * (ancho - W) * f); // cada capa se desplaza según su distancia: el cielo casi nada, el camino entero
         window.panoPt = (px, py) => ({ x: X(1) + px * s, y: y0 + py * s, s }); // de un punto del panorama a la pantalla
         g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
@@ -96,7 +114,7 @@
           const [cielo, muy, fondoJ, suelo] = jh; g.filter = 'brightness(.62) saturate(.85)';
           pintarCapaCombate(g, cielo, -X(0.25) * 0 + (panoV - 0.5) * (ancho - W) * -0.12 - performance.now() * 0.012 * s, s, dpr, W, y0);
           g.drawImage(muy, X(0.8), y0, ancho, 1280 * s); g.drawImage(fondoJ, X(1), y0, ancho, 1280 * s); g.drawImage(suelo, X(1), y0, ancho, 1280 * s);
-          g.filter = 'none'; window.jardinEsHD = true; huevosEnNidos(g); limpiaFrente(); return; }
+          g.filter = 'none'; window.jardinEsHD = true; cartelSuelo(g); huevosEnNidos(g, fondoJ); limpiaFrente(); return; }
         if (!cj) { g.filter = 'brightness(.62) saturate(.85)'; window.jardinEsHD = false; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; huevosEnNidos(g); const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => { fg.filter = 'brightness(.62) saturate(.85)'; fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s); fg.filter = 'none'; }); else limpiaFrente(); return; }
         for (const [n, im, f] of cj) if (n !== 'frente') g.drawImage(im, X(f), y0, ancho, 1280 * s);
         pintaFrente((fg) => { const fr = cj.find(([n]) => n === 'frente'); fg.drawImage(fr[1], X(fr[2]), y0, ancho, 1280 * s); }); return; }
@@ -126,16 +144,68 @@
     pintaFrente((fg) => { if (frenteC) { pintarCapaCombate(fg, frenteC[0], frenteC[1], scale, dpr, W, y0); velar(fg, 0.42); } if (cl) climaCerca(fg, cl, W, H, cam); });
   }
 
-  // Huevos en los nidos del panorama (dos nidos junto al árbol); los de cría primero
-  const NIDOS_P = [[270, 722], [450, 722]];
-  function huevosEnNidos(g) { if (!window.panoPt || typeof pintarHuevo !== 'function') return; const L = E.huevos || [], NP = window.jardinEsHD ? [[285, 858], [450, 858]] : NIDOS_P; L.slice(0, 8).forEach((hv, i) => { const n = NP[i % 2], k = Math.floor(i / 2), p = panoPt(n[0] + (k % 2 ? 26 : -26) * (k > 0 ? 1 : 0) + (k > 1 ? (k - 1) * 14 : 0), n[1] - 4 - k * 6), sc = p.s * 2.4; g.save(); g.translate(p.x, p.y); g.scale(sc, sc); pintarHuevo(g, LINEAS[hv.linea].elem, 0, 0, T, { agita: hv.t < 10 ? 1 : 0, e: 1 }); g.restore(); }); }
+  // Cartel del jardín: clavado en el suelo junto a la entrada, detrás de los Kizuna; se mueve con el mapa como todo lo demás. Se dibuja una vez por tipo y tamaño y se guarda.
+  let cartelHecho = null;
+  function dibujaCartel(el, s, dpr) { // en unidades del panorama: 0,0 = donde se clava
+    const an = 210, al = 172, c = document.createElement('canvas'), k = s * dpr; c.width = Math.ceil(an * k); c.height = Math.ceil(al * k); const q = c.getContext('2d'); q.scale(k, k); q.translate(an / 2, al - 10);
+    const linea = 3.2, caja = (x, y, w, h, r) => { q.beginPath(); q.roundRect(x, y, w, h, r); }, madera = (y, h, a, b) => { const d = q.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, a); d.addColorStop(1, b); return d; };
+    q.lineJoin = 'round'; q.strokeStyle = '#1a1024'; q.lineWidth = linea; q.fillStyle = 'rgba(0,0,0,.35)'; q.beginPath(); q.ellipse(0, 1, 82, 7, 0, 0, 7); q.fill();
+    for (const x of [-68, 56]) { caja(x, -150, 13, 150, 3); q.fillStyle = madera(-150, 150, '#b87a48', '#6b4022'); q.fill(); q.stroke(); q.fillStyle = '#ffffff30'; q.fillRect(x + 3, -146, 2.5, 140); }
+    caja(-95, -140, 190, 78, 12); q.fillStyle = madera(-140, 78, '#e0a869', '#a2683a'); q.fill(); q.stroke(); q.save(); caja(-93, -138, 186, 74, 10); q.clip(); q.fillStyle = '#ffffff40'; q.fillRect(-95, -139, 190, 4); q.strokeStyle = '#7a4a2466'; q.lineWidth = 2; for (const y of [-115, -90]) { q.beginPath(); q.moveTo(-95, y); q.lineTo(95, y); q.stroke(); } q.restore();
+    for (const x of [-87, 87]) for (const y of [-131, -71]) /* en las esquinas: encima de «de» parecía una tilde */ { q.fillStyle = '#5a3418'; q.beginPath(); q.arc(x, y, 2.6, 0, 7); q.fill(); }
+    q.fillStyle = '#17112b'; q.beginPath(); q.arc(-58, -101, 28, 0, 7); q.fill(); q.lineWidth = 3; q.strokeStyle = ELEMENTOS[el].color; q.stroke(); const ic = imagenArte(icoTipo(el)); if (ic) { q.imageSmoothingQuality = 'high'; q.drawImage(ic, -77, -120, 38, 38); }
+    const letra = (t, y, tam, col) => { q.font = `900 ${tam}px "Segoe UI", sans-serif`; const w = q.measureText(t).width; if (w > 112) q.font = `900 ${(tam * 112) / w}px "Segoe UI", sans-serif`; q.fillStyle = 'rgba(255,236,196,.6)'; q.fillText(t, 31, y + 1.6); q.fillStyle = col; q.fillText(t, 31, y); };
+    q.textAlign = 'center'; q.textBaseline = 'middle'; letra('Jardín de', -121, Math.max(19, 11 / s), '#5a3418'); letra(ELEMENTOS[el].nombre, -92, 30, '#2e1808');
+    return { c, an: an * s, al: al * s, pie: 10 * s, lleno: !!ic };
+  }
+  function cartelSuelo(g) { if (!ELEMENTOS[S.jardEl]) return; const p = panoPt(112, 893), dpr = Math.min(3, window.devicePixelRatio || 1), k = S.jardEl + '|' + p.s.toFixed(4) + '|' + dpr; if (!cartelHecho || cartelHecho.k !== k || !cartelHecho.lleno) { cartelHecho = dibujaCartel(S.jardEl, p.s, dpr); cartelHecho.k = k; }
+    const q = cartelHecho, x = p.x - q.an / 2; if (x > innerWidth || x + q.an < 0) return; g.save(); g.imageSmoothingEnabled = true; g.drawImage(q.c, x, p.y - q.al + q.pie, q.an, q.al); g.restore(); }
+  /* Huevos dentro de los dos nidos del dibujo. Delante, los dos que antes nacen, cada uno con su cuenta atrás; detrás asoman los demás. El borde de cada nido se vuelve a pintar encima: así el huevo queda dentro. */
+  const BOCA_NIDO = { a: [[303, 804, 49, 22], [440, 830, 42, 22]], b: [[298, 812, 54, 21], [440, 834, 44, 20]], c: [[290, 825, 51, 23], [442, 832, 43, 21]] }, NIDO_DE = { aire: 'b', fisico: 'b', fuego: 'c', oscuro: 'c', rayo: 'c', tierra: 'c' }; /* centro y radios de la boca, medidos en el dibujo de cada tipo */
+  const nidosJ = () => (window.jardinEsHD ? BOCA_NIDO[NIDO_DE[S.jardEl] || 'a'] : [[270, 700, 44, 18], [450, 700, 44, 18]]);
+  let bordes = { k: '' };
+  function bordeNido(im, i, s, dpr) { const k = S.jardEl + '|' + s.toFixed(4) + '|' + dpr; if (bordes.k !== k) bordes = { k }; if (bordes[i]) return bordes[i];
+    const [cx, cy, rx, ry] = nidosJ()[i], x0 = cx - rx - 4, an = 2 * rx + 8, al = ry + 26, f = im.naturalWidth / 2880, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = Math.ceil(an * s * dpr); c.height = Math.ceil(al * s * dpr); q.scale(s * dpr, s * dpr); q.imageSmoothingQuality = 'high';
+    q.beginPath(); q.moveTo(0, 0); q.lineTo(4, 0); q.ellipse(rx + 4, 0, rx, ry, 0, Math.PI, 0, true); q.lineTo(an, 0); q.lineTo(an, al); q.lineTo(0, al); q.closePath(); q.clip(); q.filter = 'brightness(.62) saturate(.85)'; q.drawImage(im, x0 * f, cy * f, an * f, al * f, 0, 0, an, al);
+    return (bordes[i] = { c, x: x0, y: cy, an, al }); }
+  const oscuros = {}, huevoOscuro = (im, k) => { let c = oscuros[k]; if (!c) { c = oscuros[k] = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(10,5,20,.36)'; q.fillRect(0, 0, 256, 256); } return c; }; /* los de detrás, en sombra */
+  const huevosNidos = () => (S.eclosion ? [null, ...huevosOrden()] : huevosOrden()); /* mientras uno nace, su nido sigue siendo suyo */
+  window.nidoEclosion = () => { const [cx, cy] = nidosJ()[0]; return { x: mundoJ(cx), y: SUELO - ((900 - cy - 4) * escJ()) / (window.innerWidth / 380) }; }; // de dónde sale el Kizuna, en la escena
+  /* El huevo que se abre, dentro de su nido: tiembla, se agrieta, estalla en luz y queda la cáscara. Va en el lienzo del fondo (en el de la escena no cabía entero); el Kizuna que sale lo pinta dibujarEclosion. */
+  function huevoNaciendo(g, x, y, t) { const e = S.eclosion, el = LINEAS[e.linea].elem, col = ELEMENTOS[el].color, cy = y - t * 0.45, u = e.t / 1.3, tira = imagenArte(`efectos-movil/eclosion/${el}.png`), im = tira || imagenArte(`iconos/huevos/${el}.png`);
+    const luz = (r, a, c) => { const q = g.createRadialGradient(x, cy, 2, x, cy, r); q.addColorStop(0, c); q.addColorStop(0.4, col + 'aa'); q.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = q; g.beginPath(); g.arc(x, cy, r, 0, 7); g.fill(); g.globalAlpha = 1; };
+    if (u < 1) { luz(t * (0.55 + u * 0.45), 0.25 + u * 0.6, col); if (!im) return; const sz = im.naturalHeight; g.save(); g.translate(x, y); g.rotate(Math.sin(T * 26) * 0.1 * (0.5 + u)); g.drawImage(im, tira ? Math.min(6, Math.floor(u * 7)) * sz : 0, 0, sz, sz, -t / 2, -t * 0.953, t, t); g.restore(); return; }
+    const cas = imagenArte(`efectos-movil/eclosion/${el}-cascara.png`), v = (e.t - 1.3) / 1.1; if (v < 1) luz(t * (0.6 + v * 1.5), 1 - v, '#ffffff'); if (cas) { g.globalAlpha = lim((3.2 - e.t) / 0.6, 0, 1); g.drawImage(cas, x - t / 2, y - t * 0.953, t, t); g.globalAlpha = 1; } }
+  function huevosEnNidos(g, fondo) { if (!window.panoPt || typeof huevosOrden !== 'function' || !(E.huevos.length || S.eclosion)) return; const L = huevosNidos(), dpr = Math.min(3, window.devicePixelRatio || 1); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    nidosJ().forEach(([cx, cy, rx, ry], i) => { const mios = L.filter((_, j) => j % 2 === i).slice(0, 3), abre = !i && S.eclosion; if (!abre && !mios.some(Boolean)) return; const p = panoPt(cx, cy), s = p.s; if (p.x < -90 || p.x > innerWidth + 90) return;
+      g.fillStyle = 'rgba(12,6,16,.5)'; g.beginPath(); g.ellipse(p.x, p.y + 3 * s, rx * 0.9 * s, ry * 0.85 * s, 0, 0, 7); g.fill();
+      for (let j = mios.length - 1; j >= 0; j--) { const hv = mios[j]; if (!hv) continue; const qe = LINEAS[hv.linea].elem, im = imagenArte(`iconos/huevos/${qe}.png`); if (!im) continue; const t = rx * (j ? 1.95 : 2.35) * s, ag = hv.t < 10 ? Math.sin(T * 22) * 0.13 : Math.sin(T * 1.7 + i * 2 + j) * 0.025;
+        g.save(); g.translate(p.x + (j ? (j === 1 ? -1 : 1) * rx * 0.46 * s : 0), p.y + (j ? ry * 0.45 : ry + 7) * s); g.rotate(ag + (j ? (j === 1 ? -0.16 : 0.16) : 0)); g.drawImage(j ? huevoOscuro(im, qe) : im, -t / 2, -t * 0.953, t, t); g.restore(); } if (abre) huevoNaciendo(g, p.x, p.y + (ry + 7) * s, rx * 2.35 * s);
+      if (fondo) { const b = bordeNido(fondo, i, s, dpr), q = panoPt(b.x, b.y); g.drawImage(b.c, q.x, q.y, b.an * s, b.al * s); } }); g.restore(); }
   // Botones de cada zona, encima de su sitio en el dibujo del jardín
-  const ZONA_P = { cria: [360, 770, 'Criadero'], juego: [990, 720, 'Zona de juego'], almacen: [1960, 830, 'Almacén'], comida: [1640, 830, 'Comedero'], casa: [2500, 760, 'Casa'] };
+  const ZONA_P = { cria: [360, 770, 'Criadero', 'jCriadero'], juego: [990, 720, 'Zona de juego', 'jPelota'], almacen: [1960, 830, 'Almacén', 'jAlmacen'], comida: [1640, 830, 'Comedero', 'jComedero'], casa: [2500, 760, 'Casa', 'jCasa'] };
   const zonasEsc = document.createElement('div'); zonasEsc.id = 'zonasEsc'; document.body.append(zonasEsc);
-  for (const k in ZONA_P) { const b = document.createElement('button'); b.dataset.z = k; b.textContent = ZONA_P[k][2]; zonasEsc.append(b); }
-  zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; if (k === 'cria') abrirCria(); else abrirZona(k); });
+  const zonasB = Object.keys(ZONA_P).map((k) => { const b = document.createElement('button'), im = document.createElement('img'); b.dataset.z = k; im.className = 'j-ico'; im.alt = ''; im.src = ICO_SVG[ZONA_P[k][3]]; b.append(im, ZONA_P[k][2]); zonasEsc.append(b); return b; });
+  /* La chapa con la cuenta atrás de cada nido y, si hay más huevos, un «+3» que lleva al Criadero. */
+  const nidosB = [0, 1].map((i) => { const b = document.createElement('button'); b.className = 'j-nido'; b.dataset.nido = i; b.innerHTML = '<span class="j-chapa"><b></b><i><u></u></i></span>'; b.style.display = 'none'; zonasEsc.append(b); return { b, ch: b.firstChild, t: b.querySelector('b'), u: b.querySelector('u') }; }), otrosB = document.createElement('button'); otrosB.className = 'j-otros'; otrosB.style.display = 'none'; zonasEsc.append(otrosB);
+  zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b === otrosB) return abrirCria(); if (b._hv) return fichaHuevo(b._hv); const k = b.dataset.z; if (k === 'cria') abrirCria(); else if (k) abrirZona(k); });
+  window.kizunaPt = (id) => { const j = jard[id], s = escJ(); return window.MOVIL && j && j.x > -900 && window.panoPt ? panoPt(((j.x - 190) * (window.innerWidth / 380)) / s, 900) : null; }; // dónde pisa un Kizuna del jardín, en la pantalla
+  let nidoT = 0;
+  function colocarHuevos() { const L = E.huevos && typeof huevosOrden === 'function' ? huevosNidos() : [], W = window.innerWidth, ahora = performance.now(), pon = ahora - nidoT > 240; if (pon) nidoT = ahora; const xs = [];
+    const ks = [...E.equipo, ...E.caja].filter((id) => E.cr[id] && elemDe(E.cr[id]) === S.jardEl).map((id) => kizunaPt(id)).filter(Boolean);
+    nidosJ().forEach(([cx, cy, rx, ry], i) => { const n = nidosB[i], hv = L[i]; if (!hv) { if (n.b.style.display !== 'none') { n.b.style.display = 'none'; n.b._hv = null; } return; }
+      if (n.b._hv !== hv || pon) { if (n.b.style.display === 'none') n.b.style.display = ''; n.b._hv = hv; const t0 = n.t._t; ponJ(n.t, tiempoDe(hv)); if (t0 !== n.t._t) n.an = n.ch.offsetWidth; n.u.style.width = (avanceDe(hv) * 100).toFixed(1) + '%'; n.b.classList.toggle('ya', hv.t < 60); }
+      const p = panoPt(cx, cy + ry + 2), an = Math.round(rx * 1.75 * p.s), al = Math.round(rx * 2.15 * p.s); xs[i] = { n, x: p.x, y: p.y, an, al }; n.b.classList.toggle('tras', ks.some((q) => Math.abs(q.x - p.x) < 44)); });
+    if (xs[0] && xs[1]) { const falta = ((xs[0].n.an || 80) + (xs[1].n.an || 80)) / 2 + 5 - (xs[1].x - xs[0].x); if (falta > 0) { xs[0].d = -falta / 2; xs[1].d = falta / 2; } } /* en pantallas estrechas las dos chapas se apartan lo justo */
+    for (const q of xs) if (q && q.x > -30 && q.x < W + 30) { const m = (q.n.an || 80) / 2 + 4; q.d = Math.max(m, Math.min(W - m, q.x + (q.d || 0))) - q.x; } /* y ninguna se corta en el borde */
+    for (const q of xs) if (q) { const st = q.n.b.style; st.left = Math.round(q.x) + 'px'; st.top = Math.round(q.y) + 'px'; st.width = q.an + 'px'; st.height = q.al + 'px'; st.visibility = q.x < -60 || q.x > W + 60 ? 'hidden' : ''; q.n.ch.style.marginLeft = Math.round(q.d || 0) + 'px'; q.n.ch.style.setProperty('--d', Math.round(-q.d || 0) + 'px'); }
+    const mas = L.length - 2; if (mas > 0 && xs[1]) { const p0 = xs[0] || { x: panoPt(nidosJ()[0][0], 0).x, y: xs[1].y }; /* entre los dos nidos: se ve nada más entrar */ if (otrosB.style.display === 'none') otrosB.style.display = ''; if (pon) ponJ(otrosB, '+' + mas); const st = otrosB.style; st.left = Math.round((p0.x + xs[1].x) / 2 + 2) + 'px'; st.top = Math.round((p0.y + xs[1].y) / 2 - xs[1].al * 0.3) + 'px'; st.visibility = xs[1].x > W + 60 || xs[1].x < -90 ? 'hidden' : ''; } else if (otrosB.style.display !== 'none') otrosB.style.display = 'none'; }
+  window.zonaALaVista = (k) => { if (!window.MOVIL || !window.panoPt) return true; const p = panoPt(ZONA_P[k][0], 885); return p.x > 40 && p.x < window.innerWidth - 40; };
+  window.irZonaJ = (k) => { if (!window.MOVIL || !geo.sueloY) return; const W = window.innerWidth, a = 2880 * escJ(), px = typeof k === 'number' ? k : ZONA_P[k][0], hasta = Math.max(0, Math.min(1, (px * escJ() - W / 2) / (a - W))), de = window.panoJ || 0, t0 = performance.now(); // lleva la vista a una zona, despacio
+    const paso = (t) => { const v = Math.min(1, (t - t0) / 900), q = v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; if (window._irZona !== paso) return; window.panoJ = de + (hasta - de) * q; if (v < 1 || (Math.abs(panoV - hasta) > 0.003 && t - t0 < 2200)) requestAnimationFrame(paso); /* hasta que lo que se ve (que llega un poco después) también se para */ else window._irZona = null; }; window._irZona = paso; requestAnimationFrame(paso); };
+  document.addEventListener('pointerdown', () => { window._irZona = null; }, true); /* si el jugador toca, manda él */
   function colocarZonas() { const ver = vert && S.verJardin && !panelAbierto && window.panoPt && S.fase !== 'nacer'; zonasEsc.style.display = ver ? 'block' : 'none'; if (!ver) return;
-    for (const b of zonasEsc.children) { const [px, py0] = ZONA_P[b.dataset.z], py = window.jardinEsHD ? 885 : py0, p = panoPt(px, py); /* en el jardín HD, todos a la altura del camino */ const mw = (b._w || (b._w = b.offsetWidth) || 80) / 2 + 4; /* el ancho se mide una vez: leerlo en cada fotograma forzaba un reflujo por botón */ b.style.left = Math.round(Math.max(mw, Math.min(window.innerWidth - mw, p.x))) + 'px'; b.style.top = Math.round(p.y) + 'px'; /* sin salirse por los bordes */ b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } }
+    for (const b of zonasB) { const [px, py0] = ZONA_P[b.dataset.z], hd = window.jardinEsHD, p = panoPt(px, hd ? 900 : py0); if (hd) p.y += 13; /* en el jardín HD, todos en el camino, justo debajo de los pies: antes tapaban a los Kizuna pequeños */ const mw = (b._w || (b._w = b.offsetWidth) || 80) / 2 + 4; /* el ancho se mide una vez: leerlo en cada fotograma forzaba un reflujo por botón */ b.style.left = Math.round(Math.max(mw, Math.min(window.innerWidth - mw, p.x))) + 'px'; b.style.top = Math.round(p.y) + 'px'; /* sin salirse por los bordes */ b.style.visibility = p.x < -40 || p.x > window.innerWidth + 40 ? 'hidden' : ''; } colocarHuevos(); }
   (function bucleZonas() { requestAnimationFrame(bucleZonas); colocarZonas(); })();
 
   // ---------- Clima: cada bioma tiene los suyos y cambian cada pocos minutos ----------
@@ -149,7 +219,7 @@
     const z = Math.floor((E.prof || 0) / PLANTAS_POR_ZONA) % CLIMA_BIOMA.length, ahora = Date.now();
     if (z !== climaE.zona || ahora > climaE.hasta) { const L = CLIMA_BIOMA[z]; climaE = { zona: z, hasta: ahora + (120 + Math.random() * 120) * 1000, k: Math.random() < 0.35 ? null : L[(Math.random() * L.length) | 0], t0: performance.now() }; }
     if (window.CLIMA_FORZADO !== undefined) climaE.k = window.CLIMA_FORZADO; // para probar
-    const ic = $('mClima'); if (ic) { const src = 'iconos-movil/clima/' + (climaE.k || 'despejado') + '.png'; if (!ic.src.endsWith(src)) ic.src = src; ic.title = climaE.k ? 'Clima: ' + climaE.k : 'Despejado'; }
+    const ic = $('mClima'); if (ic) { const src = ICO_CLIMA[climaE.k || 'despejado']; if (ic.src !== src) ic.src = src; ic.title = climaE.k ? 'Clima: ' + climaE.k : 'Despejado'; }
     return climaE.k;
   }
   window.climaActual = climaActual;
@@ -231,7 +301,7 @@
   requestAnimationFrame(pintarFondoM);
 
   // Botón jardín / aventura en la zona del juego (el jardín es el de tu primer Kizuna; se cambia de tipo desde el propio jardín).
-  setInterval(() => { const b = $('bJardinM'); if (!b) return; const ver = nivDesb('jardin') || S.verJardin || (window.tuto && window.tuto.activo && window.tuto.k === 'jardin'); b.style.display = ver && S.fase !== 'elegir' && S.fase !== 'nacer' ? '' : 'none'; b.textContent = S.verJardin ? '⚔ Aventura' : '🌿 Jardín'; }, 300);
+  setInterval(() => { const b = $('bJardinM'); if (!b) return; const ver = nivDesb('jardin') || S.verJardin || (window.tuto && window.tuto.activo && window.tuto.k === 'jardin'); b.style.display = ver && S.fase !== 'elegir' && S.fase !== 'nacer' ? '' : 'none'; const q = S.verJardin ? 'aventura' : 'jardin'; if (b._q !== q) { b._q = q; b.replaceChildren(h('img', { src: ICO_SVG[q], alt: '' }), S.verJardin ? 'Aventura' : 'Jardín'); } }, 300);
   document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#bJardinM')) { /* también al tocar el icono o el texto de dentro */ if (!S.verJardin && E.equipo.length) S.jardEl = S.jardEl && [...E.equipo, ...E.caja].some((id) => elemDe(E.cr[id]) === S.jardEl) ? S.jardEl : elemDe(E.cr[E.equipo[0]]); S.verJardin = !S.verJardin; if (!S.verJardin && panelAbierto && (pest === "cria" || (window.SOLO_JARDIN || []).includes(pest))) abrirPanel(false); } });
   // Fase y oro en la zona del juego.
   function pintarBarra() {
@@ -255,19 +325,19 @@
 
   // Pestañas con el arte del móvil: fondo según estado e icono de cada sección.
   const ICONOS_M = new Set(['equipo', 'dex', 'mejoras', 'misiones', 'hab', 'mapa', 'cubo', 'runas', 'aldea']);
-  function vestirPestanas() {
-    if (!vert || typeof PEST === 'undefined') return;
-    pes.querySelectorAll('button').forEach((b) => {
-      if (b._vestido) return; b._vestido = 1; const t = b.title || ''; const k = Object.keys(PEST).find((q) => t === PEST[q] || t.startsWith(PEST[q] + ' ·'));
-      if (!ICONOS_M.has(k)) { b.hidden = true; return; }
-      b.classList.remove('arte'); b.classList.add('pm'); b.dataset.k = k;
-      b.setAttribute('aria-label', t);
-      if (b.classList.contains('bloq')) { const nv = b.querySelector('.nv-bloq'); b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }), nv || ''); }
-      else b.replaceChildren(Object.assign(document.createElement('img'), { src: `ui-movil/icono-${k}.png`, className: 'ico-m' }));
-      b.style.removeProperty('background');
-    });
-  }
-  new MutationObserver(vestirPestanas).observe(pes, { childList: true });
+  for (const k in ICO_SVG) document.documentElement.style.setProperty('--i-' + k, `url("${ICO_SVG[k]}")`); // para usarlos también como fondo en interfaz.css
+  /* Los botones se crean una sola vez y después solo cambian de estado. Antes la barra se rehacía entera cada vez que se repintaba un menú (varias veces por segundo luchando): los iconos y sus avisos parpadeaban y desaparecían. */
+  window.barraMenu = function () {
+    if (!vert || typeof PEST === 'undefined' || typeof E === 'undefined') return;
+    const ks = Object.keys(PEST).filter((k) => ICONOS_M.has(k) && ICO_SVG[k] && !(window.SOLO_JARDIN || []).includes(k)).sort((a, b) => (a === 'equipo' ? -1 : b === 'equipo' ? 1 : (NIV_DESB[a] || 99) - (NIV_DESB[b] || 99))), firma = ks.join();
+    if (pes._firma !== firma || pes.children.length !== ks.length) { pes._firma = firma;
+      pes.replaceChildren(...ks.map((k) => { const nv = NIV_DESB[k] || 0; return h('button', { class: 'pm', 'data-k': k, title: PEST[k], onclick: () => { if (desbloqueada(k)) { if (!panelAbierto || pest !== k) elegirPorTarea(k); pest = k; if (panelAbierto) pintarPanel(); else abrirPanel(true); } else aviso(`${PEST[k]}: se desbloquea ${REQ_TXT[k] || 'más adelante'} (vas por la ${Math.floor((faseHist() - 1) / 20) + 1}-${(faseHist() - 1) % 20 + 1})`, '#ffd36b'); } },
+        h('img', { class: 'ico-m', src: ICO_SVG[k], alt: '' }), h('b', { class: 'nv-bloq' }, nv && nv < 999 ? `${Math.floor((nv - 1) / 20) + 1}-${(nv - 1) % 20 + 1}` : '')); })); }
+    const pon = (b, c, si) => { if (b.classList.contains(c) !== si) b.classList.toggle(c, si); };
+    for (const b of pes.children) { const k = b.dataset.k, si = desbloqueada(k), aqui = panelAbierto && k === pest; pon(b, 'bloq', !si); pon(b, 'activo', si && aqui); pon(b, 'nuevo', !!(si && !aqui && E.desb && E.desb[k] === 2)); }
+    if (pes._visto !== (panelAbierto ? pest : '')) { pes._visto = panelAbierto ? pest : ''; if (window.avisosMenu) avisosMenu(); } // al entrar o salir de un menú, sus avisos se ponen al día en el momento
+  };
+  setInterval(() => window.barraMenu(), 300);
 
   // Tarjeta de nuevo registro en la Kizunadex: una cada vez y solo cuando no hay tutorial ni menú en pantalla (antes se montaba con todo).
   if (typeof mostrarRegistro === 'function') { const orig = mostrarRegistro, cola = []; let libreDesde = 0;
@@ -275,7 +345,7 @@
     window.registrosPendientes = () => cola.length > 0;
     setInterval(() => { if (!vert) return;
       for (const v of document.querySelectorAll('.registro')) if (panelAbierto && v._linea) { v.remove(); if (!cola.includes(v._linea)) cola.unshift(v._linea); } // se abre un menú con la tarjeta puesta: se retira y sale entera al cerrarlo (con un tutorial no hace falta: su caja va arriba y la tarjeta en el centro)
-      if (!cola.length) return; const ocupado = panelAbierto || (window.tuto && window.tuto.activo) || window.ESPERA_TOQUE || document.querySelector('.registro, .vuelta');
+      if (!cola.length) return; const ocupado = panelAbierto || (window.tuto && window.tuto.activo) || window.ESPERA_TOQUE || window.escenaViva || (window.nacePendiente && nacePendiente()) /* primero se ve nacer; la tarjeta, después */ || window.vueltaPendiente || document.querySelector('.registro, .vuelta, .desb-vuela'); /* tampoco a la vez que el icono de un menú nuevo */
       if (ocupado) { libreDesde = 0; return; } if (!libreDesde) { libreDesde = Date.now(); return; } if (Date.now() - libreDesde < 700) return; // medio segundo de calma antes de enseñarla
       const antes = S.nace, ln = cola.shift(); S.nace = ln; try { orig(); const nueva = [...document.querySelectorAll('.registro')].pop(); if (nueva) nueva._linea = ln; } finally { if (S.fase !== 'nacer') S.nace = antes; } libreDesde = 0; }, 300); }
   // Cofres arriba, agrupados por grado: una casilla por tipo con su número; al tocarla se abre el más antiguo de ese tipo.
@@ -290,18 +360,13 @@
       const d = document.createElement('div'); d.className = 'cm' + (r === cofreNuevo.r && Date.now() < cofreNuevo.hasta ? ' nuevo' : ''); d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
       const im = document.createElement('img'); im.src = 'iconos-movil/cofres/' + (r === 5 ? 'cofre-mitico' : ICONO_GRADO[r]) + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
       const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
-      d.onclick = () => { // abre todos los cofres de ese grado a la vez; cada objeto sale con su animación, en abanico
+      d.onclick = () => { // abre todos los cofres de ese grado a la vez; la animación, a pantalla completa, está en escenas.js
         if (Date.now() < bloqC) return; const mios = (E.cofresP || []).filter((o) => o.r === r); if (!mios.length) return;
         E.cofresP = E.cofresP.filter((o) => o.r !== r); if (typeof contar === 'function') contar('cofres', mios.length); bloqC = Date.now() + 600;
-        const rc = d.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, n = mios.length; /* centro del cofre en pantalla (la fila se recoloca al quitarlo) */
-        mios.forEach((o, k) => {
-          abrirObjeto(o);
-          const a = document.createElement('div'); a.className = 'sale-objeto'; a.style.setProperty('--c', RAREZAS[o.r].color);
-          const dx = n > 1 ? (k - (n - 1) / 2) * Math.min(26, 160 / n) : 0; a.style.left = (cx + dx) + 'px'; a.style.top = cy + 'px'; a.style.animationDelay = (k * 0.07) + 's'; /* sale del sitio del cofre, en la franja de arriba */
-          const t = document.createElement('small'); t.textContent = n > 1 ? '' : o.nombre; a.append(iconoObjeto(o), t); a.classList.add('sale-fijo'); document.body.append(a); setTimeout(() => a.remove(), 1600 + k * 70);
-        });
-        if (n > 4) aviso(`${n} objetos ${RAREZAS[r].nombre.toLowerCase()}s obtenidos`, RAREZAS[r].color);
-        sucio = true; pintarCofres(); if (panelAbierto) pintarPanel(); pintarCofresM();
+        const n = mios.length, escena = TURBO === 1 && window.escenaCofres ? escenaCofres(r, d.getBoundingClientRect(), mios) : null; /* antes de guardarlos: apunta de dónde sale el cofre y a quién mejora cada objeto */
+        mios.forEach((o) => abrirObjeto(o)); // primero se guardan: la escena solo los enseña
+        if (n > 4) aviso(`${n} objetos ${RAREZAS[r].nombre.toLowerCase().replace(/[aeiou]$/, '$&s').replace(/ú?n$/, (q) => (q === 'ún' ? 'unes' : 'nes')).replace(/l$/, 'les')} obtenidos`, RAREZAS[r].color);
+        sucio = true; pintarCofres(); if (panelAbierto) pintarPanel(); pintarCofresM(); if (escena) escena();
       };
       cofresM.append(d);
     }
@@ -346,6 +411,9 @@
 
   // Cada menú se ve entero sin desplazar: si no cabe, el marco crece hasta la barra de menús y, si aún no cabe, el contenido se encoge.
   let ajustando = false;
+  const hayMas = () => { const c = $('contenido'); if (c) c.classList.toggle('hay-mas', c.scrollHeight - c.clientHeight - c.scrollTop > 6); }; /* difuminado abajo: queda contenido por ver */
+  panel.addEventListener('scroll', hayMas, true);
+  document.addEventListener('click', () => setTimeout(() => { if (vert && !!panelAbierto !== document.body.classList.contains('menu-lleno')) colocar(); }, 0), true); /* al abrir o cerrar un menú se recoloca en el acto: antes quedaba la pantalla en negro un cuarto de segundo */
   function ajustarMenu() {
     const c = $('contenido'); if (ajustando || !c || !vert || !panelAbierto || panel.querySelector('.ventana.arcon')) return;
     const firma = () => pest + '|' + c.scrollHeight + '|' + c.clientHeight + '|' + c.style.zoom + '|' + document.body.classList.contains('con-tuto') + document.body.style.getPropertyValue('--tutoH') + '|' + window.innerWidth + 'x' + window.innerHeight; if (firma() === ultAjuste) return; ajustando = true; // si nada ha cambiado desde el último ajuste, no se rehace (antes se recolocaba todo con cada repintado)
@@ -353,19 +421,24 @@
       c.style.zoom = ''; document.body.classList.remove('menu-alto'); colocar();
       if (c.scrollHeight > c.clientHeight + 2) {
         document.body.classList.add('menu-alto'); colocar();
-        let z = 1; for (let i = 0; i < 10 && c.scrollHeight > c.clientHeight + 2 && z > 0.6; i++) { z = Math.max(0.6, z * Math.max(0.8, Math.min(0.98, c.clientHeight / c.scrollHeight))); c.style.zoom = z.toFixed(3); }
+        const zMin = pest === 'equipo' || pest === 'cubo' ? 1 : Math.min(1, Math.max(0.85, 0.9 / (parseFloat(document.body.style.getPropertyValue('--kp')) || 1))); /* se encoge solo mientras se pueda leer; si aún no cabe, se desplaza por dentro */
+        let z = 1; for (let i = 0; i < 10 && c.scrollHeight > c.clientHeight + 2 && z > zMin; i++) { z = Math.max(zMin, z * Math.max(0.8, Math.min(0.98, c.clientHeight / c.scrollHeight))); c.style.zoom = z.toFixed(3); }
+        if (z < 1 && pest !== 'mapa' && c.scrollHeight > c.clientHeight + 2) c.style.zoom = ''; /* si ni encogido cabe, hay que desplazarse igual: mejor a tamaño normal, que se lea bien */
+        const mp = c.querySelector('canvas.mapa-acto'), caja = mp && mp.parentElement; if (caja) for (let i = 0; i < 4 && c.scrollHeight > c.clientHeight + 1; i++) { const h = caja.offsetHeight, f = Math.max(0.7, (h - (c.scrollHeight - c.clientHeight) - 2) / h) * (parseFloat(caja.style.width) || 100); if (f < 70) break; caja.style.width = f.toFixed(1) + '%'; caja.style.alignSelf = 'center'; caja.style.margin = '0 auto'; } /* el mapa se ve entero: se estrecha un poco */
       }
-    } finally { ajustando = false; ultAjuste = firma(); }
+    } finally { ajustando = false; ultAjuste = firma(); hayMas(); }
   }
   let ultAjuste = '';
   window.ajustarMenu = ajustarMenu;
   { let pend = false; new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarMenu(); }); }).observe(panel, { childList: true, subtree: true }); }
 
   // El combate se dibuja a la resolución real de la pantalla (no a 760x96 ampliado): así se ven los Kizuna en HD
-  { const esc = document.getElementById('escena'); let RES = 1;
+  { const esc = document.getElementById('escena'), cap = document.getElementById('capa'); let RES = 1, TEC = 0;
     const d0 = dibujar; dibujar = function () { const R = vert ? Math.max(2, Math.min(4, Math.round((geo.k || 1) * Math.min(3, window.devicePixelRatio || 1)))) : 1;
-      if (R !== RES || esc.width !== 760 * R) { RES = R; esc.width = 760 * R; esc.height = 96 * R; esc.style.width = '760px'; esc.style.height = '96px'; }
-      g.setTransform(RES, 0, 0, RES, 0, 0); d0(); }; }
+      const X = vert && !S.verJardin && S.fase !== 'nacer' && S.fase !== 'elegir' ? 44 : 0, Rc = vert ? Math.min(3, R) : 2; // X: sitio libre por encima de la escena, para la barra de vida de los que van detrás
+      if (R !== RES || X !== TEC || esc.width !== 760 * R || esc.height !== (96 + X) * R) { RES = window.FINO = R; TEC = X; esc.width = 760 * R; esc.height = (96 + X) * R; cap.width = 760 * Rc; cap.height = (96 + X) * Rc; esc.style.width = '760px';
+        for (const c of [esc, cap]) { c.style.setProperty('height', 96 + X + 'px', 'important'); c.style.setProperty('top', -X + 'px', 'important'); } }
+      g.setTransform(RES, 0, 0, RES, 0, X * RES); go.setTransform(Rc / 2, 0, 0, Rc / 2, 0, X * Rc); if (X) { g.clearRect(0, -X, 760, X); go.clearRect(0, -2 * X, 1520, 2 * X); } d0(); }; }
 
   // Flotar: el combate en una ventanita de vídeo (imagen en imagen) que se ve encima de otras apps.
   { const b = document.createElement('button'); b.id = 'bFlotarM'; b.title = 'Flotar: el juego en una ventanita encima de otras apps'; document.body.append(b); const mix = document.createElement('canvas'); mix.width = 640; mix.height = 360; const mx = mix.getContext('2d'); let vid = null, bucle = null;
@@ -373,7 +446,7 @@
     const pinta = () => { // copia lo que se ve del combate: un recorte 16:9 alrededor del suelo, con todas sus capas
       const W = window.innerWidth, ch = W * 9 / 16, cy = Math.max(0, (geo.sueloY || window.innerHeight * 0.7) - ch * 0.72), kx = mix.width / W;
       mx.fillStyle = '#0e0c16'; mx.fillRect(0, 0, mix.width, mix.height);
-      for (const c of [fondoM, ...fr.querySelectorAll('canvas'), frenteM]) { const r = c.getBoundingClientRect(); if (!r.width || !c.width) continue; try { mx.drawImage(c, r.left * kx, (r.top - cy) * kx, r.width * kx, r.height * kx); } catch (e) {} }
+      for (const c of [fondoM, ...fr.querySelectorAll('canvas'), frenteM, document.getElementById('golpesM')]) { if (!c) continue; const r = c.getBoundingClientRect(); if (!r.width || !c.width) continue; try { mx.drawImage(c, r.left * kx, (r.top - cy) * kx, r.width * kx, r.height * kx); } catch (e) {} }
     };
     b.onclick = async () => {
       try {
@@ -387,7 +460,7 @@
   // Árbol de mejoras: pellizcar con dos dedos acerca o aleja.
   { let d0 = 0, z0 = 1; const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('canvas.cielo')) { d0 = dist(e); z0 = arbolZoom; } }, { passive: true });
-    document.addEventListener('touchmove', (e) => { if (d0 && e.touches.length === 2) { arbolZoom = Math.max(0.2, Math.min(1.6, z0 * dist(e) / d0)); e.preventDefault(); } }, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (d0 && e.touches.length === 2) { arbolZoom = Math.max(ZOOM_TODO, Math.min(1.6, z0 * dist(e) / d0)); e.preventDefault(); } }, { passive: false });
     document.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true }); }
 
   // Las pestañas existen aunque el menú esté cerrado; se rehacen al subir de nivel.
@@ -401,7 +474,7 @@
     // Solo lo que se ve al empezar: la portada, los marcos de la interfaz, el fondo de la zona en la que estás y, si ya tienes partida, las hojas de tu equipo. Lo demás se pide cuando hace falta.
     const zonaN = (() => { try { const i = E.equipo.length ? ZONAS.indexOf(zonaDe(E.prof)) : 0; return i < 0 ? 1 : (i % 10) + 1; } catch (e) { return 1; } })();
     capasMovil(zonaN); /* crea ya las capas HD de esa zona: son las mismas imágenes que luego pinta el juego */
-    const LISTA = [...['ui-movil/portada.jpg', ...['boton', 'boton-on', 'menu-marco', 'menu-cabecera', 'fase', 'oro', 'juego-marco', 'notif-fondo', 'pestana-on', 'pestana-bloq', 'casilla'].map((n) => 'ui-movil/' + n + '.png')].map((src) => { const im = new Image(); im.src = src; return im; }),
+    const LISTA = [...['ui-movil/portada.jpg'].map((src) => /* los marcos ya son CSS: no hay más imágenes de interfaz que esperar */ { const im = new Image(); im.src = src; return im; }),
       ...(biomasHD.get(zonaN) || []).map(([, im]) => im), ...E.equipo.map((id) => E.cr[id]).filter((c) => c && LINEAS[c.linea]).map((c) => { const r = hojaHD(formaDe(c)); imagenArte(r); return ARTE[r]; })];
     let hechas = 0, listo = false; const t0 = Date.now(), barra = t.querySelector('.carga i'), txt = t.querySelector('.toque-txt');
     const avanza = () => { hechas++; barra.style.width = Math.round((hechas / LISTA.length) * 100) + '%'; if (hechas >= LISTA.length) setTimeout(() => { listo = true; t.classList.add('listo'); txt.textContent = 'Toca para empezar'; }, Math.max(0, 1200 - (Date.now() - t0))); };
@@ -410,21 +483,24 @@
     const empezar = () => { if (!window.ESPERA_TOQUE || !listo) return; (window.__acs || []).forEach((c) => c.state === 'suspended' && c.resume()); window.ESPERA_TOQUE = false; t.remove(); (window._colaToque || []).splice(0).forEach((f) => f()); };
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((ev) => t.addEventListener(ev, empezar));
   }
-  colocar(); vestirPestanas(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
+  colocar(); barraMenu(); requestAnimationFrame(() => document.documentElement.classList.remove('pre')); // ya está colocado: se enseña
 
   // Punto rojo en los botones del menú cuando hay algo que hacer dentro (objeto mejor o evolución, estrella pagable, habilidad que subir, misión que cobrar).
-  setInterval(() => { if (!vert || typeof E === 'undefined' || !E.equipo || !E.equipo.length) return; const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean);
+  window.avisosMenu = () => { if (!vert || typeof E === 'undefined' || !E.equipo || !E.equipo.length) return; const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean);
     const cuenta = {
       equipo: () => E.inv.filter((it) => eq.some((c) => (it.nivel || 1) <= c.nivel && it.poder > ((c.eq[it.tipo] || {}).poder || 0))).length + eq.filter((c) => { const q = requisitosEvo(c); return q && q.okNivel && q.okAfin && q.okPiedra; }).length,
       mejoras: () => (typeof NODOS !== 'undefined' && NODOS.some((n) => abiertoNodo(n) && nivelNodo(n) < n.max && E.oro >= costeNodo(n)) ? 1 : 0),
       hab: () => (E.autoHab ? 0 : eq.some((c) => (HABS[elemDe(c)] || []).some((d) => rangoHab(c, d.k) < RANGO_MAX && (E.runas[elemDe(c) + ':' + d.k] || 0) >= costeRuna(rangoHab(c, d.k)))) ? 1 : 0),
       misiones: () => (E.mis ? [...(E.mis.diarias || []), ...(E.mis.semanales || [])].filter((m) => !m.hecha && (E.cuenta[m.k] || 0) - m.base >= m.meta).length : 0),
+      mapa: () => ((E.difMax || 0) > 0 && E.dif !== E.difMax && !E.profD[E.difMax] ? 1 : 0), /* dificultad nueva sin estrenar */
+      aldea: () => (E.aldea && E.aldea.mia && E.aldea.mia.prop ? 1 : 0), /* alguien responde a tu oferta de cambio */
     };
     for (const k in cuenta) { const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) continue; let n = 0; try { n = desbloqueada(k) && !(panelAbierto && pest === k) ? cuenta[k]() : 0; } catch (e) { n = 0; }
-      let p = b.querySelector('.punto'); if (!n) { if (p) p.remove(); continue; } if (!p) { p = document.createElement('i'); p.className = 'punto'; b.append(p); } const t = n > 9 ? '9+' : k === 'equipo' || k === 'misiones' ? String(n) : ''; if (p.textContent !== t) p.textContent = t; } }, 1000);
+      let p = b.querySelector('.punto'); if (!n) { if (p) p.remove(); continue; } if (!p) { p = document.createElement('i'); p.className = 'punto'; b.append(p); } const t = n > 9 ? '9+' : k === 'equipo' || k === 'misiones' ? String(n) : '!'; if (p.textContent !== t) p.textContent = t; } };
+  setInterval(() => window.avisosMenu(), 1000);
 
   // Al volver tras un rato fuera: ventana con lo ganado (el oro sube contando) y Recoger. Espera a que se toque la portada; los tutoriales y la tarjeta de registro esperan a que se cierre.
-  window.mostrarVuelta = (q) => { const ver = () => { if (window.ESPERA_TOQUE || !vert) return setTimeout(ver, 400); document.querySelectorAll('.vuelta, .vuelta-fondo').forEach((x) => x.remove());
+  window.mostrarVuelta = (q) => { window.vueltaPendiente = true; /* hasta que salga, nada más se pone en medio (un huevo nacía encima de la ventana) */ const ver = () => { if (window.ESPERA_TOQUE || !vert) return setTimeout(ver, 400); window.vueltaPendiente = false; document.querySelectorAll('.vuelta, .vuelta-fondo').forEach((x) => x.remove());
       const h_ = Math.floor(q.seg / 3600), m_ = Math.floor((q.seg % 3600) / 60), tiempo = (h_ ? h_ + ' h ' : '') + m_ + ' min' + (q.seg >= 8 * 3600 ? ' (máximo: 8 h)' : '');
       const fondo = document.createElement('div'); fondo.className = 'vuelta-fondo'; const v = document.createElement('div'); v.className = 'vuelta';
       v.innerHTML = `<b class="vt-tit">¡Has vuelto!</b><small>Tu equipo ha seguido luchando ${tiempo}</small>
@@ -441,14 +517,29 @@
   { let vistos = null; const abierto = (k) => E.desb[k] === 2 || (!E.desb[k] && typeof desbloqueada === 'function' && desbloqueada(k)); /* también lo recién abierto que aún no tiene su marca */
     const pendientes = () => (vistos && typeof E !== 'undefined' && E.desb ? [...ICONOS_M].filter((k) => !vistos.has(k) && abierto(k)) : []);
     window._vuelaPend = () => !!(vert && pendientes().length);
-    setInterval(() => { if (!vert || typeof E === 'undefined' || !E.desb) return;
+    setInterval(() => { if (!vert || typeof E === 'undefined' || !E.desb) return; { const v = document.querySelector('.desb-vuela'); if (v) v.style.visibility = panelAbierto ? 'hidden' : ''; } /* si abres un menú mientras vuela, no lo tapa */
       if (!vistos) { vistos = new Set([...ICONOS_M].filter((k) => E.desb[k] || abierto(k))); return; } /* lo que ya estaba abierto al cargar no vuela */
-      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo) || document.querySelector('.vuelta')) return; vistos.add(k); /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
+      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || window.vueltaPendiente || window.escenaViva || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo) || document.querySelector('.vuelta, .desb-vuela, .registro')) return; vistos.add(k); /* de uno en uno */ /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
       const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) return; window._vuelaHasta = Date.now() + 2300; b.classList.add('espera-vuelo');
-      const v = document.createElement('div'); v.className = 'desb-vuela'; v.innerHTML = `<img src="ui-movil/icono-${k}.png" alt=""><b>¡Nuevo!</b><small>${PEST[k]}</small>`; document.body.append(v);
+      const v = document.createElement('div'); v.className = 'desb-vuela'; v.innerHTML = `<img src="${ICO_SVG[k]}" alt=""><b>¡Nuevo!</b><small>${PEST[k]}</small>`; document.body.append(v);
       if (typeof sfx === 'function' && TURBO === 1) sfx('registro');
       setTimeout(() => { const r = b.getBoundingClientRect(), rv = v.querySelector('img').getBoundingClientRect(); v.classList.add('va'); v.style.transform = `translate(${r.left + r.width / 2 - (rv.left + rv.width / 2)}px, ${r.top + r.height / 2 - (rv.top + rv.height / 2)}px) scale(${(r.width / rv.width).toFixed(3)})`; }, 1300);
       setTimeout(() => { v.remove(); const b2 = document.querySelector(`#pestanas button[data-k="${k}"]`) || b; b.classList.remove('espera-vuelo'); b2.classList.remove('espera-vuelo'); b2.classList.add('llega'); setTimeout(() => b2.classList.remove('llega'), 700); }, 2000); }, 300); }
+
+  // Botón y gesto «Atrás» del móvil: cierra lo que haya abierto (ficha, menú, jardín) en vez de salir del juego; en el combate hace falta repetirlo.
+  // Cuatro entradas de más en el historial hacen de guardia y cada «Atrás» gasta una: ficha, menú, jardín y aviso. Se ponen todas al tocar la pantalla, porque el navegador se salta las que se ponen sin un toque de por medio.
+  { const sitio = () => (history.state && history.state.kizuna) || 0; let mio = false;
+    const armar = () => { if (!vert || !dedoM.matches) return; try { for (let n = sitio() + 1; n <= 4; n++) history.pushState({ kizuna: n }, ''); } catch (e) { /* sin historial, «Atrás» sale como siempre */ } };
+    const cierra = () => {
+      if (window.ESPERA_TOQUE) return false; if ((window.tuto && window.tuto.activo) || window.escenaViva || document.querySelector('.vuelta, #intro')) return true; /* un tutorial o una escena no se cortan a medias */
+      const f = [...document.querySelectorAll('.fo-fondo')].pop(); if (f) { f.click(); return true; }
+      const kv = panelAbierto && pest === 'dex' && dexSel && document.querySelector('#contenido .kd-volver'); if (kv) { kv.click(); return true; }
+      if (panelAbierto) { abrirPanel(false); return true; }
+      if (S.verJardin) { $('bJardinM').click(); return true; }
+      return false; };
+    window.addEventListener('pointerup', armar, true);
+    window.addEventListener('popstate', () => { if (mio) { mio = false; return; } if (window.ESPERA_TOQUE) return; if (cierra()) { if (!sitio()) armar(); return; }
+      aviso('Pulsa atrás otra vez para salir', '#ffd36b'); if (sitio()) { mio = true; history.go(-sitio()); } /* al principio del historial: el siguiente «Atrás» sale del juego; si en vez de eso se toca la pantalla, la guardia se vuelve a poner */ }); }
 
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -17,12 +17,12 @@ const contar = (k, n) => { if (typeof nivDesb === 'function' && !nivDesb('mision
 const semanaActual = () => window.DIA_SIM != null ? Math.floor(window.DIA_SIM / 7) : Math.floor(((Date.now() - desfaseLocal()) / 86400000 + 3) / 7); /* la semana cambia el lunes a medianoche de aquí */
 const eventoTipo = () => Object.keys(ELEMENTOS)[semanaActual() % 10];
 { const f = entrarSala; entrarSala = function (cel) {
-  const z = zonaDe(E.prof), orig = z.salvajes, ev = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === eventoTipo());
-  if (Math.random() < 0.35 && ev.length && E.prof >= PLANTAS_POR_ZONA) z.salvajes = ev; /* no en el primer acto: el arranque de un jugador nuevo no depende de la semana (en una semana de Agua el inicial de fuego no pasaba de la 1-15) */ const r = f(cel); z.salvajes = orig; return r; }; }
+  const z = zonaDe(E.prof), orig = z.salvajes, ev = Object.keys(LINEAS).filter((id) => LINEAS[id].elem === eventoTipo() && saleSalvaje(id));
+  if (Math.random() < 0.35 && ev.length && E.prof >= PLANTAS_POR_ZONA && (E.dif || E.prof >= 2 * PLANTAS_POR_ZONA || cel.tipo !== 'jefe')) z.salvajes = ev; /* en el acto 2, los jefes tampoco: con dos Kizuna, una semana en contra lo dejaba atascado; y no en el primer acto: el arranque de un jugador nuevo no depende de la semana (en una semana de Agua el inicial de fuego no pasaba de la 1-15) */ const r = f(cel); z.salvajes = orig; return r; }; }
 
 // ---------- misiones ----------
 const MOLDES_MISION = [
-  { k: 'kills', txt: (n) => `Derrota ${n} enemigos`, d: 120, s: 900 },
+  { k: 'kills', txt: (n) => `Derrota ${n} enemigos`, d: 250, s: 1800 },
   { k: 'jefes', txt: (n) => `Derrota ${n} jefes`, d: 10, s: 80 },
   { k: 'fases', txt: (n) => `Supera ${n} fases nuevas`, d: 2, s: 10 },
   { k: 'runas', txt: (n) => `Gasta ${n} runas en habilidades`, d: 3, s: 25 },
@@ -41,7 +41,7 @@ const hoyM = () => window.DIA_SIM != null ? 'd' + window.DIA_SIM : diaLocal();
 function renovarMisiones() {
   const M = E.mis, usados = {}, mk = (tipo, i) => { const r = rngSem(hashTxt(tipo + (tipo === 'd' ? hoyM() : semanaActual()) + i)), ok = MOLDES_MISION.filter((q) => !(usados[tipo] || []).includes(q.k) && misionPosible(q, Math.max(1, Math.round((tipo === 'd' ? q.d : q.s) * 1.3)))), m = ok[Math.floor(r() * ok.length)] || MOLDES_MISION[0]; (usados[tipo] = usados[tipo] || []).push(m.k); const meta = Math.max(1, Math.round((tipo === 'd' ? m.d : m.s) * 1.3)); /* algo más difíciles que antes */
     return { k: m.k, meta, base: E.cuenta[m.k] || 0, txt: m.txt(meta), premio: tipo === 'd' ? { oro: Math.max(300 + nivelProf(E.prof) * 60, Math.round(oroFaseRef() * 0.25)), xp: 150 } : { oro: Math.max(3000 + nivelProf(E.prof) * 400, Math.round(oroFaseRef() * 1.5)), runas: 3, mat: 'nucleo', xp: 1200 }, hecha: false }; };
-  const malas = (l) => !l || l.length < 5 || new Set(l.map((m) => m.k)).size < l.length || l.some((m) => (m.k === 'duelos' && !desbloqueada('aldea')) || (m.k === 'kills' && m.meta > 1200));
+  const malas = (l) => !l || l.length < 5 || new Set(l.map((m) => m.k)).size < l.length || l.some((m) => (m.k === 'duelos' && !desbloqueada('aldea')) || (m.k === 'kills' && m.meta > 2500));
   if (!M.hechasD && malas(M.diarias) && M.diarias && M.diarias.every((m) => !m.hecha)) M.dia = null; if (!M.hechasS && malas(M.semanales) && M.semanales && M.semanales.every((m) => !m.hecha)) M.semana = null; // solo si aún no se ha cobrado ninguna: antes una sustituta con meta alta reiniciaba la semana entera
   if (M.dia !== hoyM()) { M.dia = hoyM(); M.diarias = [0, 1, 2, 3, 4].map((i) => mk('d', i)); M.hechasD = 0; }
   if (M.semana !== String(semanaActual())) { M.semana = String(semanaActual()); M.semanales = [0, 1, 2, 3, 4].map((i) => mk('s', i)); M.hechasS = 0; }
@@ -77,11 +77,16 @@ function premioPase(n) { // n de 1 a 30
 // ---------- interfaz ----------
 PEST.misiones = 'Misiones';
 { const f = desbloqueada; desbloqueada = function (k) { return k === 'misiones' ? E.profMax >= 2 : f(k); }; }
+const ICO_MISION = { kills: 'aventura', jefes: 'calavera', fases: 'bandera', runas: 'hab', duelos: 'trofeo', crias: 'huevo', cofres: 'cofre', evos: 'evolucion' };
 function pMisiones() {
-  const fila = (m) => h('div', { class: 'linea' }, h('div', null, h('b', null, m.txt), medidor(progreso(m) / m.meta, '#ffd36b'), h('small', { class: 'tenue' }, `${fmt(progreso(m))} / ${fmt(m.meta)} · premio ${fmt(m.premio.oro)} oro${m.premio.runas ? ', ' + m.premio.runas + ' runas y un núcleo' : ''}`)),
-    h('button', { class: !m.hecha && progreso(m) >= m.meta ? 'activo' : '', disabled: m.hecha || progreso(m) < m.meta, onclick: () => { cobrarMision(m); pintarPanel(); } }, m.hecha ? 'Hecha' : 'Cobrar'));
-  const ev = eventoTipo(); // (el pase de temporada se quitó: ya no se construye)
-  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color}` }, h('b', { style: `color:${ELEMENTOS[ev].color}` }, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, E.prof >= PLANTAS_POR_ZONA ? 'Aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.' : 'Desde el acto 2 aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.')),
-    h('h3', null, `Misiones diarias · ${E.mis.hechasD || 0} / ${TOPE_DIA} hoy`), ...E.mis.diarias.filter((m) => !m.hecha).map(fila), (E.mis.hechasD || 0) >= TOPE_DIA || !E.mis.diarias.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de hoy. Mañana salen más.') : null,
-    h('h3', null, `Misiones semanales · ${E.mis.hechasS || 0} / ${TOPE_SEMANA} esta semana`), ...E.mis.semanales.filter((m) => !m.hecha).map(fila), !E.mis.semanales.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de la semana.') : null].filter(Boolean);
+  const fila = (m) => { const p = progreso(m), lista = p >= m.meta;
+    return h('div', { class: 'linea mision' + (lista ? ' lista' : '') }, h('img', { class: 'mi-ico', src: ICO_SVG[ICO_MISION[m.k]] || ICO_SVG.misiones, alt: '' }),
+      h('div', null, h('b', null, m.txt), h('div', { class: 'mi-barra' }, medidor(p / m.meta, lista ? '#6fe08a' : '#ffd36b'), h('span', null, `${fmt(p)} / ${fmt(m.meta)}`)), h('div', { class: 'mi-premio' }, h('img', { src: ICO_SVG.moneda, alt: 'Oro' }), fmt(m.premio.oro), m.premio.runas ? [h('img', { src: ICO_SVG.hab, alt: '' }), m.premio.runas + ' runas'] : null, m.premio.mat ? [h('img', { src: 'iconos/materiales/nucleo.png', alt: '' }), '1 núcleo'] : null)),
+      lista ? h('button', { class: 'activo', onclick: () => { cobrarMision(m); pintarPanel(); } }, 'Cobrar') : h('span', { class: 'mi-pct' }, Math.floor((100 * p) / m.meta) + ' %')); };
+  const ord = (L) => L.filter((m) => !m.hecha).sort((a, b) => (progreso(b) >= b.meta) - (progreso(a) >= a.meta)); // las que ya se pueden cobrar, arriba
+  const cab = (t, n, tope, resto) => h('div', { class: 'mi-cab' }, h('b', null, t), h('small', null, `${n} de ${tope} · ${resto}`));
+  const ev = eventoTipo(), dia = 86400000, man = Math.max(1, Math.round((dia - ((Date.now() - desfaseLocal()) % dia)) / 3600000)), dSem = 7 - (Math.floor((Date.now() - desfaseLocal()) / dia + 3) % 7);
+  return [h('div', { class: 'evento', style: `border-color:${ELEMENTOS[ev].color};color:${ELEMENTOS[ev].color}` }, h('img', { src: icoTipo(ev), alt: '' }), h('div', null, h('b', null, `Evento de la semana: ${ELEMENTOS[ev].nombre}`), h('small', null, E.prof >= PLANTAS_POR_ZONA ? 'Aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.' : 'Desde el acto 2 aparecen más Kizuna de este tipo y sueltan runas extra de su tipo.'))),
+    cab('Diarias', E.mis.hechasD || 0, TOPE_DIA, `nuevas en ${man} h`), ...ord(E.mis.diarias).map(fila), (E.mis.hechasD || 0) >= TOPE_DIA || !E.mis.diarias.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de hoy. Mañana salen más.') : null,
+    cab('Semanales', E.mis.hechasS || 0, TOPE_SEMANA, dSem === 1 ? 'acaban hoy' : `quedan ${dSem} días`), ...ord(E.mis.semanales).map(fila), !E.mis.semanales.some((m) => !m.hecha) ? h('p', { class: 'tenue mini' }, 'Has hecho todas las misiones de la semana.') : null].filter(Boolean);
 }
