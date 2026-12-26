@@ -21,24 +21,25 @@
   // ---------- datos ----------
   const FORMAS = []; for (const L of ordenDex()) L.formas.forEach((f, i) => FORMAS.push({ n: FORMAS.length + 1, L, i, f, el: L.elem })); // una entrada por forma: su sitio es su número
   const estado = (q) => E.dex[q.L.id + ':' + q.i] || 0; // 0 sin ver, 1 visto, 2 conseguido
-  const num = (n) => '#' + String(n).padStart(3, '0'), foto = (L, i) => `sprites-hd-w/perfil/${L.id}-${i + 1}.webp`;
-  const silueta = (L, i) => (window.rutaCuerpo && rutaCuerpo(L.formas[i])) || null, dibujo = (L, i, v) => { const s = v ? null : silueta(L, i); return h('img', { class: s ? 'sil' : '', src: s || foto(L, i), alt: '', draggable: 'false' }); }; // sin descubrir: la sombra de cuerpo entero (los retratos son solo la cabeza, cortada por un lado)
+  { const f = retar; retar = function (j) { f(j); if (j.maz && S.duelo === j) for (const e of S.enemigos) { const k = e.c.linea + ':' + etapaDe(e.c); if (!E.dex[k]) E.dex[k] = 1; } }; } // los rivales de las mazmorras también cuentan como vistos
+  const num = (n) => '#' + String(n).padStart(3, '0'), foto = (L, i, b) => `sprites-hd-w/perfil/${L.id}${b ? '~' : ''}-${i + 1}.webp`; let verBrilla = null; const tieneB = (L) => !!(window.MOVIL && E.brillos && E.brillos[L.id]), conB = (L) => verBrilla === L.id && tieneB(L); /* la ficha puede enseñar los colores del brillante */
+  const silueta = (L, i) => (window.rutaCuerpo && rutaCuerpo(L.formas[i])) || null, dibujo = (L, i, v) => { const s = v ? null : silueta(L, i); return h('img', { class: s ? 'sil' : '', src: s || foto(L, i, conB(L)), alt: '', draggable: 'false' }); }; // sin descubrir: la sombra de cuerpo entero (los retratos son solo la cabeza, cortada por un lado)
   // Medallas de la colección: cada una da un 3 % de daño y de vida a todos tus Kizuna, para siempre (BONO_MEDALLA, en juego.js).
   const HITOS = [[10, 'bronce', '#ffd3a8', '#a95f2a'], [25, 'plata', '#ffffff', '#8b99bf'], [50, 'oro', '#fff4ac', '#ec9a1a'], [75, 'diamante', '#d9fcff', '#2f9fdc'], [FORMAS.length, 'Kizuna', '#ffd9fb', '#a63df0']];
   window.medallasDex = () => { let n = 0; for (const q of FORMAS) if (E.dex[q.L.id + ':' + q.i] === 2) n++; return HITOS.filter(([m]) => n >= m).length; }; verStats++; // al cargar, las estadísticas aún no las contaban
   const premio = (n) => `+${Math.round(n * BONO_MEDALLA * 100)}\u00a0% de daño y vida`;
-  // Dónde vive cada especie: se le pregunta al propio juego (aplicarEspecies) en cada dificultad y se deja todo como estaba. Cada sitio es [dificultad, acto, si puede salir de jefe].
+  // Dónde vive cada especie: se le pregunta al propio juego (aplicarEspecies) en cada dificultad y se deja todo como estaba. Cada sitio es [dificultad, acto].
   let sitios = null;
   function viveEn(id) {
     if (!sitios) {
       sitios = {}; const dif = E.dif, antes = ZONAS.map((z) => [z.salvajes, z.tipo]);
-      try { for (let d = 0; d < DIFS.length; d++) { E.dif = d; aplicarEspecies(); for (let a = 0; a < 10; a++) { const S0 = ZONAS[a].salvajes, tres = S0.filter((x) => LINEAS[x].formas.length >= 3); for (const x of S0) (sitios[x] = sitios[x] || []).push([d, a, !tres.length || tres.includes(x)]); } } }
+      try { for (let d = 0; d < DIFS.length; d++) { E.dif = d; aplicarEspecies(); for (let a = 0; a < 10; a++) { for (const x of ZONAS[a].salvajes) (sitios[x] = sitios[x] || []).push([d, a]); } } }
       finally { E.dif = dif; ZONAS.forEach((z, i) => { [z.salvajes, z.tipo] = antes[i]; }); }
     }
     return sitios[id] || [];
   }
   const tramoDe = (L) => (INICIALES.includes(L.id) ? 0 : 1 + Math.min(...viveEn(L.id).map(([d]) => d), DIFS.length - 1)); // los iniciales van aparte; los demás, por la dificultad en la que viven
-  const suyos = (L) => [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => c && c.linea === L.id);
+  const deViaje = () => (E.expe || []).flatMap((q) => (q ? q.ids : [])), suyos = (L) => [...E.equipo, ...E.caja, ...deViaje()].map((id) => E.cr[id]).filter((c) => c && c.linea === L.id);
 
   // ---------- estado del menú (dura mientras está abierto) ----------
   let raiz = null, lista, filtros, filaTipos, ficha, hoja, sel = 0 /* número de la ficha abierta */, tocada = 0 /* por cuál se entró */, posLista = 0, posHoja = 0, firmaL = '', firmaT = '';
@@ -73,10 +74,10 @@
   function bordes() { const f = filaTipos, x = f.scrollLeft; f.classList.toggle('kd-antes', x > 6); f.classList.toggle('kd-sigue', f.scrollWidth - f.clientWidth - x > 6); } // la fila de tipos se difumina por el lado en el que quedan más
   function filtrar(x) { Object.assign(filtro, x); ponLista(); lista.scrollTop = Math.min(lista.scrollTop, R.cab.offsetHeight + 10); posLista = lista.scrollTop; } // los resultados se ven desde el primero, con los filtros en su sitio
   function ponLista() {
-    const est = FORMAS.map(estado), firma = est.join('') + filtro.estado + filtro.tipo + (E.difMax || 0); if (firma === firmaL) return; firmaL = firma;
+    const est = FORMAS.map(estado), firma = est.join('') + filtro.estado + filtro.tipo + (E.difMax || 0) + '|' + Object.keys(E.brillos || {}).length; if (firma === firmaL) return; firmaL = firma;
     const total = FORMAS.length, tengo = est.filter((v) => v === 2).length, solo = est.filter((v) => v === 1).length, k = HITOS.filter(([n]) => tengo >= n).length, sig = HITOS[k], gris = medalla('#9a8cca', '#57498c', '#d8cdf6');
     R.tengo.textContent = tengo; R.vistos.textContent = tengo + solo; R.iT.style.width = (tengo / total) * 100 + '%'; R.iV.style.width = ((tengo + solo) / total) * 100 + '%';
-    R.falta.replaceChildren(!sig ? '¡La tienes completa!' : `A ${sig[0] - tengo} de ${sig[0] === total ? 'completarla' : 'la medalla de ' + sig[1]}`, h('span', { class: 'kd-premio' + (k ? ' si' : '') }, k ? `Tus medallas: ${premio(k)}` : `Cada medalla: ${premio(1)}`));
+    R.falta.replaceChildren(!sig ? '¡La tienes completa!' : `A ${sig[0] - tengo} de ${sig[0] === total ? 'completarla' : 'la medalla de ' + sig[1]}`, h('span', { class: 'kd-premio' + (k ? ' si' : '') }, k ? `Tus medallas: ${premio(k)}` : `Cada una: ${premio(1)}`));
     HITOS.forEach(([, , a, b], j) => { const x = R.hitos[j], si = j < k; x.im.src = si ? medalla(a, b) : gris; x.nodo.className = 'kd-hito' + (si ? ' si' : j === k ? ' sig' : ''); });
     R.medalla.src = k ? medalla(HITOS[k - 1][2], HITOS[k - 1][3]) : gris; R.cab.classList.toggle('llena', !sig);
     const cu = { todos: total, tengo, vistos: solo, faltan: total - tengo - solo }; for (const x of R.est) { x.n.textContent = cu[x.k]; x.nodo.classList.toggle('on', filtro.estado === x.k); }
@@ -84,7 +85,7 @@
     if (firmaT !== String(filtro.tipo)) { firmaT = String(filtro.tipo); const x = R.tipos.find((y) => y.k === filtro.tipo).nodo; if (x.offsetWidth) filaTipos.scrollTo({ left: x.offsetLeft - filaTipos.offsetLeft - (filaTipos.clientWidth - x.offsetWidth) / 2, behavior: 'smooth' }); } // el elegido se lleva al centro de la fila
     FORMAS.forEach((q, j) => { const c = cartas[j], v = est[j], si = pasa(q, v);
       if (c._v !== v) { c._v = v; c.className = 'kd-carta ' + ['nada', 'visto', 'tengo'][v]; c._nom.textContent = v ? q.f.nombre : '???'; { const s = v ? null : silueta(q.L, q.i); c._foto.classList.toggle('sil', !!s); c._foto.classList.remove('ya'); c._foto.src = s || foto(q.L, q.i); } c.setAttribute('aria-label', `${v ? q.f.nombre : 'Sin descubrir'}, número ${q.n}, ${['sin ver', 'visto', 'conseguido'][v]}`); }
-      if (c._si !== si) { c._si = si; c.hidden = !si; } });
+      c.classList.toggle('kd-br', tieneB(q.L)); if (c._si !== si) { c._si = si; c.hidden = !si; } });
     for (const t of tramos) { const suyas = t.suyas.filter((q) => !filtro.tipo || q.el === filtro.tipo), n = suyas.filter((q) => est[q.n - 1] === 2).length, d = t.t - 1; t.nodo.hidden = !t.suyas.some((q) => cartas[q.n - 1]._si); t.cuenta.textContent = `${n} / ${suyas.length}`; t.nodo.classList.toggle('lleno', n === suyas.length); t.nodo.classList.toggle('cerrado', d > (E.difMax || 0));
       const v = t.t ? null : viveEn(INICIALES[0])[0]; t.nota.textContent = !t.t ? `Eliges uno al empezar${v ? `; el resto, en ${DIFS[v[0]].n}, acto ${v[1] + 1}` : ''}.` : d > (E.difMax || 0) ? `Se abre al completar el acto 10 en ${DIFS[d - 1].n}.` : ''; }
     const hay = tramos.some((t) => !t.nodo.hidden); R.nada.hidden = hay; if (!hay) { const ti = filtro.tipo ? ' de ' + ELEMENTOS[filtro.tipo].nombre : '', T0 = { tengo: ['Todavía no tienes ninguno' + ti, 'Vence a los jefes: a veces se unen a ti.'], vistos: ['Nada por aquí', 'Los que veas en combate y aún no tengas saldrán en esta lista.'], faltan: ['¡Los has visto todos' + ti + '!', 'No queda ninguno por descubrir.'], todos: ['Nada por aquí', ''] }[filtro.estado]; R.nada.children[1].textContent = T0[0]; R.nada.children[2].textContent = T0[1]; }
@@ -116,7 +117,7 @@
     ficha.addEventListener('click', (e) => { if (Date.now() - fin < 350) { e.stopPropagation(); e.preventDefault(); } }, true); // el final de un deslizamiento no es un toque
   }
   function ver(n, dir) {
-    sel = n; const q = FORMAS[n - 1]; dexSel = q.L.id; ficha._b = false; ficha.classList.remove('bajado'); ponerAlDia(); hoja.scrollTop = posHoja = 0; /* ya a la vista: escondida no hace caso */
+    sel = n; const q = FORMAS[n - 1]; dexSel = q.L.id; if (window.EFE && estado(q)) EFE.voz(q.L.id, { et: q.i }); /* su voz, como en las enciclopedias de siempre */ ficha._b = false; ficha.classList.remove('bajado'); ponerAlDia(); hoja.scrollTop = posHoja = 0; /* ya a la vista: escondida no hace caso */
     hoja.classList.remove('de-1', 'de1', 'suelta'); if (dir) { void hoja.offsetWidth; hoja.classList.add('de' + dir); }
     for (const d of [1, -1]) { const v = vecino(d); if (v) { new Image().src = foto(v.L, v.i); new Image().src = paisaje(v.el); } } // los de al lado, ya pedidos
   }
@@ -134,19 +135,20 @@
     const q = FORMAS[sel - 1], v = estado(q), { L, f, el } = q, Q = ELEMENTOS[el], vistas = L.formas.map((_, i) => E.dex[L.id + ':' + i] || 0), nom = v ? f.nombre : '???', S1 = R.sec;
     if (ficha._v !== el + v) { ficha._v = el + v; ficha.style.setProperty('--c', Q.color); ficha.style.setProperty('--k', Q.claro); ficha.dataset.v = v; }
     poner(R.fijo, q.n + '|' + v, () => [h('span', null, num(q.n)), h('b', null, nom)]);
-    poner(R.heroe, q.n + '|' + v, () => [
+    poner(R.heroe, q.n + '|' + v + '|' + tieneB(L) + conB(L), () => [
       h('div', { class: 'kd-paisaje', style: `background-image:url(${paisaje(el)})` }), h('div', { class: 'kd-velo' }),
       h('div', { class: 'kd-motas m-' + MOTAS[el] }, Array.from({ length: 11 }, (_, i) => h('i', { style: `background-image:url("${icoTipo(el)}");left:${(i * 37 + 9) % 96}%;top:${(i * 53 + 14) % 78}%;--t:${13 + ((i * 7) % 12)}px;animation-duration:${(3.6 + ((i * 5) % 7) * 0.55).toFixed(2)}s;animation-delay:${(-i * 0.83).toFixed(2)}s` }))),
       h('div', { class: 'kd-datos' }, h('span', { class: 'kd-n' }, num(q.n)), h('span', { class: 'kd-t' }, ico(icoTipo(el)), Q.nombre)), h('b', { class: 'kd-nombre' + (nom.length > 9 ? ' largo' : '') }, nom),
       h('div', { class: 'kd-figura' }, h('i', { class: 'halo' }), h('i', { class: 'sombra' }), dibujo(L, q.i, v)),
       h('span', { class: 'kd-sello' }, ico(v === 2 ? DIB.ok : v ? DIB.ojo : DIB.lupa), v === 2 ? 'Conseguido' : v ? 'Visto, aún no lo tienes' : 'Sin descubrir'),
+      tieneB(L) ? boton('kd-brilla' + (conB(L) ? ' on' : ''), () => { verBrilla = conB(L) ? null : L.id; ponFicha(); }, ico(ICO_SVG.brillo), 'Brillante') : null,
       boton('kd-pasa ant', () => mover(-1), ico(ICO_SVG.izq)), boton('kd-pasa sig', () => mover(1), ico(ICO_SVG.der))]);
     poner(S1.historia.caja, L.id + '|' + !!v, () => [h('p', null, v ? L.historia || `Criatura de tipo ${Q.nombre.toLowerCase()}.` : 'Nadie sabe mucho de él todavía. Cuando lo veas en combate, su historia quedará apuntada aquí.')]);
     // evolución: cada forma y lo que pide cada paso
     poner(S1.evo.extra, L.formas.length, () => [L.formas.length > 1 ? `${L.formas.length} formas` : null]);
-    poner(S1.evo.caja, L.id + '|' + q.i + '|' + vistas.join(''), () => (L.formas.length === 1 ? [h('p', null, 'No evoluciona: es único tal como es.')] : [
+    poner(S1.evo.caja, L.id + '|' + q.i + '|' + vistas.join('') + conB(L), () => (L.formas.length === 1 ? [h('p', null, 'No evoluciona: es único tal como es.')] : [
       h('div', { class: 'kd-cadena n' + L.formas.length }, L.formas.map((x, k) => [
-        k ? h('div', { class: 'kd-paso' }, h('span', null, 'Nv. ' + (x.nivel || EVO[k - 1])), h('span', null, ico(ICO_SVG.corazon), AFIN_EVO[k]), h('span', null, ico(`iconos/piedras/${el}.png`, 'kd-i piedra'), 1), ico(ICO_SVG.der, 'kd-fl')) : null,
+        k ? h('div', { class: 'kd-paso' }, h('span', null, 'Nv. ' + (x.nivel || EVO[k - 1])), h('span', null, ico(ICO_SVG.corazon), afinEvo(k)), h('span', null, ico(`iconos/piedras/${el}.png`, 'kd-i piedra'), 1), ico(ICO_SVG.der, 'kd-fl')) : null,
         boton('kd-eslabon ' + ['nada', 'visto', 'tengo'][vistas[k]] + (k === q.i ? ' aqui' : ''), () => { if (k !== q.i) ver(q.n - q.i + k, k > q.i ? 1 : -1); }, h('i', null, dibujo(L, k, vistas[k])), h('b', null, vistas[k] ? x.nombre : '???'))])),
       pie(`Cada paso pide nivel, amistad y una piedra de tipo ${Q.nombre}. Con 60 de amistad evoluciona antes; con 100, mucho antes.`)]));
     // dónde vive y cómo se consigue
@@ -156,17 +158,17 @@
       h('div', { class: 'kd-sitios' }, vive.map(([, a]) => h('div', { class: 'kd-sitio', style: `background-image:url(ui-movil/biomas/${a + 1}.webp)` }, h('span', null, 'Acto ' + (a + 1)), h('b', null, ZONAS[a].nombre)))),
       cerrada ? pie(`La dificultad ${DIFS[dif].n} se abre al completar el acto 10 en ${DIFS[dif - 1].n}.`) : null,
       INICIALES.includes(L.id) ? pie('Es uno de los cuatro iniciales: eliges uno al empezar y a los demás los encuentras aquí.') : vive.some(([, a]) => a === suBioma) ? null : pie(`A veces asoma también por ${ZONAS[suBioma].nombre}, el bioma del tipo ${Q.nombre}.`),
-      v === 2 ? null : pie(q.i ? (vistas.slice(0, q.i).includes(2) ? 'Para conseguir esta forma, haz evolucionar al que ya tienes.' : 'Esta forma llega al evolucionar: antes necesitas a su primera forma.') : vive.some((x) => x[2]) ? 'Para conseguirlo, vence a los jefes de sus actos: a veces se unen a ti. También sale de huevos de recompensa y en los Cambios de la Aldea.' : 'Para conseguirlo, busca en los huevos de recompensa de sus actos, en la Guarida del Jefe y en los Cambios de la Aldea.', 'pista')]);
+      v === 2 ? null : pie(q.i ? (vistas.slice(0, q.i).includes(2) ? 'Para conseguir esta forma, haz evolucionar al que ya tienes.' : 'Esta forma llega al evolucionar: antes necesitas a su primera forma.') : 'Para conseguirlo, vence a los jefes de sus actos: a veces se unen a ti. También sale de huevos de recompensa y en los Cambios de la Aldea.' /* cualquiera de sus especies puede ser el jefe, también las de una o dos formas */, 'pista')]);
     // contra quién va bien y contra quién mal
     const lado = (clase, dib, t, sub, L2) => h('div', { class: 'kd-lado ' + clase }, h('div', { class: 'kd-l-t' }, ico(dib), h('b', null, t)), h('div', { class: 'kd-l-s' }, sub), L2.map((x) => h('span', { style: `--c:${ELEMENTOS[x].color}` }, ico(icoTipo(x)), ELEMENTOS[x].nombre)));
     poner(S1.tipos.caja, el, () => [h('div', { class: 'kd-lados' }, lado('f', DIB.fuerte, 'Fuerte contra', 'les hace doble daño', FUERTE[el]), lado('d', DIB.debil, 'Débil contra', 'le hacen doble daño', Object.keys(FUERTE).filter((x) => FUERTE[x].includes(el))))]);
     // los tuyos, de toda la especie: primero los del equipo y después los mejores
-    const enEq = (c) => E.equipo.includes(c.id), mios = suyos(L).sort((a, b) => enEq(b) - enEq(a) || b.nivel - a.nivel || sumaGenes(b) - sumaGenes(a)), TOPE = 5; { const no = !mios.length && v < 2; if (S1.mios.nodo.hidden !== no) S1.mios.nodo.hidden = no; }
-    poner(S1.mios.caja, L.id + '|' + mios.map((c) => [c.id, c.nivel, etapaDe(c), sumaGenes(c), enEq(c), evoLista(c)].join()).join('/'), () => (!mios.length ? [h('p', null, 'Ahora mismo no tienes ninguno.')] : [
+    const viaje = deViaje(), enEq = (c) => E.equipo.includes(c.id), mios = suyos(L).sort((a, b) => enEq(b) - enEq(a) || b.nivel - a.nivel || sumaGenes(b) - sumaGenes(a)), TOPE = 5; { const no = !mios.length && v < 2; if (S1.mios.nodo.hidden !== no) S1.mios.nodo.hidden = no; }
+    poner(S1.mios.caja, L.id + '|' + mios.map((c) => [c.id, c.nivel, etapaDe(c), sumaGenes(c), enEq(c), viaje.includes(c.id), evoLista(c)].join()).join('/'), () => (!mios.length ? [h('p', null, 'Ahora mismo no tienes ninguno.')] : [
       h('div', { class: 'kd-tres' }, [['Tienes', mios.length], ['Mejor nivel', Math.max(...mios.map((c) => c.nivel))], ['Mejores genes', Math.max(...mios.map(sumaGenes))]].map(([t, n]) => h('div', null, h('b', null, n), h('span', null, t)))),
-      mios.slice(0, TOPE).map((c) => h('div', { class: 'kd-mio' + (enEq(c) ? ' eq' : '') }, h('i', null, h('img', { src: foto(L, etapaDe(c)), alt: '', draggable: 'false' })), h('div', null, h('b', null, `${nombreDe(c)} ${c.sexo === 'H' ? '♀' : c.sexo === 'M' ? '♂' : ''}`), h('span', null, `Nivel ${c.nivel} · genes ${sumaGenes(c)}`), evoLista(c) ? h('span', { class: 'ya' }, 'Ya puede evolucionar') : null),
-        enEq(c) ? boton('kd-ir', () => { selId = c.id; pest = 'equipo'; pintarPanel(); }, 'Ver ficha') : h('em', null, 'En el jardín'))),
-      mios.length > TOPE ? pie(`Y ${mios.length - TOPE} más en el jardín.`) : null]));
+      mios.slice(0, TOPE).map((c) => h('div', { class: 'kd-mio' + (enEq(c) ? ' eq' : '') }, h('i', null, h('img', { src: foto(L, etapaDe(c), c.brilla), alt: '', draggable: 'false' })), h('div', null, h('b', null, `${nombreDe(c)} ${c.sexo === 'H' ? '♀' : c.sexo === 'M' ? '♂' : ''}`), h('span', null, `Nivel ${c.nivel} · genes ${sumaGenes(c)}`), evoLista(c) ? h('span', { class: 'ya' }, 'Ya puede evolucionar') : null),
+        enEq(c) ? boton('kd-ir', () => { selId = c.id; pest = 'equipo'; pintarPanel(); }, 'Ver ficha') : h('em', null, viaje.includes(c.id) ? 'De expedición' : 'En el jardín'))),
+      mios.length > TOPE ? pie(`Y ${mios.length - TOPE} más.`) : null]));
     // habilidades de su tipo
     poner(S1.hab.extra, el, () => ['de ' + Q.nombre]);
     poner(S1.hab.caja, el, () => [h('p', { class: 'kd-rasgo' }, h('b', null, `Rasgo de ${Q.nombre}: `), RASGO_TIPO[el].txt[0].toLowerCase() + RASGO_TIPO[el].txt.slice(1) + '.'),

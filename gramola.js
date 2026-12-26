@@ -1,0 +1,16 @@
+// Hoja de sonido (26-12-2026): se abre con el botón del altavoz. Encender o apagar, volumen de la música y de los efectos, y la Gramola para escuchar cualquier canción del juego.
+(() => {
+  if (!window.BSO) return;
+  const D = BSO; let caja = null, fondo = null; const cerrar = () => { [caja, fondo].forEach((x) => x && x.remove()); caja = fondo = null; };
+  const ico = (d) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">' + d + '</svg>'), PLAY = ico('<path d="M7 4.5v15l12-7.5z" fill="#fff" stroke="#1a1024" stroke-width="1.4" stroke-linejoin="round"/>'), PARA = ico('<rect x="6" y="5" width="4.6" height="14" rx="1.6" fill="#3a2204"/><rect x="13.4" y="5" width="4.6" height="14" rx="1.6" fill="#3a2204"/>');
+  const COL = { kizuna: '#ffd36b', llanura: '#6fd07e', canon: '#e8703a', mar: '#3ec8d8', cumbres: '#c79af0', crater: '#f0503a', bosque: '#f0a92e', glaciar: '#8fdcff', templo: '#e8c04a', abismo: '#9a5af0', cima: '#ff8fb0', jefe: '#d0305a', final: '#a01a3a', liga: '#5a8aff', jardin: '#8fe07a', casa: '#e0a878', grieta: '#b98cff', mazmorra: '#8a90a8' };
+  const barra = (t, k) => { const i = h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round((E.vol && E.vol[k] != null ? E.vol[k] : 0.8) * 100), 'aria-label': t }), pinta = () => i.style.setProperty('--v', i.value + '%'); i.oninput = () => { E.vol = Object.assign({ m: 0.8, e: 0.8 }, E.vol, { [k]: i.value / 100 }); pinta(); D.nivela(); if (k === 'e' && window.EFE) EFE('pestana'); }; pinta(); return h('label', { class: 'so-vol' }, h('span', null, t), i); };
+  function abre() {
+    cerrar(); if (E.mudo === undefined) E.mudo = false; const on = !E.mudo; fondo = h('div', { class: 'fo-fondo', onclick: cerrar });
+    const lista = h('div', { class: 'so-lista' }), marca = () => { lista.querySelectorAll('button').forEach((b) => { const si = (b.dataset.k || '') === (D.puesta || ''); b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); const im = b.querySelector('img'); if (im) im.src = si ? PARA : PLAY; }); };
+    const fila = (k, n) => h('button', { 'data-k': k, style: k ? `--c:${COL[k]}` : '', onclick: () => { if (E.mudo) conmutaSonido(); D.pon(D.puesta === k ? '' : k); if (E.mudo !== !on) return abre(); marca(); } }, k ? h('img', { src: PLAY, alt: '' }) : null, h('span', null, n, k ? h('small', null, k === 'kizuna' ? 'Tema principal' : D.titulo(k)) : null));
+    lista.append(fila('', 'La del juego'), ...Object.entries(D.NOMBRES).map(([k, n]) => fila(k, n))); marca();
+    caja = h('div', { class: 'ficha-obj pa-hoja so-hoja' }, h('div', { class: 'so-cab' }, h('b', null, 'Sonido'), h('button', { class: 'so-int' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on, 'aria-label': 'Sonido', onclick: () => { conmutaSonido(); abre(); } }, h('i'))), on ? [barra('Música', 'm'), barra('Efectos', 'e'), h('h3', { class: 'so-tit' }, 'Gramola'), lista] : null, h('div', { class: 'fo-bot' }, h('button', { onclick: cerrar }, 'Cerrar')));
+    document.body.append(fondo, caja); const si = lista.querySelector('.on'); if (si && D.puesta) lista.scrollTop = si.offsetTop - 60; }
+  window.abreSonido = () => { if (!E.mudo) musicaIntro(); abre(); };
+})();

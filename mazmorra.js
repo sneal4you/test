@@ -20,8 +20,9 @@ function distancias(m, desde, soloVistas) {
   return { d, previo };
 }
 
+let salasTope = 99; /* tras una derrota, la fase se rehace con 10 salas como mucho (juego.js) */
 function generarMazmorra(prof) {
-  const total = Math.round(Math.min(28, 14 + Math.floor(prof / 2)) * (1 - 0.6 * (typeof arranque === 'function' ? arranque() : 0))), celdas = {}; // el primer acto empieza con fases cortas // más salas por fase: más enemigos antes de cada jefe
+  const total = Math.min(salasTope, Math.round(Math.min(28, 14 + Math.floor(prof / 2)) * (1 - 0.6 * (typeof arranque === 'function' ? arranque() : 0)))), celdas = {}; // el primer acto empieza con fases cortas // más salas por fase: más enemigos antes de cada jefe
   const nueva = (x, y) => (celdas[clave(x, y)] = { x, y, tipo: 'combate', visto: false, hecho: false, p: {}, w: 0.22 + Math.random() * 0.18, h: 0.22 + Math.random() * 0.18, f: elige(['rect', 'rect', 'redonda', 'oct']) });
   const ini = nueva((Math.random() * MW) | 0, (Math.random() * MH) | 0), lista = [ini];
   let cuenta = 1;

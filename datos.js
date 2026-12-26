@@ -32,6 +32,7 @@ const HITOS_HAB = [3, 6, 10, 15, 20, 30, 40, 60, 80, 100];
 function hitosHab(rg) { let cd = 0, x = 0; HITOS_HAB.forEach((n, i) => { if (rg >= n) { if (i % 2) x++; else cd++; } }); return { cd, x }; }
 const textoHito = (d, n) => (HITOS_HAB.indexOf(n) % 2 === 0 ? 'vuelve un 8 % antes' : d.buff || d.dot ? 'dura 2 s más' : d.mult ? 'da un golpe más' : d.cura ? 'cura un 25 % más' : 'protege un 25 % más');
 const recargaHab = (d, rg, el) => d.cd * ((RASGO_TIPO[el] || {}).cd || 1) * (1 - 0.08 * hitosHab(rg).cd);
+const TOPE_PODER = 0.3; // lo más que sube el daño del equipo la habilidad de Poder. Sin tope llegaba a +186 % al nivel 100: valía más que todas las demás juntas. Al subirla sigue durando más y volviendo antes.
 // Lo que hace una habilidad a ese nivel, con cifras (rasgo del tipo e hitos incluidos): así se ve qué da cada runa.
 function efectoHab(d, rg, el) {
   const RS = RASGO_TIPO[el] || {}, f = fuerzaHab(Math.max(1, rg)), H = hitosHab(rg), pc = (v) => Math.round(v * 100) + ' %', t = [];
@@ -39,7 +40,7 @@ function efectoHab(d, rg, el) {
   if (d.dot) t.push(`${d.cond} ${pc(d.dot * f * (RS.dot || 1))} por s, ${d.dur + 2 * H.x} s`);
   if (d.cura) t.push(`Cura el ${pc(d.cura * f * (RS.cura || 1) * (1 + 0.25 * H.x))} de la vida${d.zona ? ' a todos' : ''}`);
   if (d.esc) t.push(`Escudo del ${pc(d.esc * f * (RS.esc || 1) * (1 + 0.25 * H.x))} de la vida${d.zona ? ' a todos' : ''}`);
-  if (d.buff) t.push(`+${pc(d.buff * f)} de daño al equipo, ${d.dur + 2 * H.x} s`);
+  if (d.buff) t.push(`+${pc(Math.min(TOPE_PODER, d.buff * f))} de daño al equipo, ${d.dur + 2 * H.x} s`);
   return t.join(' + ');
 }
 // Cada tipo cambia cómo funcionan sus habilidades (no solo el nombre): así importa de qué tipo es cada Kizuna.
@@ -148,7 +149,7 @@ const TIPOS_OBJ = {
   anillo: { nombre: 'Anillo', nombres: ['Anillo de cobre', 'Anillo de plata', 'Anillo de oro', 'Anillo de ámbar', 'Anillo de topacio', 'Anillo de esmeralda', 'Anillo de amatista', 'Anillo astral', 'Anillo del vacío', 'Anillo divino'] },
   colgante: { nombre: 'Colgante', nombres: ['Cordón', 'Medallón', 'Amuleto', 'Talismán', 'Relicario', 'Amuleto rúnico', 'Colgante de luna', 'Amuleto astral', 'Relicario eterno', 'Colgante divino'] },
 };
-const ADJETIVOS = ['tenaz', 'vivaz', 'sereno', 'antiguo', 'brillante', 'astuto', 'audaz', 'errante'];
+const ADJETIVOS = ['tenaz', 'vivaz', 'sereno', 'antiguo', 'reluciente' /* no «brillante»: eso es para los Kizuna */, 'astuto', 'audaz', 'errante'];
 // El adjetivo concuerda con la pieza: «Espada astuta», «Guantes tenaces».
 const PIEZA_F = /^(Daga|Espada|Hacha|Lanza|Hoja|Garras?|Rodela|Égida|Muralla|Celada|Corona|Diadema|Túnica|Cota|Coraza|Armadura|Placas|Escamas|Zarpas|Manos|Sandalias|Botas|Grebas|Zancadas)( |$)/, PIEZA_P = /^(Placas|Escamas|Mitones|Guantes|Guanteletes|Garras|Puños|Zarpas|Manos|Sandalias|Botas|Grebas|Pasos|Zancadas)( |$)/;
 function concuerda(pieza, adj) { if (PIEZA_F.test(pieza) && /o$/.test(adj)) adj = adj.slice(0, -1) + 'a'; if (PIEZA_P.test(pieza)) adj = /z$/.test(adj) ? adj.slice(0, -1) + 'ces' : adj + 's'; return adj; }
@@ -228,7 +229,7 @@ for (const b of repartir(DIS('bichos'))) {
   const L = { id: b.id, elem: el, base, rasgo: b.rasgoCombate, historia: b.historia, bioma: b.bioma, especial: b.especial,
     hab: { h1: sol.length ? ataqueAHab(sol[hs % sol.length], 3) : HABILIDADES[el].h1, h2: area.length ? ataqueAHab(area[(hs >>> 3) % area.length], 8) : HABILIDADES[el].h2, p: HABILIDADES[el].p },
     formas: b.formas.map((f, i) => ({ nombre: f.nombre, nivel: f.nivel, diseno: f.diseno, t: 8 + i * 2.5, rx: 1, ry: 1, rz: 1, col: ELEMENTOS[el].color, col2: '#ffffff', col3: ELEMENTOS[el].claro, _fila: b.formas.length === 1 ? 1 : Math.min(i, 2) })) };
-  const dame = imgPerezosa(`sprites/${b.id}.png`, () => L.formas.forEach((f, i) => { f._img = dame(); f._fila = i; })); L.formas.forEach((f) => ponImg(f, () => { dame(); return resp.formas[0]._img; })); /* mientras llega el suyo, el de una línea parecida */
+  const dame = imgPerezosa(`sprites/${b.id}.png`, () => L.formas.forEach((f, i) => { f._img = dame(); f._fila = i; })); L.formas.forEach((f) => ponImg(f, () => { const im = dame(); return window.MOVIL ? im : resp.formas[0]._img; })); /* mientras llega el suyo, el de una línea parecida (en el móvil no: salía otro Kizuna, y mal recortado) */
   LINEAS[b.id] = L;
   const z = ZONAS.find((z) => z.nombre === b.bioma); if (z) z.salvajes.push(b.id);
 }

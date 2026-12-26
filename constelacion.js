@@ -28,7 +28,7 @@ const CORTO_MEJORA = { vinculo: '+1 Kizuna', union: '+1 % por amigo', afinidad: 
 // Total que da una mejora con n niveles (para la lista de bonos).
 const TOTAL_MEJORA = {
   alm_runas: (n) => `${40 + 30 * n} runas`, alm_mat: (n) => `${n ? 60 + 60 * (n - 1) : 30} de cada material`,
-  union: (n) => `+${n} % de daño y vida por compañero`, fuerza: (n) => `+${5 * n} % de daño`, vitalidad: (n) => `+${5 * n} % de vida`, coraza: (n) => `+${5 * n} % de resistencia`, reflejos: (n) => `+${3 * n} % de cadencia`,
+  union: (n) => `+${n} % de daño y vida por compañero`, fuerza: (n) => `+${5 * n} % de daño`, vitalidad: (n) => `+${5 * n} % de vida`, coraza: (n) => `+${5 * n} % de resistencia`, reflejos: (n) => `+${3 * n} % de velocidad`,
   critico: (n) => `+${n} % de crítico`, cazador: (n) => `+${5 * n} % de daño a jefes`, curacion: (n) => `+${6 * n} % a las curas`, escudos: (n) => `+${6 * n} % a los escudos`,
   codicia: (n) => `+${8 * n} % de oro`, sabiduria: (n) => `+${8 * n} % de exp`, oro_bicho: (n) => `+${15 * n} % de oro por enemigo`, oro_jefe: (n) => `+${20 * n} % de oro por jefe`,
   oro_fase: (n) => `+${15 * n} % de oro por fase`, oro_acto: (n) => `+${25 * n} % de oro por acto`, exp_bicho: (n) => `+${15 * n} % de exp por enemigo`, exp_jefe: (n) => `+${20 * n} % de exp por jefe`,
@@ -36,7 +36,7 @@ const TOTAL_MEJORA = {
   piedra: (n) => `+${10 * n} % de piedras`, forja: (n) => `−${6 * n} % al mejorar objetos`, afinidad: (n) => `+${10 * n} % de amistad`, zancada: (n) => `+${6 * n} % de marcha`,
   descanso: (n) => `+${15 * n} % sin jugar`, grado_gema: (n) => `Armas y armaduras hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, grado_pildora: (n) => `Anillos hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`,
   grado_aura: (n) => `Colgantes hasta ${RAREZAS[Math.min(9, n)].nombre.toLowerCase()}`, mochila: (n) => `${30 + 6 * Math.min(15, n)} huecos de mochila`, arconEsp: (n) => `${30 + 6 * Math.min(15, n)} huecos por página del arcón`,
-  arconPest: (n) => `${1 + Math.min(5, n)} pestañas de arcón`, vinculo: (n) => `${1 + Math.min(2, n)} Kizuna en el equipo`,
+  arconPest: (n) => `${1 + Math.min(5, n)} ${n ? 'pestañas' : 'pestaña'} de arcón`, vinculo: (n) => `${1 + Math.min(2, n)} Kizuna en el equipo`,
 };
 for (const k in TOTAL_MEJORA) { const f = TOTAL_MEJORA[k]; TOTAL_MEJORA[k] = (n) => String(f(n)).replace(/\d+\.\d+/g, (x) => String(Math.round(parseFloat(x) * 10) / 10).replace('.', ',')); } // las estrellas eternas suman fracciones: «+1,5 %» y no «+1.5000000000000002 %»
 
@@ -185,10 +185,12 @@ const oroEnEstrellas = () => NODOS.reduce((t, n) => { if (n.id === 'origen') ret
 function recolocarEstrellas() {
   const v = Math.round(oroEnEstrellas() * 0.9); if (!v) return;
   E.arbol = { origen: 1 }; E.oro += v; verStats++;
-  while (E.equipo.length > huecosEquipo()) E.caja.push(E.equipo.pop()); // si se apagan los huecos, los que sobran van al jardín
+  while (E.equipo.length > huecosEquipo()) E.caja.unshift(E.equipo.pop()); // si se apagan los huecos, los que sobran van al jardín, los primeros: al volver a encenderlos entran ellos y no otros
   if (typeof cambioEquipo !== 'undefined') cambioEquipo = null; // el selector del almacén se cierra
-  let vendidos = 0, oroV = 0; for (const [L, cap] of [[E.arcon, capArcon()], [E.inv, huecosMochila()]]) { if (L.length <= cap) continue; L.sort((a, b) => (b.fijo || 0) - (a.fijo || 0) || b.r - a.r || b.poder - a.poder); /* lo que tiene candado, lo primero que se queda */ for (const it of L.splice(cap)) { if (L === E.arcon && E.inv.length < huecosMochila()) { E.inv.push(it); continue; } oroV += valorVenta(it); vendidos++; } } // lo que ya no cabe (la mochila y el arcón encogen) pasa a la mochila o se vende, en vez de quedarse invisible
-  E.oro += oroV; aviso(`Puntos reseteados: +${fmt(v + oroV)} oro` + (vendidos ? (vendidos === 1 ? ' (1 objeto no cabía y se ha vendido)' : ` (${vendidos} objetos no cabían y se han vendido)`) : ''), '#ffd36b'); sucio = true;
+  /* Nada se vende al resetear: lo que ya no cabe en el arcón pasa a la mochila (que enseña todo lo que lleva, aunque pase de su tope) y para las runas y los materiales hay diez minutos (progreso.js). Antes se vendía en el acto, también lo protegido con el candado. */
+  if (E.arcon.length > capArcon()) { E.arcon.sort((a, b) => (b.fijo || 0) - (a.fijo || 0) || b.r - a.r || b.poder - a.poder); E.inv.push(...E.arcon.splice(capArcon())); }
+  E.sinVender = Date.now() + 600000; const lleno = E.inv.length > huecosMochila() || Object.values(E.runas).reduce((a, b) => a + b, 0) > capRunas() || Object.values(E.materiales).some((x) => x > capMat()) || Object.values(E.piedras).some((x) => x > capPiedras());
+  aviso(`Puntos reseteados: +${fmt(v)} oro` + (lleno ? '. Enciende pronto el Almacén: lo que no quepa se irá vendiendo' : ''), '#ffd36b'); sucio = true;
 }
 let confirmaRecolocar = 0;
 // ---------- pestaña Mejoras: el cielo, la guía de constelaciones o la estrella elegida, y la lista de bonos ----------
@@ -200,11 +202,11 @@ function llevaConstelacion(ri) { let v = 0, t = 0; for (const q of NODOS) if (q.
   const [, cv] = cieloBase(), n = NODOS.find((q) => q.id === nodoArbol) || NODOS[0], m = MEJORAS.find((x) => x.id === n.ef), lv = nivelNodo(n), tope = lv >= n.max, ab = abiertoNodo(n), coste = costeNodo(n), R = RAMAS[n.rama];
   const total = (k) => (TOTAL_MEJORA[n.ef] ? TOTAL_MEJORA[n.ef](mej(n.ef) + k) : ''); // lo que llevas de ese bono y lo que tendrás con un nivel más
   const info = n.rama < 0
-    ? h('div', { class: 'info-estrella' }, h('div', { class: 'ie-desc' }, arbolZoom < 0.8 ? 'Cada constelación sirve para una cosa. Toca su nombre para ir a ella.' : 'Cada constelación sirve para una cosa. Toca una estrella para ver qué da.'))
+    ? h('div', { class: 'info-estrella' }, h('div', { class: 'ie-desc' }, arbolZoom < 0.8 ? 'Cada constelación sirve para una cosa. Toca su nombre para ir a ella.' : 'Cada constelación sirve para una cosa. ' + (window.MOVIL && NODOS.some((q) => q.rama >= 0 && abiertoNodo(q) && nivelNodo(q) < q.max && E.oro >= costeNodo(q)) ? 'Con tu oro ya puedes encender las del aro dorado: dales dos toques.' : 'Toca una estrella para ver qué da.')))
     : h('div', { class: 'info-estrella' + (tope ? ' llena' : '') },
       h('div', { class: 'ie-cab' }, h('b', { style: `color:${R.col}` }, m.nombre), h('span', { class: 'ie-rama' }, `${R.nombre}: ${R.para}`)),
       h('div', { class: 'ie-desc' }, m.desc + (n.max > 1 ? ' por nivel' : '')),
-      total(1) ? h('div', { class: 'ie-ahora' }, h('span', null, 'Ahora'), h('em', null, mej(n.ef) ? total(0) : 'nada'), tope ? null : h('span', null, 'Al subir'), tope ? null : h('em', { class: 'sube' }, total(1))) : null,
+      total(1) ? h('div', { class: 'ie-ahora' }, h('span', null, 'Ahora'), h('em', null, mej(n.ef) || !/^[+−]/.test(total(0)) ? total(0) : 'nada' /* la mochila, las runas o el arcón ya traen huecos sin encender nada */), tope ? null : h('span', null, 'Al subir'), tope ? null : h('em', { class: 'sube' }, total(1))) : null,
       n.max > 12 ? h('div', { class: 'ie-desc' }, `Nivel ${lv} de ${n.max}`) : h('div', { class: 'ie-niv' }, Array.from({ length: n.max }, (_, i) => h('i', { class: i < lv ? 'on' : '' }))),
       h('div', { class: 'ie-coste' + (ab && !tope && E.oro >= coste ? ' puede' : '') }, tope ? 'Completa' : !ab ? 'Enciende antes la estrella anterior' : `Doble toque para subir · ${fmt(coste)} oro`)); // se sube solo con doble toque en la estrella
   // Bonos conseguidos, por constelación (las estrellas eternas ya van sumadas en el bono que suben).
@@ -216,7 +218,7 @@ function llevaConstelacion(ri) { let v = 0, t = 0; for (const q of NODOS) if (q.
     oroEnEstrellas() ? h('button', { class: Date.now() < confirmaRecolocar ? 'activo' : '', onclick: () => { if (Date.now() < confirmaRecolocar) { confirmaRecolocar = 0; recolocarEstrellas(); } else { confirmaRecolocar = Date.now() + 4000; aviso('Toca otra vez para resetear todos los puntos (recuperas el 90 % del oro)', '#ffd36b'); } pintarPanel(); } }, Date.now() < confirmaRecolocar ? '¿Seguro?' : 'Resetear puntos') : null);
   if (window.MOVIL) { // todo dentro del cielo: chips arriba, la guía o la estrella elegida abajo y los bonos encima si se piden
     info.classList.add('integrada');
-    return [h('div', { class: 'cielo-lleno' }, cv, chips, verBonos && cuantos ? h('div', { class: 'bonos flotan' }, bonos) : null, info)];
+    return [h('div', { class: 'cielo-lleno' }, cv, chips, verBonos && cuantos ? h('div', { class: 'bonos flotan' }, bonos) : info)];
   }
   return [h('div', { class: 'cab-const' }, h('b', null, 'Constelaciones'), h('small', { class: 'tenue' }, 'Arrastra · rueda para acercar')), cv, info, chips,
     h('h3', null, 'Bonos conseguidos'), cuantos ? h('div', { class: 'bonos' }, bonos) : h('p', { class: 'tenue mini' }, 'Aún no has encendido ninguna estrella.')].filter(Boolean);

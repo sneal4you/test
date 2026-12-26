@@ -1,0 +1,9 @@
+/* La letra del juego (25-12-2026). Se diseñó con «Segoe UI», que solo existe en Windows: en los móviles el oro, la fase, los niveles, los números de los objetos, las constelaciones y el mapa salían con una tipo Times, y lo demás con la del sistema.
+   Con estas reglas todo lo que pide «Segoe UI», también en los lienzos, usa la misma en todas partes: Noto Sans (libre, letra/OFL.txt) hecha a su medida con herramientas/letra.py. Los símbolos van aparte porque iPhone los pinta como emoji.
+   Para quitarlo: sacar letra.css de CSS_M en herramientas/web.js. */
+/* Lo que los móviles cambian por su cuenta: la letra grande del sistema agrandaba unos textos sí y otros no, y el modo oscuro forzado (Chrome, Samsung) recoloreaba el juego, que ya es oscuro. */
+html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: dark; }
+@font-face { font-family: 'Segoe UI'; src: url(letra/kizuna.woff2) format('woff2'); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Segoe UI'; src: url(letra/kizuna-cursiva.woff2) format('woff2'); font-weight: 400 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Segoe UI'; src: url(letra/simbolos.woff2) format('woff2'); font-weight: 400 900; font-style: normal; font-display: swap; unicode-range: U+2190-21FF, U+221E, U+2302, U+25A0-26FF, U+2700-27BF, U+27F3; }
+@font-face { font-family: 'Segoe UI'; src: url(letra/simbolos.woff2) format('woff2'); font-weight: 400 900; font-style: italic; font-display: swap; unicode-range: U+2190-21FF, U+221E, U+2302, U+25A0-26FF, U+2700-27BF, U+27F3; }

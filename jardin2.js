@@ -47,8 +47,8 @@ function fichaAlmacen(c, meter) {
   const foto = `sprites-hd-w/perfil/${f._linea}-${(f._idx != null ? f._idx : f._fila || 0) + 1}.webp`, dibujo = window.MOVIL && imagenArte(foto) && imagenArte(foto).naturalWidth ? h('img', { class: 'alm-foto', src: foto, alt: '' }) : retrato(f);
   return [
     h('div', { class: 'alm-barra' }, h('button', { onclick: () => { almVer = null; pintarPanel(); } }, h('img', { class: 'ico-btn', src: ICO_SVG.izq, alt: '' }), 'Volver'), h('small', null, `${i + 1} de ${E.caja.length}`), E.caja.length > 1 ? h('span', null, h('button', { onclick: () => ir(-1) }, h('img', { class: 'ico-btn', src: ICO_SVG.izq, alt: 'Anterior' })), h('button', { onclick: () => ir(1) }, h('img', { class: 'ico-btn', src: ICO_SVG.der, alt: 'Siguiente' }))) : null),
-    h('div', { class: 'alm-hoja', style: `--c:${Q.color}` }, dibujo, h('div', null, h('h2', null, nombreDe(c)), h('span', { class: 'tipo', style: `background:${Q.color}` }, Q.nombre), h('p', null, h('b', null, `Nivel ${c.nivel}`), ` · ♥ ${Math.floor(c.afinidad || 0)}`), h('p', null, `${c.sexo === 'H' ? '♀ Hembra' : '♂ Macho'} · etapa ${(c.etapa || 0) + 1} de ${L.formas.length}`), botonEvo(c))),
-    h('div', { class: 'alm-acc' }, E.equipo.length < huecosEquipo() ? h('button', { class: 'activo', onclick: () => { almVer = null; meter(null); } }, 'Meter en el equipo') : null, E.equipo.map((id) => h('button', { onclick: () => { almVer = null; meter(id); } }, `Cambiar por ${nombreDe(E.cr[id])}`))),
+    h('div', { class: 'alm-hoja', style: `--c:${Q.color}` }, dibujo, h('div', null, h('h2', null, nombreDe(c), c.brilla ? h('img', { class: 'n-brilla', src: ICO_SVG.brillo, alt: 'Brillante' }) : null), h('span', { class: 'tipo', style: `background:${Q.color}` }, Q.nombre), h('p', null, h('b', null, `Nivel ${c.nivel}`), ` · ♥ ${Math.floor(c.afinidad || 0)}`), h('p', null, `${c.sexo === 'H' ? '♀ Hembra' : '♂ Macho'} · etapa ${(c.etapa || 0) + 1} de ${L.formas.length}`), botonEvo(c))),
+    h('div', { class: 'alm-acc' }, E.equipo.length < huecosEquipo() ? h('button', { class: 'activo', onclick: () => { almVer = null; meter(null); } }, 'Meter en el equipo') : null, E.equipo.map((id) => h('button', { class: window.MOVIL && rindeMas(c, E.cr[id]) ? 'activo' : '', onclick: () => { almVer = null; meter(id); } }, `Cambiar por ${nombreDe(E.cr[id])}`))),
     h('div', { class: 'alm-datos' }, dato('Daño', fmt(Math.round(s.atq))), dato('Vida', fmt(Math.round(s.vida))), dato('Resistencia', fmt(Math.round(s.def))), dato('Golpes por s', num(1 / s.cad)), dato('Crítico', num(s.crit) + ' %'), dato('Regeneración', num((s.regen || 0) * 100) + ' %')),
     g,
     puestas.length ? h('h3', null, 'Lleva puesto') : null, puestas.length ? h('div', { class: 'rejilla inv10' }, puestas.map((it) => h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\n${textoStats(it.s)}`, onclick: () => verObjeto(it, c, 'eq') }, iconoObjeto(it)))) : null,
@@ -58,15 +58,18 @@ function pAlmacen() {
   if (almVer && !E.caja.includes(almVer)) almVer = null;
   if (almSel && !E.caja.includes(almSel)) almSel = null;
   const fila = E.caja.map((id) => { const k = E.cr[id], el = elemDe(k), gen = Object.values(k.genes || {}).reduce((a, b) => a + b, 0), abre = () => { almSel = almVer = id; S.visitaHab = (S.visitaHab || 0) + 1; pintarPanel(); const ct = document.getElementById('contenido'); if (ct) ct.scrollTop = 0; };
-    return window.MOVIL ? h('button', { class: 'alm-carta', style: `--ct:${ELEMENTOS[el].color}`, onclick: abre }, h('span', { class: 'alm-cara' }, retrato(formaDe(k)), h('img', { src: icoTipo(el), alt: ELEMENTOS[el].nombre }), h('i', null, `nv. ${k.nivel}`)), h('b', null, nombreDe(k)), h('small', null, `${k.sexo === 'H' ? '♀' : '♂'} genes ${gen}`)) : h('div', { class: 'mini-ficha' + (id === almSel ? ' sel' : ''), title: `${nombreDe(k)} nv. ${k.nivel}`, onclick: abre }, retrato(formaDe(k)), h('b', null, k.nivel)); });
-  const meter = (sale) => { const j = E.caja.indexOf(almSel); if (j < 0 || (sale && !E.equipo.includes(sale)) || (!sale && E.equipo.length >= huecosEquipo())) return pintarPanel(); /* lo elegido ya no está: antes se perdía un Kizuna */ if (sale) saleDelEquipo(E.cr[sale]); E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); verStats++; entraEnEquipo(E.cr[almSel]); aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); almSel = null; pintarPanel(); };
+    return window.MOVIL ? h('button', { class: 'alm-carta' + (E.equipo.some((q) => rindeMas(k, E.cr[q])) ? ' mejor' : ''), style: `--ct:${ELEMENTOS[el].color}`, onclick: abre }, h('span', { class: 'alm-cara' }, retrato(formaDe(k)), h('img', { src: icoTipo(el), alt: ELEMENTOS[el].nombre }), k.brilla ? h('img', { class: 'n-brilla', src: ICO_SVG.brillo, alt: 'Brillante' }) : null, h('i', null, `nv. ${k.nivel}`)), h('b', null, nombreDe(k)), h('small', null, `${k.sexo === 'H' ? '♀' : '♂'} genes ${gen}`)) : h('div', { class: 'mini-ficha' + (id === almSel ? ' sel' : ''), title: `${nombreDe(k)} nv. ${k.nivel}`, onclick: abre }, retrato(formaDe(k)), h('b', null, k.nivel)); });
+  const meter = (sale) => { const j = E.caja.indexOf(almSel); if (j < 0 || (sale && !E.equipo.includes(sale)) || (!sale && E.equipo.length >= huecosEquipo())) return pintarPanel(); /* lo elegido ya no está: antes se perdía un Kizuna */ if (sale) saleDelEquipo(E.cr[sale]); E.caja.splice(j, 1); if (sale) { E.equipo[E.equipo.indexOf(sale)] = almSel; E.caja.splice(j, 0, sale); } else E.equipo.push(almSel); verStats++; entraEnEquipo(E.cr[almSel]); aviso(`${nombreDe(E.cr[almSel])} entra en el equipo`, '#8fffb0'); const entra = E.cr[almSel]; almSel = null; pintarPanel(); if (sale) relevo(E.cr[sale], entra); };
   if (almVer) return fichaAlmacen(E.cr[almVer], meter);
   return [h('p', { class: 'tenue mini' }, `Kizuna guardados: ${E.caja.length} de ${MAX_CAJA}. Toca uno para ver todos sus datos, subir sus habilidades o meterlo en el equipo.`),
     h('div', { class: window.MOVIL ? 'alm-rejilla' : 'rejilla almacen' }, fila.length ? fila : h('p', { class: 'tenue' }, 'No tienes Kizuna guardados.'))];
 }
 const kizunaJardin = () => [...E.equipo, ...E.caja].map((id) => E.cr[id]).filter((c) => c && elemDe(c) === S.jardEl);
 const darAfinidad = (c, n) => { c.afinidad = Math.min(100, (c.afinidad || 0) + n * (1 + 0.1 * mej('afinidad')) * (1 + confortCasa() / 100)); };
-const abrirZona = (k) => { pest = k; almVer = null; if (!panelAbierto) abrirPanel(true); else pintarPanel(); };
+/* El Criadero y la Casa se abren más tarde que el jardín (NIV_DESB, en ui.js): hasta entonces su botón sale apagado, con el candado y la fase, y al tocarlo lo dice. */
+const ZONAS_TARDE = { cria: 'El Criadero', casa: 'La Casa' }, zonaCerrada = (k) => !!ZONAS_TARDE[k] && !nivDesb(k), faseZona = (k) => REQ_TXT[k].replace(/^.*fase /, ''), avisoZona = (k) => aviso(`${ZONAS_TARDE[k]} se abre en la fase ${faseZona(k)}`, '#ffd36b');
+{ const f = abrirCria; abrirCria = function () { return zonaCerrada('cria') ? avisoZona('cria') : f(); }; }
+const abrirZona = (k) => { if (zonaCerrada(k)) return avisoZona(k); pest = k; almVer = null; if (!panelAbierto) abrirPanel(true); else pintarPanel(); };
 // ---------- piezas comunes del jardín ----------
 const GENES_J = [['vida', 'Vida', '#7ee07a', 'jVida'], ['atq', 'Daño', '#ff7a6a', 'jAtq'], ['def', 'Resist.', '#7ab8ff', 'jDef'], ['vel', 'Veloc.', '#ffd84a', 'jVel']];
 const icoJ = (k, clase) => h('img', { class: 'j-ico' + (clase ? ' ' + clase : ''), src: ICO_SVG[k], alt: '', draggable: 'false' });
@@ -102,7 +105,7 @@ function tarjetaHuevo(hv) {
   let n = _tarjetas.get(hv);
   if (!n) {
     const d = datosHuevo(hv), t = h('b'), i = h('i'), pie = h('small');
-    n = h('div', { class: 'j-hue', style: `--c:${ELEMENTOS[d.el].color}`, onclick: () => fichaHuevo(hv) }, h('img', { src: `iconos/huevos/${d.el}.png`, alt: 'Huevo de ' + ELEMENTOS[d.el].nombre, draggable: 'false' }), t, h('span', { class: 'j-hbar' }, i), pie);
+    n = h('div', { class: 'j-hue', style: `--c:${ELEMENTOS[d.el].color}`, onclick: () => fichaHuevo(hv) }, h('img', { src: `iconos/huevos/${d.el}.webp`, alt: 'Huevo de ' + ELEMENTOS[d.el].nombre, draggable: 'false' }), t, h('span', { class: 'j-hbar' }, i), pie);
     n._pon = () => { ponJ(t, tiempoDe(hv)); ponJ(pie, nombreHuevo(datosHuevo(hv))); i.style.width = (avanceDe(hv) * 100).toFixed(1) + '%'; n.classList.toggle('ya', hv.t < 60); };
     _tarjetas.set(hv, n);
   }
@@ -124,12 +127,13 @@ function fichaHuevo(hv) {
     caja.style.setProperty('--c', Q.color);
     caja.replaceChildren(...[
       h('div', { class: 'hu-cab' }, l.length > 1 ? h('button', { class: 'hu-ir izq', 'aria-label': 'Huevo anterior', onclick: () => ir(-1) }) : null, h('div', null, h('b', null, 'Huevo de ' + Q.nombre), h('small', null, (d.cria ? 'De tu cría' : 'De premio') + (l.length > 1 ? ` · ${l.indexOf(hv) + 1} de ${l.length}` : ''))), l.length > 1 ? h('button', { class: 'hu-ir der', 'aria-label': 'Huevo siguiente', onclick: () => ir(1) }) : null),
-      h('div', { class: 'hu-hoja' }, h('img', { class: 'hu-huevo', src: `iconos/huevos/${d.el}.png`, alt: '', draggable: 'false' }), h('span', { class: 'hu-flecha' }), foto,
+      h('div', { class: 'hu-hoja' + (hv.brilla ? ' brilla' : '') }, h('img', { class: 'hu-huevo', src: `iconos/huevos/${d.el}.webp`, alt: '', draggable: 'false' }), h('span', { class: 'hu-flecha' }), foto,
         h('div', { class: 'hu-que' }, h('b', null, nombreHuevo(d)), h('span', { class: 'hu-tipo' }, h('img', { src: icoTipo(d.el), alt: '' }), Q.nombre), h('small', null, `Nace a nivel ${d.nivel}`))),
+      hv.brilla ? h('p', { class: 'hu-nota brilla' }, h('img', { class: 'n-brilla', src: ICO_SVG.brillo, alt: '' }), 'Algo brilla dentro…') : null,
       d.vista ? null : h('p', { class: 'hu-nota' }, sabe ? `Es la siguiente forma de ${primera.nombre}: aún no la has visto.` : 'Todavía no está en tu Kizunadex: sabrás quién es cuando nazca.'),
       h('div', { class: 'hu-tiempo' }, h('span', null, icoJ('reloj'), cuenta, nace), h('div', { class: 'j-hbar' }, barra)),
       h('div', { class: 'hu-genes' }, h('h4', null, 'Genes', h('span', null, h('b', null, d.total), estrellasJ(d.total))), GENES_J.map(gen),
-        h('p', { class: 'hu-mut' }, icoJ('jMutacion'), d.mut ? `${d.mut} ${d.mut === 1 ? 'mutación' : 'mutaciones'}` + (hv.mutados ? (total ? ` (${total === 1 ? 'una nueva, en violeta' : total + ' nuevas, en violeta'})` : ' (de sus padres)') : '') : 'Sin mutaciones')),
+        h('p', { class: 'hu-mut' }, icoJ('jMutacion'), d.mut ? `${d.mut} ${d.mut === 1 ? 'mutación' : 'mutaciones'}` + (hv.mutados ? (total ? ` (${total === 1 ? 'una nueva, en violeta' : total + ' nuevas, en violeta'})` : ' (de sus padres)') : '') : 'Sin mutaciones'), hv.hereda ? h('p', { class: 'hu-mut' }, icoJ('jComedero'), 'Nace ya con ' + [hv.hereda.n ? `${hv.hereda.n} ${hv.hereda.n === 1 ? 'comida' : 'comidas'}` : '', hv.hereda.afin ? `♥ ${hv.hereda.afin}` : ''].filter(Boolean).join(' y ')) : null),
       hv.padres ? h('div', { class: 'hu-padres' }, hv.padres.map(padre)) : d.cria ? null : h('p', { class: 'hu-nota' }, 'Los huevos de premio nacen por debajo del nivel de tu equipo, a nivel 5 como mucho.'),
       h('div', { class: 'fo-bot' }, h('button', { 'data-a': 'cerrar', onclick: () => cerrar() }, 'Cerrar'))].filter(Boolean));
     vivo = () => { const sin = esperaSitio(hv); ponJ(cuenta, sin ? 'Listo' : relojDe(hv.t)); ponJ(nace, sin ? 'El jardín está lleno: libera a un Kizuna para que nazca' : horaNace(hv.t)); barra.style.width = (avanceDe(hv) * 100).toFixed(2) + '%'; }; vivo();
@@ -143,12 +147,23 @@ const ZONAS_J = [['cria', 'jCriadero', 'Criadero'], ['juego', 'jPelota', 'Zona d
 { const z = document.createElement('div'); z.id = 'zonasJ'; z.innerHTML = '<div class="cartelJ"><span></span></div>' + ZONAS_J.map(([k, i, t]) => `<button data-z="${k}"><img src="${ICO_SVG[i]}" alt="">${t}</button>`).join(''); document.body.append(z);
   setInterval(() => { const c = z.querySelector('.cartelJ span'); if (c && S.jardEl) c.textContent = 'Jardín de ' + ELEMENTOS[S.jardEl].nombre; }, 500);
   z.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.z; window.panoJ = [...z.querySelectorAll('button')].indexOf(b) / 3; if (k === 'cria') abrirCria(); else abrirZona(k); }); // el panorama se desliza hasta su zona
-  setInterval(() => { z.classList.toggle('ver', !!S.verJardin && !panelAbierto && S.fase !== 'nacer' && !(window.tuto && window.tuto.activo && window.tuto.k !== 'jardin')); }, 250); }
+  setInterval(() => { z.classList.toggle('ver', !!S.verJardin && !panelAbierto && S.fase !== 'nacer' && !(window.tuto && window.tuto.activo && !['jardin', 'cria', 'casa'].includes(window.tuto.k))); }, 250);
+  setInterval(() => { for (const b of document.querySelectorAll('#zonasEsc [data-z], #zonasJ [data-z]')) { const k = b.dataset.z, si = zonaCerrada(k); if (!!b._cerrada === si) continue; b._cerrada = si; b._w = 0; /* cambia de ancho: movil.js lo mide otra vez */ b.classList.toggle('cerrada', si); if (!window.MOVIL) b.style.opacity = si ? 0.6 : '';
+    const q = b.querySelector('.z-fase'); if (q) q.remove(); if (si) b.append(h('i', { class: 'z-fase' }, h('img', { src: ICO_SVG.candado, alt: 'Cerrado', style: 'width:11px;height:11px' }), faseZona(k))); } }, 400); }
+/* «¡Nuevo!» al abrirse el Criadero o la Casa, como los menús de arriba (movil.js): su dibujo sale en grande en el combate y vuela al botón del Jardín; el tutorial espera a que llegue. */
+{ let vistas = null, mia = null; const nuevas = () => (vistas && window.MOVIL ? Object.keys(ZONAS_TARDE).filter((k) => !vistas.has(k) && nivDesb(k)) : []);
+  setInterval(() => { if (!window.MOVIL || E.tutosV !== 3) return; /* primero se ponen al día las partidas de antes (migraTutos) */ if (!vistas) vistas = new Set(Object.keys(ZONAS_TARDE).filter((k) => nivDesb(k))); /* lo que ya estaba abierto al cargar no vuela */
+    if (window._vuelaPend !== mia) { const f = window._vuelaPend; window._vuelaPend = mia = () => !!(f && f()) || nuevas().length > 0; } /* movil.js carga después: se engancha aquí */
+    const k = nuevas()[0]; if (!k || window.ESPERA_TOQUE || window.vueltaPendiente || window.escenaViva || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo) || document.querySelector('.vuelta, .desb-vuela, .registro, .fo-fondo')) return; vistas.add(k);
+    const b = document.getElementById('bJardinM'); if (S.verJardin || !b || !b.getBoundingClientRect().width) return; /* en el jardín ya se ve abrirse el botón */ window._vuelaHasta = Date.now() + 2300;
+    const v = h('div', { class: 'desb-vuela' }, h('img', { src: ICO_SVG[ZONAS_J.find((q) => q[0] === k)[1]], alt: '' }), h('b', null, '¡Nuevo!'), h('small', null, PEST[k])); document.body.append(v); if (TURBO === 1) sfx('registro');
+    setTimeout(() => { const r = b.getBoundingClientRect(), q = v.querySelector('img').getBoundingClientRect(); v.classList.add('va'); v.style.transform = `translate(${r.left + r.width / 2 - q.left - q.width / 2}px, ${r.top + r.height / 2 - q.top - q.height / 2}px) scale(.2)`; }, 1300);
+    setTimeout(() => { v.remove(); b.animate([{ transform: 'none' }, { transform: 'scale(1.18)' }, { transform: 'none' }], 450); }, 2000); }, 300); }
 
 // ---------- Comedero ----------
 const COMIDAS = [
   { k: 'vida', n: 'Fruta jugosa', ico: 'jFruta', d: '+1 % de vida' }, { k: 'atq', n: 'Carne asada', ico: 'jCarne', d: '+1 % de daño' },
-  { k: 'def', n: 'Nuez de roca', ico: 'jNuez', d: '+1 % de resistencia' }, { k: 'vel', n: 'Baya veloz', ico: 'jBaya', d: '+0,5 de velocidad' },
+  { k: 'def', n: 'Nuez de roca', ico: 'jNuez', d: '+1 % de resistencia' }, { k: 'vel', n: 'Baya veloz', ico: 'jBaya', d: '+0,5 % de velocidad' },
 ];
 const MAX_NUT = 20, ESPERA_COMIDA = 10 * 60 * 1000;
 const costeComida = (c) => Math.round(400 * Math.pow(1.35, Object.values(c.nut || {}).reduce((a, b) => a + b, 0)) * (1 + c.nivel / 20));
@@ -162,14 +177,14 @@ function pComidaM() {
   const c = L.find((x) => x.id === selComida) || L[0]; selComida = c.id; c.nut = c.nut || {};
   const coste = costeComida(c), am = c.afinidad || 0, faltaB = h('b'), faltaI = h('i'), Q = ELEMENTOS[elemDe(c)], espera = hambreJ(c) > 0;
   const pon = () => { const q = hambreJ(c); if (espera && !q) { sucio = true; return; } /* ya puede comer: se repinta */ ponJ(faltaB, q ? 'Vuelve a comer en ' + textoTiempo(q / 1000) : 'Tiene hambre'); faltaI.style.width = (1 - q / ESPERA_COMIDA) * 100 + '%'; }; pon(); vivos.push(pon);
-  const come = (f) => { E.oro -= coste; c.nut[f.k] = (c.nut[f.k] || 0) + 1; c.comio = Date.now(); darAfinidad(c, 3); verStats++; sucio = true; if (TURBO === 1) sfx('brillo'); aviso(`${nombreDe(c)} come ${f.n.toLowerCase()} (${f.d})`, '#8fffb0'); pintarPanel(); };
+  const come = (f) => { E.oro -= coste; c.nut[f.k] = (c.nut[f.k] || 0) + 1; c.comio = Date.now(); darAfinidad(c, 3); verStats++; sucio = true; if (TURBO === 1) sfx('come', { c }); aviso(`${nombreDe(c)} come ${f.n.toLowerCase()} (${f.d})`, '#8fffb0'); pintarPanel(); };
   return [tiposJardin(conHambre),
     L.length > 1 ? h('div', { class: 'j-quien' }, L.map((x) => h('div', { class: 'j-uno' + (x.id === c.id ? ' sel' : '') + (hambreJ(x) ? ' lleno' : ''), title: nombreDe(x), onclick: () => { selComida = x.id; pintarPanel(); } }, caraJ(x), h('b', null, x.nivel)))) : null,
     h('div', { class: 'j-come', style: `--c:${Q.color}` }, caraJ(c), h('div', null, h('h2', null, nombreDe(c), h('small', null, `nv. ${c.nivel}`)), h('div', { class: 'j-am' }, icoJ('corazon'), h('span', null, h('i', { style: `width:${am}%` })), h('b', null, `${Math.floor(am)} / 100`)),
       h('div', { class: 'j-hambre' + (espera ? ' espera' : '') }, icoJ(espera ? 'reloj' : 'jComedero'), h('div', null, faltaB, h('span', null, faltaI))))),
     h('div', { class: 'j-menu' }, COMIDAS.map((f) => { const n = c.nut[f.k] || 0, tope = n >= MAX_NUT, puede = !tope && !espera && E.oro >= coste;
       return h('div', { class: 'j-plato' + (tope ? ' tope' : '') }, icoJ(f.ico), h('b', null, f.n), h('small', null, f.d), h('div', { class: 'j-veces' }, h('span', null, h('i', { style: `width:${(n / MAX_NUT) * 100}%` })), h('em', null, `${n}/${MAX_NUT}`)),
-        h('button', { class: puede ? 'activo' : '', disabled: !puede, onclick: () => come(f) }, tope ? 'Al máximo' : espera ? 'Está lleno' : [h('img', { src: ICO_SVG.moneda, alt: 'oro' }), fmt(coste)])); })),
+        h('button', { class: (puede ? 'activo' : '') + (coste >= 1e10 ? ' largo' : ''), /* precio de 14 cifras: se salía del botón */ disabled: !puede, onclick: () => come(f) }, tope ? 'Al máximo' : espera ? 'Está lleno' : [h('img', { src: ICO_SVG.moneda, alt: 'oro' }), fmt(coste)])); })),
     h('p', { class: 'j-nota' }, 'Cada comida mejora al Kizuna para siempre (hasta 20 veces por estadística) y sube su amistad. Come una vez cada 10 minutos y cada comida cuesta algo más que la anterior.')];
 }
 function pComida() {
@@ -199,19 +214,19 @@ function pJuego() {
   return [tiposJardin(),
     h('div', { class: 'j-juegan' }, h('div', null, L.slice(0, 4).map(caraJ), L.length > 4 ? h('b', null, '+' + (L.length - 4)) : null), h('p', null, h('b', null, L.length === 1 ? `Juega ${nombreDe(L[0])}` : `Juegan los ${L.length} Kizuna de ${ELEMENTOS[S.jardEl].nombre}`), h('small', null, 'Lo que consigas sube la amistad de todos a la vez.'))),
     ...JUEGOS_J.map((j) => h('div', { class: 'j-juego' }, h('span', { class: 'j-gico' }, icoJ(j.ico)), h('div', null, h('b', null, j.n), h('small', null, j.d), h('em', null, `Hasta ${masAmistad(8)} para cada uno`)), boton(j))),
-    h('p', { class: 'j-nota' }, 'Cada juego se puede repetir a los 5 minutos. La amistad hace falta para evolucionar y mejora las crías. Cuanto más acogedora sea la Casa, más sube.')];
+    h('p', { class: 'j-nota' }, 'Cada juego se puede repetir a los 5 minutos. La amistad hace falta para evolucionar y mejora las crías.' + (zonaCerrada('casa') ? '' : ' Cuanto más acogedora sea la Casa, más sube.'))];
 }
 /* El tablero: el jardín de ese tipo de fondo, el marcador arriba y, al acabar, el resultado encima. */
 const tableroJ = (clase, ...hijos) => h('div', { class: 'minij j-tablero ' + clase, style: `--c:${ELEMENTOS[S.jardEl].color}` }, window.MOVIL ? h('div', { class: 'j-fondo', style: `background-image:url(jardin-hd-w/${S.jardEl}/fondo.webp)` }) : null, ...hijos);
 function premioJuego(k, puntos, tablero) {
   E.minij[k] = Date.now(); const L = kizunaJardin(), n = Math.min(8, puntos * 0.5); for (const c of L) darAfinidad(c, n); sucio = true; juegoActivo = null;
-  const texto = `${masAmistad(n)} ${L.length === 1 ? 'a ' + nombreDe(L[0]) : 'a cada uno de los ' + L.length + ' Kizuna'}`; const enTablero = window.MOVIL && tablero && panelAbierto && pest === 'juego'; if (!enTablero) aviso(`¡${puntos} puntos! ${texto}`, '#ff8ab0');
-  if (enTablero) { if (TURBO === 1) sfx(puntos ? 'nivel' : 'golpe'); const yo = juegoActivo = { vista: () => tablero }, sale = () => { if (juegoActivo === yo) { juegoActivo = null; if (panelAbierto && pest === 'juego') pintarPanel(); } }; setTimeout(sale, 7000); tablero.classList.add('fin'); tablero.append(h('div', { class: 'j-fin' }, h('b', null, puntos === 1 ? '¡1 punto!' : puntos ? `¡${puntos} puntos!` : '¡Casi!'), h('span', null, puntos ? icoJ('corazon') : null, puntos ? texto : 'Esta vez no sube la amistad'), h('button', { class: 'activo', onclick: sale }, 'Vale'))); }
+  const texto = `${masAmistad(n)} ${L.length === 1 ? 'a ' + nombreDe(L[0]) : 'a cada uno de los ' + L.length + ' Kizuna'}`; const enTablero = window.MOVIL && tablero && panelAbierto && pest === 'juego'; if (!enTablero) aviso(`¡${puntos} punto${puntos === 1 ? '' : 's'}! ${texto}`, '#ff8ab0');
+  if (enTablero) { if (TURBO === 1) sfx(puntos ? 'mision' : 'fallo'); const yo = juegoActivo = { vista: () => tablero }, sale = () => { if (juegoActivo === yo) { juegoActivo = null; if (panelAbierto && pest === 'juego') pintarPanel(); } }; setTimeout(sale, 7000); tablero.classList.add('fin'); tablero.append(h('div', { class: 'j-fin' }, h('b', null, puntos === 1 ? '¡1 punto!' : puntos ? `¡${puntos} puntos!` : '¡Casi!'), h('span', null, puntos ? icoJ('corazon') : null, puntos ? texto : 'Esta vez no sube la amistad'), h('button', { class: 'activo', onclick: sale }, 'Vale'))); }
   pintarPanel();
 }
 function empezarEstrella() {
   const est = { pts: 0, fin: Date.now() + 10000, x: 50, y: 50, vx: 50, vy: 50 }, pts = h('b', null, '0'), seg = h('span'), barra = h('i'); let ult = performance.now();
-  const s = h('div', { class: 'estrella j-estrella', style: 'transition:none', onpointerdown: (e) => { e.stopPropagation(); if (juegoActivo !== yo || Date.now() >= est.fin) return; est.pts++; ponJ(pts, String(est.pts)); if (TURBO === 1) sfx('golpe'); const r = h('i', { class: 'j-mas', style: `left:${est.vx}%;top:${12 + est.vy * 0.84}%` }, '+1'); tab.append(r); setTimeout(() => r.remove(), 600); est.vx = est.x = 8 + Math.random() * 84; est.vy = est.y = 8 + Math.random() * 80; poner(); } }, h('img', { src: ICO_SVG.jEstrella, alt: 'Estrella', width: 62, height: 62, draggable: 'false' }));
+  const s = h('div', { class: 'estrella j-estrella', style: 'transition:none', onpointerdown: (e) => { e.stopPropagation(); if (juegoActivo !== yo || Date.now() >= est.fin) return; est.pts++; ponJ(pts, String(est.pts)); if (TURBO === 1) sfx('toca', { i: Math.min(12, est.pts) }); const r = h('i', { class: 'j-mas', style: `left:${est.vx}%;top:${12 + est.vy * 0.84}%` }, '+1'); tab.append(r); setTimeout(() => r.remove(), 600); est.vx = est.x = 8 + Math.random() * 84; est.vy = est.y = 8 + Math.random() * 80; poner(); } }, h('img', { src: ICO_SVG.jEstrella, alt: 'Estrella', width: 62, height: 62, draggable: 'false' }));
   const poner = () => { s.style.left = est.vx.toFixed(2) + '%'; s.style.top = (12 + est.vy * 0.84).toFixed(2) + '%'; /* por debajo del marcador */ }, tab = tableroJ('de-estrella', h('div', { class: 'marcador j-marca' }, h('span', null, icoJ('jEstrella'), pts), h('span', null, icoJ('reloj'), seg)), h('div', { class: 'j-crono' }, barra), s);
   const yo = juegoActivo = { vista: () => tab }; poner(); ponJ(seg, '10 s');
   const t = setInterval(() => { if (Date.now() >= est.fin) { clearInterval(t); s.remove(); ponJ(seg, '0 s'); if (juegoActivo === yo) premioJuego('estrella', est.pts, tab); else E.minij.estrella = Date.now(); } else { est.x = Math.max(4, Math.min(92, est.x + (Math.random() - 0.5) * 18)); est.y = Math.max(4, Math.min(86, est.y + (Math.random() - 0.5) * 18)); } }, 450);
@@ -222,10 +237,10 @@ function empezarMemoria() {
   const tipos = Object.keys(ELEMENTOS).slice(0, 4), m = { sec: [elige(tipos), elige(tipos), elige(tipos)], i: 0, mostrando: true, ronda: 1 }, orden = h('b'), ronda = h('span'), puntos = h('div', { class: 'j-pasos' }), bot = {};
   const luz = (t, ms) => bot[t].animate([{ opacity: 1, filter: 'brightness(1.9) saturate(1.2)', transform: 'scale(1.07)' }, { opacity: 1, filter: 'brightness(1.9) saturate(1.2)', transform: 'scale(1.07)', offset: 0.7 }, { filter: 'none', transform: 'none' }], { duration: ms, easing: 'ease-out' });
   const pon = () => { ponJ(orden, m.mostrando ? 'Mira el orden' : 'Te toca'); ponJ(ronda, `Ronda ${Math.min(5, m.ronda)} de 5`); puntos.replaceChildren(...m.sec.map((_, j) => h('i', { class: !m.mostrando && j < m.i ? 'si' : '' }))); tab.classList.toggle('mira', m.mostrando); };
-  const mostrar = () => { m.mostrando = true; m.i = 0; pon(); m.sec.forEach((t, j) => setTimeout(() => { if (juegoActivo === yo) { luz(t, 430); if (TURBO === 1 && panelAbierto) sfx('brillo'); } }, 450 + j * 600)); setTimeout(() => { m.mostrando = false; if (juegoActivo === yo) pon(); }, 900 + m.sec.length * 600); };
+  const mostrar = () => { m.mostrando = true; m.i = 0; pon(); m.sec.forEach((t, j) => setTimeout(() => { if (juegoActivo === yo) { luz(t, 430); if (TURBO === 1 && panelAbierto) sfx('placa', { i: tipos.indexOf(t) }); } }, 450 + j * 600)); setTimeout(() => { m.mostrando = false; if (juegoActivo === yo) pon(); }, 900 + m.sec.length * 600); };
   const toca = (t) => { if (m.mostrando || juegoActivo !== yo) return; luz(t, 220);
-    if (t !== m.sec[m.i]) { m.mostrando = true; bot[t].classList.add('mal'); luz(m.sec[m.i], 700); /* se ve cuál era */ if (TURBO === 1) sfx('golpe'); setTimeout(() => { if (juegoActivo === yo) premioJuego('memoria', (m.ronda - 1) * 4, tab); }, 800); return; }
-    if (TURBO === 1) sfx('golpe'); m.i++; if (m.i < m.sec.length) return pon(); m.ronda++; if (m.ronda > 5) return premioJuego('memoria', 20, tab); pon(); m.mostrando = true; m.sec.push(elige(tipos)); setTimeout(() => { if (juegoActivo === yo) mostrar(); }, 450); };
+    if (t !== m.sec[m.i]) { m.mostrando = true; bot[t].classList.add('mal'); luz(m.sec[m.i], 700); /* se ve cuál era */ if (TURBO === 1) sfx('fallo'); setTimeout(() => { if (juegoActivo === yo) premioJuego('memoria', (m.ronda - 1) * 4, tab); }, 800); return; }
+    if (TURBO === 1) sfx('placa', { i: tipos.indexOf(t) }); m.i++; if (m.i < m.sec.length) return pon(); m.ronda++; if (m.ronda > 5) return premioJuego('memoria', 20, tab); pon(); m.mostrando = true; m.sec.push(elige(tipos)); setTimeout(() => { if (juegoActivo === yo) mostrar(); }, 450); };
   const tab = tableroJ('memoria', h('div', { class: 'marcador j-marca' }, orden, ronda), puntos, h('div', { class: 'botones-mem' }, tipos.map((t) => (bot[t] = h('button', { style: `--c:${ELEMENTOS[t].color};background:${ELEMENTOS[t].color};color:#1a1420`, 'aria-label': ELEMENTOS[t].nombre, onclick: () => toca(t) }, h('img', { src: icoTipo(t), alt: '', width: 34, height: 34, draggable: 'false' }), h('small', null, ELEMENTOS[t].nombre))))));
   const yo = juegoActivo = { vista: () => tab }; mostrar(); pintarPanel();
 }
@@ -242,8 +257,8 @@ let confirmaLiberar = null;
 function liberarKizuna(c) {
   const i = E.caja.indexOf(c.id); if (i < 0) return; // solo los del jardín (antes a uno del equipo se le quitaba el equipo sin liberarlo)
   for (const t in c.eq) if (c.eq[t]) desequipar(c, t);
-  E.caja.splice(i, 1); delete E.cr[c.id];
-  const polvo = 2 + Math.floor(c.nivel / 10); E.materiales.polvo = (E.materiales.polvo || 0) + polvo; aviso(`${nombreDe(c)} vuelve a la naturaleza (+${polvo} polvo estelar)`, '#8fffb0'); sucio = true;
+  const n = devuelveRunas(c); E.caja.splice(i, 1); delete E.cr[c.id];
+  const polvo = 2 + Math.floor(c.nivel / 10); E.materiales.polvo = (E.materiales.polvo || 0) + polvo; aviso(`${nombreDe(c)} vuelve a la naturaleza (+${polvo} polvo estelar${n ? ` y ${fmt(n)} ${n === 1 ? 'runa' : 'runas'}` : ''})`, '#8fffb0'); sucio = true;
 }
 // ---------- Criadero (móvil): huevos en marcha, pareja, qué hace falta, qué puede salir y Kizuna para elegir ----------
 let verLiberar = false, verHuevos = false;
@@ -276,14 +291,14 @@ function previsionJ(P, M) {
     h('div', { class: 'j-datos' }, dato('evolucion', 'nivel al nacer', nivel), dato('reloj', 'tarda', hs.join(' o ') + ' h'), dato('jMutacion', 'mutación', num(mut) + ' %')));
 }
 function pCriaM() {
-  const todos = kizunaJardin(), el = ELEMENTOS[S.jardEl], vale = (id) => (E.cr[id] && elemDe(E.cr[id]) === S.jardEl ? id : null); criaP = vale(criaP); criaM = vale(criaM);
+  const todos = kizunaJardin(), el = ELEMENTOS[S.jardEl], vale = (id) => (todos.some((c) => c.id === id) ? id : null) /* el elegido puede haberse ido de expedición */; criaP = vale(criaP); criaM = vale(criaM);
   const P = E.cr[criaP], M = E.cr[criaM], inc = E.incubadoras || 0, usa = huevosCria().length, libres = Math.max(0, inc - usa), L = huevosOrden(), TOPE_H = 8, salen = verHuevos ? L : L.slice(0, L.length > TOPE_H ? TOPE_H - 1 : TOPE_H);
   vivos.push(() => { for (const hv of salen) if (E.huevos.includes(hv)) tarjetaHuevo(hv); });
   const mejor = (a, b) => (puedeCriar(b) - puedeCriar(a)) || sumaGenes(b) - sumaGenes(a) || b.nivel - a.nivel, machos = todos.filter((c) => c.sexo === 'M').sort(mejor), hembras = todos.filter((c) => c.sexo === 'H').sort(mejor);
   const no = P && M ? (P.nivel < 10 || M.nivel < 10 ? 'Los dos tienen que ser de nivel 10 o más' : motivoNoCria(P, M)) : null, coste = P ? costeCria(P) : 0;
   const req = (si, t) => h('div', { class: si == null ? '' : si ? 'si' : 'no' }, si == null ? h('i') : icoJ(si ? 'jSi' : 'jNo'), h('span', null, t)), algun = P || M, los = [P, M].filter(Boolean);
   const lista = (c, sexo) => h('div', { class: 'j-col' }, h('h3', null, icoJ(sexo === 'M' ? 'jMacho' : 'jHembra'), sexo === 'M' ? 'Machos' : 'Hembras'), c.length ? c.map(candidatoJ) : h('p', { class: 'j-nada' }, `No tienes ${sexo === 'M' ? 'ningún macho' : 'ninguna hembra'} de ${el.nombre}.`));
-  const viejos = E.caja.map((id) => E.cr[id]).filter((c) => c && elemDe(c) === S.jardEl).sort((a, b) => sumaGenes(a) - sumaGenes(b));
+  const viejos = E.caja.map((id) => E.cr[id]).filter((c) => c && elemDe(c) === S.jardEl).sort((a, b) => (a.brilla || 0) - (b.brilla || 0) || sumaGenes(a) - sumaGenes(b)); /* los brillantes, al final */
   return [
     h('div', { class: 'j-tit j-t-huevos' }, h('b', null, 'Huevos'), h('span', { class: 'j-inc' + (libres ? ' hay' : '') }, icoJ('jIncubadora'), inc ? `${libres} de ${inc} ${inc === 1 ? 'libre' : 'libres'}` : 'Sin incubadora')),
     h('div', { class: 'j-huevos' }, salen.map(tarjetaHuevo), L.length > salen.length ? h('div', { class: 'j-hue resto', onclick: () => { verHuevos = true; pintarPanel(); } }, h('b', null, '+' + (L.length - salen.length)), h('small', null, 'Ver todos')) : null,
@@ -293,12 +308,12 @@ function pCriaM() {
     h('div', { class: 'j-pareja' }, padreJ(P, true), h('span', { class: 'j-amor' + (P && M ? ' si' : '') }), padreJ(M, false)),
     P && M ? duelogenesJ(P, M) : null, P && M ? previsionJ(P, M) : null,
     h('div', { class: 'j-req' }, req(P && M ? true : null, `Macho y hembra de ${el.nombre}`), req(algun ? los.every((c) => c.nivel >= 10) : null, 'Nivel 10 o más'), req(libres > 0, inc ? `Incubadora libre (${libres} de ${inc})` : 'Una incubadora'), req(algun ? los.every((c) => !descansaJ(c)) : null, 'Los dos descansados')),
-    h('button', { class: 'j-criar' + (P && M && !no ? ' activo' : ''), disabled: !P || !M || !!no, onclick: () => { const n = E.huevos.length; criarConCoste(P, M); if (E.huevos.length > n) { const t = tarjetaHuevo(E.huevos[E.huevos.length - 1]); t.classList.add('nuevo'); setTimeout(() => t.classList.remove('nuevo'), 1600); if (TURBO === 1) sfx('brillo'); const c = document.getElementById('contenido'); if (c) c.scrollTop = 0; } pintarPanel(); } }, P && M ? (no ? no : ['Criar', h('span', null, h('img', { src: ICO_SVG.moneda, alt: 'oro' }), fmt(coste))]) : 'Elige un macho y una hembra'),
-    h('p', { class: 'j-nota' }, 'Tras criar, la madre descansa 24 h y el padre 1 h. Con más amistad es más fácil heredar el mejor gen y que salga una mutación (+2 a un gen).'),
+    h('button', { class: 'j-criar' + (P && M && !no ? ' activo' : ''), disabled: !P || !M || !!no, onclick: () => { const n = E.huevos.length; criarConCoste(P, M); if (E.huevos.length > n) { const t = tarjetaHuevo(E.huevos[E.huevos.length - 1]); t.classList.add('nuevo'); setTimeout(() => t.classList.remove('nuevo'), 1600); if (TURBO === 1) sfx('huevo_pon'); const c = document.getElementById('contenido'); if (c) c.scrollTop = 0; } pintarPanel(); } }, P && M ? (no ? no : ['Criar', h('span', null, h('img', { src: ICO_SVG.moneda, alt: 'oro' }), fmt(coste))]) : 'Elige un macho y una hembra'),
+    h('p', { class: 'j-nota' }, 'La madre descansa 24 h y el padre, 1 h. La cría hereda lo que haya comido el mejor alimentado y la mitad de la amistad de los dos; con más amistad, además, saca mejores genes y más mutaciones (+2 a un gen).'),
     h('div', { class: 'j-cols' }, lista(machos, 'M'), lista(hembras, 'H')),
     h('div', { class: 'j-liberar' + (verLiberar ? ' ver' : '') }, h('div', { class: 'j-lcab', onclick: () => { verLiberar = !verLiberar; confirmaLiberar = null; pintarPanel(); } }, h('div', null, h('b', null, 'Hacer sitio'), h('small', null, `Jardín: ${E.caja.length} de ${MAX_CAJA} Kizuna guardados`)), h('i')),
-      verLiberar ? h('p', { class: 'j-nota' }, viejos.length ? 'Libera a los que no te sirvan: dan polvo estelar. Los de peores genes salen primero.' : `No tienes Kizuna de ${el.nombre} guardados en el jardín (los del equipo no se pueden liberar).`) : null,
-      verLiberar ? viejos.map((c) => h('div', { class: 'j-lib' }, caraJ(c), h('div', null, h('b', null, nombreDe(c), icoJ(sexoJ(c))), h('small', null, `nv. ${c.nivel} · genes ${sumaGenes(c)}${c.mut ? ' · ✦' + c.mut : ''} · ♥ ${Math.floor(c.afinidad || 0)}`)),
+      verLiberar ? h('p', { class: 'j-nota' }, viejos.length ? 'Libera a los que no te sirvan: dan polvo estelar y te devuelven sus runas. Los de peores genes salen primero.' : `No tienes Kizuna de ${el.nombre} guardados en el jardín (los del equipo no se pueden liberar).`) : null,
+      verLiberar ? viejos.map((c) => h('div', { class: 'j-lib' }, caraJ(c), h('div', null, h('b', null, c.brilla ? h('img', { class: 'n-brilla', src: ICO_SVG.brillo, alt: 'Brillante' }) : null, nombreDe(c), icoJ(sexoJ(c))), h('small', null, `nv. ${c.nivel} · genes ${sumaGenes(c)}${c.mut ? ' · ✦' + c.mut : ''} · ♥ ${Math.floor(c.afinidad || 0)}`)),
         h('button', { class: confirmaLiberar === c.id ? 'activo' : '', onclick: () => { if (confirmaLiberar === c.id) { confirmaLiberar = null; liberarKizuna(c); } else { confirmaLiberar = c.id; setTimeout(() => { if (confirmaLiberar === c.id) { confirmaLiberar = null; if (panelAbierto && pest === 'cria') pintarPanel(); } }, 4000); } pintarPanel(); } }, confirmaLiberar === c.id ? '¿Seguro?' : 'Liberar'))) : null)];
 }
 { const criaAntes = pCria; pCria = function () {

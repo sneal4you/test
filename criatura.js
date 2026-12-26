@@ -68,10 +68,12 @@ function cuerpo(g, tipo, cx, cy, w, b, t) {
   else if (tipo === 'caja') g.roundRect(cx - w, cy - b, w * 2, b * 2, Math.min(w, b) * 0.6);
   else g.ellipse(cx, cy, w, b, 0, 0, 6.2832);
 }
+function luzEspera(g, f, px, py, t) { const L = LINEAS[f._linea.replace('~', '')], el = ELEMENTOS[L ? L.elem : 'fisico'], r = 24 + Math.sin(t * 7) * 3, y = py - 26; g.save(); const q = g.createRadialGradient(px, y, 1, px, y, r); q.addColorStop(0, '#ffffffcc'); q.addColorStop(0.35, el.claro + '99'); q.addColorStop(1, el.color + '00'); g.fillStyle = q; g.fillRect(px - r, y - r, r * 2, r * 2); g.restore(); }
 function pintarCriatura(dest, f, px, py, yaw, t, o) {
   o = o || {};
   if (f._img && f._img.complete && f._img.naturalWidth) return pintarSprite(dest, f, px, py, yaw, t, o);
   if (window.MOVIL && 'anim' in o && f._linea && pintarSpriteMovil(dest, f, px, py, yaw, t, o)) return; /* móvil: la hoja buena no espera a que llegue el dibujo pequeño */
+  if (window.MOVIL && f._linea) { if ('anim' in o) luzEspera(dest, f, px, py, t); return; } /* aún no ha bajado: una luz de su color hasta que aparece, nunca otro bicho */
   const g = gs; g.clearRect(0, 0, SPR, SPR);
   const cs = Math.cos(yaw), sn = Math.sin(yaw), fase = o.fase || 0, ko = o.anim === 'ko';
   const K = o.k || 1;
@@ -240,7 +242,7 @@ function pintarCriatura(dest, f, px, py, yaw, t, o) {
 }
 
 function pintarHuevo(dest, elem, px, py, t, o) {
-  const hv = imagenArte(`iconos/huevos/${elem}.png`); if (!hv) return; /* sin huevo viejo de reserva: se espera a que cargue el nuevo */ if (hv) { o = o || {}; const k = (o.k || 1) * 26, ag = Math.sin(t * (o.agita ? 22 : 2)) * (o.agita ? 0.14 * o.agita : 0.03); dest.save(); dest.imageSmoothingEnabled = hv.naturalWidth > k * 1.2; dest.imageSmoothingQuality = 'high'; dest.translate(px, py); dest.rotate(ag); /* huevos en alta: se reducen suavizados */ dest.drawImage(hv, -k / 2, -k, k, k); dest.restore(); return; }
+  const hv = imagenArte(`iconos/huevos/${elem}.webp`); if (!hv) return; /* sin huevo viejo de reserva: se espera a que cargue el nuevo */ if (hv) { o = o || {}; const k = (o.k || 1) * 26, ag = Math.sin(t * (o.agita ? 22 : 2)) * (o.agita ? 0.14 * o.agita : 0.03); dest.save(); dest.imageSmoothingEnabled = hv.naturalWidth > k * 1.2; dest.imageSmoothingQuality = 'high'; dest.translate(px, py); dest.rotate(ag); /* huevos en alta: se reducen suavizados */ dest.drawImage(hv, -k / 2, -k, k, k); dest.restore(); return; }
   o = o || {};
   const g = gs, col = ELEMENTOS[elem].color; g.clearRect(0, 0, SPR, SPR);
   g.save(); g.translate(SPR / 2, SPR_BASE); g.scale(o.k || 1, o.k || 1); g.rotate(Math.sin(t * (o.agita ? 22 : 2)) * (o.agita ? 0.14 * o.agita : 0.03));
@@ -274,7 +276,7 @@ const SPR_MOVIL = new Proxy({}, { get: () => 1 }); /* todas las líneas tienen y
 const hojaHD = (f) => `sprites-hd-w/f/${f._linea}-${f._idx != null ? f._idx : f._fila}.webp`;
 function pintarSpriteMovil(dest, f, px, py, yaw, t, o) {
   const fila = f._idx != null ? f._idx : f._fila; /* su número de forma (la fila del dibujo pequeño puede ser la de un sustituto mientras carga) */
-  const rHD = hojaHD(f), rMv = `sprites-movil/${f._linea}.png`, hd = imagenArte(rHD), im = hd || (ARTE[rMv] || ARTE[rHD]._mal ? imagenArte(rMv) : null); if (!im) return false; /* la hoja HD de esta forma; la pequeña solo si ya estaba en memoria o si la HD no existe (antes se bajaban siempre las dos: 1,6 MB por especie) */
+  const rHD = hojaHD(f), rMv = `sprites-movil/${f._linea.replace('~', '')}.png`, hd = imagenArte(rHD), im = hd || (ARTE[rMv] || ARTE[rHD]._mal ? imagenArte(rMv) : null); if (!im) return false; /* la hoja HD de esta forma; la pequeña solo si ya estaba en memoria o si la HD no existe (antes se bajaban siempre las dos: 1,6 MB por especie) */
   const cel = hd ? hd.naturalWidth / 16 : im.naturalWidth / 32, s = Math.sin(yaw), fr = fotogramaAnim2(o, t), H = 128 * 0.62 * 1.2 * (o.e || 1); /* un 20 % más grandes para que luzca el HD (con 6 en combate no caben más) */
   let dx = 0; const u = o.u || 0, dir = s < 0 ? -1 : 1;
   if (o.anim === 'ataque') dx = Math.sin((1 - u / 0.22) * Math.PI) * 5; else if (o.anim === 'hab1' || o.anim === 'hab2') dx = Math.sin((1 - u / 0.45) * Math.PI) * 9;

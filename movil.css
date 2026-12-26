@@ -2,7 +2,7 @@
 #fondoM, #barraM, #juegoM { display: none; }
 :root { --seg: env(safe-area-inset-top, 0px); } #segM { position: fixed; left: 0; top: 0; width: 0; height: var(--seg); visibility: hidden; pointer-events: none; } /* hueco de la cámara cuando el juego está instalado a pantalla completa; en el navegador vale 0 */
 html, body { overscroll-behavior: none; } /* arrastrar hacia abajo no recarga la página y de lado no va a la anterior */
-body.movil { background: #0e0c16 !important; touch-action: manipulation; --barH: 56px; --navH: 64px; }
+body.movil { background: #0e0c16 !important; touch-action: pan-x pan-y; /* ni doble toque ni dos dedos agrandan la página; Constelaciones y la casa tienen su propio zoom */ --barH: 56px; --navH: 64px; }
 
 /* ---------- escena ---------- */
 body.movil #fondoM { display: block; position: fixed; left: 0; top: 0; z-index: 0; }
@@ -37,7 +37,7 @@ body.movil > .registro .reg-cab { position: static !important; background: none 
 body.movil > .registro .reg-cuerpo { position: static !important; background: none !important; color: #fff; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center; gap: 6px !important; }
 body.movil > .registro .reg-cuerpo canvas { position: absolute !important; left: 11.4%; top: 50%; transform: translate(-50%, -50%); width: calc(var(--u, .5) * 72px) !important; height: calc(var(--u, .5) * 72px) !important; border-radius: 50%; background: none !important; }
 body.movil > .registro .reg-cuerpo > div { display: flex !important; flex-wrap: nowrap !important; align-items: baseline; gap: 6px !important; min-width: 0; }
-body.movil > .registro .reg-cuerpo small { font-size: 10px !important; color: #c8b890 !important; }
+body.movil > .registro .reg-cuerpo small { font-size: 12px !important; color: #c8b890 !important; }
 body.movil > .registro .reg-cuerpo b { font-size: 14px !important; white-space: nowrap; }
 body.movil > .registro .reg-desc { background: none !important; color: #e8e0f4; margin: 0 8px 0 0 !important; padding: 0 !important; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -228,7 +228,7 @@ body.movil #panel .obj .nvo { left: 3px; bottom: 2px; font: 900 10px 'Segoe UI';
 body.movil #panel .obj img.icono, body.movil #panel .obj canvas { filter: drop-shadow(1px 1px 0 rgba(0,0,0,.55)); }
 body.movil #panel .ficha-heroe { gap: 5px !important; padding: 5px !important; background: linear-gradient(#b48a56, #9a7244) !important; border: 3px solid #2e1e0a !important; box-shadow: inset 0 0 0 2px #d6ae74, 0 2px 0 #000 !important; border-radius: 4px !important; }
 body.movil #panel .ficha-heroe .col-eq { gap: 4px !important; }
-body.movil #panel .ficha-heroe .nv-eq { background: #2a1c0c !important; border: 2px solid #e0a040 !important; color: #ffe9b0 !important; font-size: 11px !important; padding: 2px 4px !important; }
+body.movil #panel .ficha-heroe .nv-eq { background: #2a1c0c !important; border: 2px solid #e0a040 !important; color: #ffe9b0 !important; font-size: 12px !important; padding: 2px 4px !important; }
 body.movil #panel .ficha-heroe .retrato { position: relative; background: radial-gradient(circle at 50% 55%, rgba(255,255,255,.28), rgba(255,255,255,0) 62%), linear-gradient(#e2c592, #c9a46c) !important; border: 2px solid #2e1e0a !important; box-shadow: inset 0 0 0 2px #f2dcae !important; border-radius: 3px; padding-top: 2px; }
 body.movil #panel .ficha-heroe .retrato .nombre { order: 0 !important; margin: 0 0 -6px !important; display: flex; align-items: center; justify-content: center; gap: 4px; position: relative; z-index: 1; }
 body.movil #panel .ficha-heroe .retrato .nombre b { background: #3a2410; color: #ffe9b0 !important; border: 2px solid #1a0e04; box-shadow: inset 0 0 0 1px #8a5a2a; border-radius: 3px; padding: 2px 10px; font-size: 12px; text-shadow: 1px 1px 0 #000; }
@@ -253,7 +253,7 @@ body.movil #zonasJ.ver { top: calc(var(--barH, 80px) + var(--u, 0.57) * 150px) !
 body.movil #zonasJ.ver button { pointer-events: auto; }
 
 /* Portada y barra de carga */
-#toque { background: #0a0812 url(ui-movil/portada.jpg) center / cover no-repeat !important; justify-content: flex-end !important; gap: 14px !important; padding-bottom: max(7vh, 40px); box-sizing: border-box; }
+#toque { background: #0a0812 url(ui-movil/portada.webp) center / cover no-repeat !important; justify-content: flex-end !important; gap: 14px !important; padding-bottom: max(7vh, 40px); box-sizing: border-box; }
 #toque .toque-txt { font: 800 18px "Segoe UI"; color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000, 0 0 4px #000; animation: none; letter-spacing: .5px; }
 #toque.listo .toque-txt { animation: latir 1.6s ease-in-out infinite; font-size: 20px; color: #ffe9a0; }
 #giraM { display: none; } body.girado #giraM { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(#33265c, #0d0918); color: #d9d0f5; font: 15px 'Segoe UI', sans-serif; text-align: center; }
@@ -277,10 +277,12 @@ body.movil.menu-lleno #tuto { top: auto; bottom: 10px; }
 body.movil .cielo-lleno { position: relative; height: 100%; }
 body.movil .cielo-lleno canvas.cielo { width: 100%; height: auto; border-radius: 6px; }
 body.movil .cielo-lleno .chips-cielo { position: absolute; top: 6px; right: 6px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 70%; }
-body.movil #panel .cielo-lleno .chips-cielo button { padding: 2px 9px !important; font-size: 11.5px !important; min-height: 36px !important; /* al tamaño del dedo */ border-width: 4px !important; }
+body.movil #panel .cielo-lleno .chips-cielo button { padding: 2px 9px !important; font-size: 12px !important; min-height: 36px !important; /* al tamaño del dedo */ border-width: 4px !important; }
 body.movil .cielo-lleno .info-estrella.integrada { position: absolute; left: 6px; right: 6px; bottom: 6px; margin: 0 !important; padding: 6px 10px !important; background: rgba(12, 10, 26, .82) !important; border: 2px solid #4a4a7a !important; border-image: none !important; border-radius: 8px; backdrop-filter: blur(2px); }
 body.movil .cielo-lleno .info-estrella.integrada .ie-desc { font-size: 12px; } body.movil .cielo-lleno .info-estrella.integrada button { padding: 3px 8px !important; }
-body.movil .cielo-lleno .bonos.flotan { position: absolute; top: 48px; right: 6px; left: 6px; max-height: calc(100% - 130px); overflow: auto; background: rgba(12, 10, 26, .9); border: 2px solid #4a4a7a; border-radius: 8px; padding: 6px; font-size: 11px; }
+body.movil .cielo-lleno .bonos.flotan { position: absolute; top: 52px; right: 8px; left: 8px; max-height: calc(100% - 60px); overflow: auto; gap: 5px; }
+body.movil .cielo-lleno:has(.bonos.flotan) canvas { visibility: hidden; } /* con la lista abierta, solo la lista */
+body.movil .bonos.flotan .bono { padding: 7px 10px; font-size: 13.5px; border-radius: 8px; }
 body.movil .cielo-lleno canvas.cielo { aspect-ratio: auto !important; }
 
 /* ===== Sin franja de cofres: los cofres van debajo de la barra del acto; Sonido y Flotar abajo a la derecha ===== */
@@ -335,10 +337,10 @@ body.movil #panel .cambio-eq .mini-ficha b { position: absolute; right: 1px; bot
 @media (max-width: 385px) { body.movil #panel .ficha-heroe .adn { font-size: 9.6px !important; letter-spacing: -.35px; white-space: nowrap; } } /* en pantallas estrechas la flecha pisaba la última estrella */
 body.movil #panel .adn { cursor: pointer; text-decoration: underline dotted; }
 body.movil #panel .ficha-genes { background: #1d1a28; border: 2px solid #4a4470; border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
-body.movil #panel .ficha-genes h4 { margin: 4px 0 0; font-size: 11px; color: #c8a878; }
-body.movil #panel .gen-fila { display: grid; grid-template-columns: 56px 1fr 26px; align-items: center; gap: 6px; font-size: 11px; }
+body.movil #panel .ficha-genes h4 { margin: 4px 0 0; font-size: 12px; color: #c8a878; }
+body.movil #panel .gen-fila { display: grid; grid-template-columns: 56px 1fr 26px; align-items: center; gap: 6px; font-size: 12px; }
 body.movil #panel .gen-barra { height: 7px; background: #0c0a12; border-radius: 4px; overflow: hidden; } body.movil #panel .gen-barra i { display: block; height: 100%; }
-body.movil #panel .gen-fila b { text-align: right; font-size: 11px; }
+body.movil #panel .gen-fila b { text-align: right; font-size: 12px; }
 body.movil #panel .rejilla.inv10 { grid-template-columns: repeat(10, minmax(0, 1fr)) !important; } /* minmax: si no, las columnas no bajan del ancho de su contenido y las últimas se salían */
 body.movil #panel .rejilla.inv10:has(.runa-cubo) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } /* runas del cubo: 5 por fila (la regla de arriba, con id, pisaba la de 5 columnas) */
 body.movil #panel .inv10 .obj > :is(img, canvas) { max-width: 100%; height: auto !important; }
@@ -349,23 +351,23 @@ body.movil #panel .ficha-heroe .retrato .nombre b { min-width: 90px; text-align:
 body.movil #panel .equipo3.arriba { order: -2 !important; } body.movil #panel .cambio-eq { order: -1 !important; }
 body.movil #panel .equipo3.arriba .mini-ficha canvas { width: 40px !important; height: 40px !important; }
 body.movil #panel .ficha-heroe .retrato .nombre button:not(#_a):not(#_b) { width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; border: 2px solid #1a0e04 !important; border-image: none !important; background: radial-gradient(#ffd36b, #b07020) !important; color: #2a1404 !important; font-size: 12px !important; box-shadow: 0 2px 0 #000, inset 0 1px 0 #fff3c8 !important; }
-body.movil #panel .rasgo-tipo { font-size: 11px; padding: 4px 8px; border: 1px solid; border-radius: 6px; background: #1d1a28; color: #d8d0ee; }
+body.movil #panel .rasgo-tipo { font-size: 12px; padding: 4px 8px; border: 1px solid; border-radius: 6px; background: #1d1a28; color: #d8d0ee; }
 
 /* Mapa: 10 actos en pestañas, mapa a todo el alto y «repetir fase» encima */
 body.movil #panel .actos.actos10 { display: grid !important; grid-template-columns: repeat(5, 1fr); gap: 3px; }
-body.movil #panel .actos.actos10 button { padding: 2px !important; font-size: 11px !important; }
+body.movil #panel .actos.actos10 button { padding: 2px !important; font-size: 12px !important; }
 body.movil #panel .actos button.bloq { opacity: .5; }
 body.movil #panel .actos.difs { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 3px; }
 body.movil #panel .marco-mapa { position: relative; }
 body.movil #panel canvas.mapa-acto { width: 100% !important; height: auto !important; aspect-ratio: auto !important; }
-body.movil #panel .repetir-mapa { position: absolute; right: 8px; bottom: 8px; padding: 3px 10px !important; font-size: 11px !important; }
+body.movil #panel .repetir-mapa { position: absolute; right: 8px; bottom: 8px; padding: 3px 10px !important; font-size: 12px !important; }
 body.movil #panel .maz-bloq { padding: 10px; border: 1px dashed #5a5480; border-radius: 6px; color: #c8c0e0; font-size: 12px; }
 body.movil #panel .cubo .rejilla3.fila3 { grid-template-columns: repeat(3, 1fr) !important; grid-template-rows: auto !important; }
 
 /* Jardín: botones de zona sobre su sitio en el dibujo; la fila de zonas de arriba ya no hace falta */
 body.movil #zonasJ button { display: none !important; }
 #zonasEsc { display: none; } body.movil #zonasEsc { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
-body.movil #zonasEsc button { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 4px 10px !important; font: 800 11px 'Segoe UI'; color: #ffe9b8; background: rgba(20, 12, 6, .78) !important; border: 2px solid #c9862a !important; border-radius: 10px; box-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 200, 100, .35); white-space: nowrap; }
+body.movil #zonasEsc button { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; padding: 4px 10px !important; font: 800 12px 'Segoe UI'; color: #ffe9b8; background: rgba(20, 12, 6, .78) !important; border: 2px solid #c9862a !important; border-radius: 10px; box-shadow: 0 2px 0 #000, 0 0 10px rgba(255, 200, 100, .35); white-space: nowrap; }
 body.movil #zonasEsc button:active { transform: translate(-50%, -50%) scale(.95); }
 body.movil.menu-lleno #zonasEsc { display: none !important; }
 body.movil #panel .rejilla.almacen { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -449,11 +451,11 @@ body.movil .inv10 .obj.pide-nivel { filter: saturate(.35) brightness(.7); }
 .ficha-obj .fo-cab b { display: block; font-size: 16px; line-height: 1.2; }
 .ficha-obj .fo-cab small { color: #b8aec8; font-size: 12px; }
 .ficha-obj .fo-rojo { color: #ff7a6a; font-weight: 700; }
-.ficha-obj .fo-vs { display: block; color: #9a90aa; font-size: 11px; margin: 2px 0 6px; }
+.ficha-obj .fo-vs { display: block; color: #9a90aa; font-size: 12px; margin: 2px 0 6px; }
 .ficha-obj .fo-stat { display: grid; grid-template-columns: 1fr auto 74px; align-items: baseline; gap: 8px; padding: 4px 2px; border-top: 1px solid #ffffff12; }
 .ficha-obj .fo-stat b { color: #fff; font-size: 14px; }
 .ficha-obj .fo-stat i { font-style: normal; white-space: nowrap; font-weight: 700; font-size: 12px; text-align: right; }
-.ficha-obj .fo-stat i.mas { color: #5fe07a; } .ficha-obj .fo-stat i.menos { color: #ff7a6a; }
+.ficha-obj .fo-stat i.mas { color: #5fe07a; width: auto; height: auto; padding: 0; } /* «mas» es también el botón de subir habilidades (38 px): sin esto, las filas con mejora salían más altas y descolocadas */ .ficha-obj .fo-stat i.menos { color: #ff7a6a; }
 .ficha-obj .fo-txt { margin: 6px 0 0; color: #ffd36b; font-size: 12px; }
 .ficha-obj .fo-bot { display: flex; gap: 8px; margin-top: 10px; }
 .ficha-obj .fo-bot button { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid #6a5a48; background: #2e2630; color: #efe6d4; font: 600 13px 'Segoe UI', sans-serif; }
@@ -497,15 +499,15 @@ body.movil #panel h3.cab-inv { flex-wrap: wrap; }
 
 /* Legibilidad y dedos (medido en 412, 360 y 320 px de ancho) */
 body.movil #panel #contenido.hay-mas { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), rgba(0,0,0,.15)); mask-image: linear-gradient(#000 calc(100% - 44px), rgba(0,0,0,.15)); }
-body.movil #panel #contenido small:not(.nvo), body.movil #panel .adn, body.movil #panel .dexl .tipo { font-size: 10.5px; }
-body.movil #panel .ficha-heroe .dato small { font-size: 10px !important; }
+body.movil #panel #contenido small:not(.nvo), body.movil #panel .adn, body.movil #panel .dexl .tipo { font-size: 12px; }
+body.movil #panel .ficha-heroe .dato small { font-size: 12px !important; }
 body.movil #panel #contenido .tier small { line-height: 1.2; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 body.movil #panel #contenido button:not(.mini-movil):not(.mas) { min-height: 34px; }
 body.movil #panel button.mini-movil { position: relative; } body.movil #panel .retrato .nombre button.mini-movil { flex: none !important; min-width: 26px !important; } body.movil #panel .retrato .nombre b { min-width: 0; overflow: hidden; padding: 2px 4px !important; } body.movil #panel button.mini-movil::after { content: ''; position: absolute; inset: -9px; }
 body.movil.menu-lleno #log { max-height: 34px; } body.movil.menu-lleno #logTxt .linea-log { font-size: 11.5px !important; line-height: 13px; }
 body.movil.menu-lleno #logTxt .linea-log.baja { display: none !important; }
 body.movil #panel .obj { position: relative; } body.movil #panel .obj .nvo { left: auto !important; right: 4px !important; bottom: 3px !important; z-index: 4; font: 900 12px 'Segoe UI' !important; line-height: 1 !important; letter-spacing: 0; }
-body.movil #panel .ficha-heroe .dato small { font-size: 10.5px !important; }
+body.movil #panel .ficha-heroe .dato small { font-size: 12px !important; }
 
 /* Inventario grande: 6 por fila (antes 10); lo que no cabe se desplaza por dentro del menú */
 body.movil #panel .rejilla.inv10:not(:has(.runa-cubo)) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 6px !important; }
@@ -531,7 +533,7 @@ body.movil #panel .mini-ficha.sel { outline: 2px solid #ffd36b; outline-offset: 
 body.movil #panel .dex-hoja .tipo { display: inline-block; padding: 1px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #120a02; }
 
 /* ===== mochila y arcón: pestañas bajo la ficha, ordenar, mover varios y ampliar ===== */
-body.movil #panel .fila-bolsa { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } body.movil #panel .fila-bolsa > small { font-size: 11px !important; color: #b8b0d0; margin-right: 2px; }
+body.movil #panel .fila-bolsa { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } body.movil #panel .fila-bolsa > small { font-size: 12px !important; color: #b8b0d0; margin-right: 2px; }
 body.movil #panel button.chip-b:not(#_a):not(#_b):not(#_c):not(#_d), body.movil #panel button.ampliar:not(#_a):not(#_b):not(#_c):not(#_d), body.movil #panel button.traer-runas:not(#_a):not(#_b):not(#_c):not(#_d) { font: 700 12px "Segoe UI", sans-serif !important; padding: 6px 10px !important; min-height: 30px; border-radius: 9px !important; border: 1px solid #4a4468 !important; background: #241f36 !important; color: #d8d0f0 !important; text-shadow: none !important; box-shadow: none !important; }
 body.movil #panel button.chip-b.on:not(#_a):not(#_b):not(#_c):not(#_d) { border-color: #ffd36b !important; color: #ffe9b0 !important; background: #4a3820 !important; }
 body.movil #panel button.chip-b.mover { margin-left: auto; }
@@ -545,7 +547,7 @@ body.movil #panel .pista-mover { display: flex; align-items: center; justify-con
 .ficha-obj.de-genes .gen-fila { grid-template-columns: 62px 1fr 52px; } .ficha-obj.de-genes .gen-fila em { font-style: normal; color: #ffd84a; font-size: 12px; } .ficha-obj.de-genes em.mas-comida { font-style: normal; color: #ffd84a; }
 body.movil #zonasJ .cartelJ { display: none !important; } /* el cartel del jardín va clavado en el suelo, dibujado en el mapa (cartelSuelo) */
 .ficha-obj.de-genes .linea-mut { display: block; margin-top: 4px; }
-body.movil #panel .fila-bolsa button.chip-b:not(#_a):not(#_b):not(#_c):not(#_d) { padding: 6px 7px !important; font-size: 11.5px !important; } body.movil #panel .fila-bolsa { gap: 5px; }
+body.movil #panel .fila-bolsa button.chip-b:not(#_a):not(#_b):not(#_c):not(#_d) { padding: 6px 7px !important; font-size: 12px !important; } body.movil #panel .fila-bolsa { gap: 5px; }
 
 /* ===== Almacén del jardín: ficha completa de cada Kizuna guardado ===== */
 body.movil #panel .alm-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; } body.movil #panel .alm-barra small { color: #b8b0d0; } body.movil #panel .alm-barra span { display: flex; gap: 6px; }
@@ -558,4 +560,8 @@ body.movil #panel .alm-datos { display: grid; grid-template-columns: repeat(3, 1
 body.movil #panel .alm-genes .gen-fila { display: grid; grid-template-columns: 62px 1fr 52px; gap: 8px; margin: 4px 0; font-size: 12px; } body.movil #panel .alm-genes .gen-barra { display: flex; height: 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px #3a3450; } body.movil #panel .alm-genes .gen-barra i { flex: none; } body.movil #panel .alm-genes .gen-barra i.extra { background: repeating-linear-gradient(115deg, #ffd84a 0 5px, #ffb02a 5px 10px); }
 body.movil #panel .alm-genes .gen-fila b { font-size: 13px; color: #fff; } body.movil #panel .alm-genes em { font-style: normal; color: #ffd84a; } body.movil #panel .alm-genes h4 { margin: 6px 0 2px; color: #ffd36b; font-size: 13px; } body.movil #panel .alm-genes .linea-mut { display: block; margin-top: 3px; }
 /* Los avisos acaban antes de los botones de ventanita y sonido: los de dos líneas quedaban debajo */
-body.movil:not(.menu-lleno) #log { right: 110px !important; }
+body.movil:not(.menu-lleno) #log { right: 110px !important; max-height: 68px; } body.movil:not(.menu-lleno) #logTxt .linea-log { -webkit-line-clamp: 3; border-radius: 20px !important; } /* y como ahí queda menos ancho, hasta tres líneas: la tercera salía cortada */
+
+/* El arte del móvil ya no es pixelado: ampliado con «pixelated» en una pantalla de 2,6 o 3 píxeles por punto, los Kizuna y los ataques salían a dientes. */
+body.movil :is(img, canvas) { image-rendering: auto !important; }
+:where(canvas.perfil-hd) { width: 128px; height: auto; } /* el retrato tiene más píxeles según la pantalla, pero ocupa lo mismo */

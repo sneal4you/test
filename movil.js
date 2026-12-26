@@ -85,14 +85,17 @@
   // Jardín por capas (de lejos a cerca): cielo, fondo lejano, fondo cercano, camino de los Kizuna y, delante de ellos, el suelo más cercano.
   const PROF_J = [['cielo', 0.6], ['lejos', 0.8], ['medio', 0.92], ['suelo', 1], ['frente', 1]];
   function capasJ(el) { const k = el || 'planta'; let l = capasJard[k]; if (!l) l = capasJard[k] = PROF_J.map(([n, f]) => { const im = new Image(); im.src = `jardin-movil/panorama/${k}/${n}.png`; return [n, im, f]; }); return l.every(([, im]) => im.complete && im.naturalWidth) ? l : null; }
-  function pintaFrente(pinta) { const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1); if (frenteM.width !== Math.round(W * dpr) || frenteM.height !== Math.round(H * dpr)) { frenteM.width = Math.round(W * dpr); frenteM.height = Math.round(H * dpr); frenteM.style.width = W + 'px'; frenteM.style.height = H + 'px'; } const fg = frenteM.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.imageSmoothingEnabled = false; pinta(fg); }
+  function pintaFrente(pinta) { const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1); if (frenteM.width !== Math.round(W * dpr) || frenteM.height !== Math.round(H * dpr)) { frenteM.width = Math.round(W * dpr); frenteM.height = Math.round(H * dpr); frenteM.style.width = W + 'px'; frenteM.style.height = H + 'px'; } const fg = frenteM.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, W, H); fg.imageSmoothingEnabled = true; pinta(fg); }
   function limpiaFrente() { if (frenteM.width) frenteM.getContext('2d').clearRect(0, 0, frenteM.width, frenteM.height); }
   const frentes = {}; function frenteJ(el) { const k = el || 'planta'; let im = frentes[k]; if (!im) { im = frentes[k] = new Image(); im.src = `jardin-movil/panorama/${k}/frente.png`; } return im.complete && im.naturalWidth ? im : null; }
   /* Fondos HD en memoria: solo los últimos (cada capa ocupa de 16 a 33 MB ya descomprimida); al salir de la lista se suelta su imagen. */
   const recordar = (M, k, v, tope) => { if (M.get(k) !== v || M.size > 1) { M.delete(k); M.set(k, v); } while (M.size > tope) { const [k0, v0] = M.entries().next().value; M.delete(k0); for (const [, im] of v0) im.src = ''; } };
   const jardHD = new Map(); function jardinHD(el) { const k = el || 'planta'; let l = jardHD.get(k); if (!l) { l = ['cielo', 'muy-fondo', 'fondo', 'suelo'].map((n) => { const im = new Image(); im.onerror = () => { if (im.getAttribute('src')) l.mal = 1; }; im.src = `jardin-hd-w/${k}/${n}.webp`; return [n, im]; }); l.ims = l.map(([, im]) => im); } recordar(jardHD, k, l, 1); jardinHD.mal = !!l.mal; return l.ims.every((im) => im.complete && im.naturalWidth) ? l.ims : null; }
   function panoramaJ(el) { const k = el || 'planta'; let im = panos[k]; if (!im) { im = panos[k] = new Image(); im.src = `jardin-movil/panorama/${k}/panorama.png`; } if (im.complete && im.naturalWidth) return im; let r = panos._; if (!r) { r = panos._ = new Image(); r.src = 'jardin-movil/panorama/panorama.png'; } return r.complete && r.naturalWidth ? r : null; }
-  let antesF = performance.now();
+  let antesF = performance.now(), jarV = null, jarT = 0; const LUZ_J = 'brightness(.76) saturate(.94)'; /* luz del jardín: los Kizuna van a plena luz y así destacan */
+  /* Los colores de cada bioma, de arriba abajo: se ven mientras llega su dibujo (al saltar con el mapa a un acto sin bajar, antes salía todo negro) y el dibujo entra fundiéndose con ellos */
+  const COLOR_BIOMA = ['#3466a2 #70949e #778e82 #818555 #5a7049', '#896f85 #af8487 #b27c66 #ba815d #895b45', '#317291 #619ca2 #7f9481 #a59968 #73705b', '#6a4a67 #96677b #a7777d #ad8995 #8f738e', '#451c2a #662732 #823b39 #6f4740 #472426', '#74505a #ab653f #a16d4c #a47345 #724830', '#3a619b #6493c0 #709fc2 #a8bbd3 #769bb7', '#7a91b9 #98a6be #9e927d #b29663 #a88654', '#2a183f #412859 #5c3f6e #5b4465 #2c1e37', '#63657d #898292 #938376 #998b65 #6c5e4f'].map((x) => x.split(' '));
+  let bioT = 0; function cieloLiso(g, n, W, H, a) { const c = COLOR_BIOMA[n]; if (!c) return false; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = geo.sueloY - 900 * s, d = g.createLinearGradient(0, y0, 0, y0 + 1280 * s); [0.05, 0.3, 0.55, 0.72, 0.95].forEach((p, i) => d.addColorStop(p, c[i])); g.save(); g.globalAlpha = a; g.fillStyle = d; g.fillRect(0, 0, W, H); g.restore(); return true; }
   function pintarFondoM() {
     requestAnimationFrame(pintarFondoM); { const t = performance.now(); moverCamara(Math.min(0.1, (t - antesF) / 1000)); antesF = t; }
     veloM.classList.toggle('on', !!(vert && panelAbierto));
@@ -102,29 +105,32 @@
     const W = window.innerWidth, H = window.innerHeight;
     const dpr = Math.min(3, window.devicePixelRatio || 1); // a la resolución real de la pantalla, para que no se vea estirado
     if (fondoM.width !== Math.round(W * dpr) || fondoM.height !== Math.round(H * dpr)) { fondoM.width = Math.round(W * dpr); fondoM.height = Math.round(H * dpr); fondoM.style.width = W + 'px'; fondoM.style.height = H + 'px'; } // en px reales: 100vh no cuenta las barras del navegador
-    const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
+    const g = fondoM.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = true; /* los fondos ya no son pixelados: sin suavizar, a 3 píxeles por punto salían a dientes */
     if (S.verJardin) { // jardín panorámico de su tipo (2880x1280, suelo a 900): se desplaza con el dedo de la zona del Criadero a la de la Casa
       const jh = jardinHD(S.jardEl), cj = !jh && window.CAPAS_JARDIN_LIMPIAS ? capasJ(S.jardEl) : null, pm = cj || jh || !jardinHD.mal ? null : panoramaJ(S.jardEl); /* la imagen entera (1,8 MB) solo si el HD no existe: antes se bajaba siempre mientras llegaba el HD */
-      if (!jh && !cj && !jardinHD.mal) { window.FONDO_FUERA = true; g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); limpiaFrente(); return; } /* el HD está llegando: un instante de fondo oscuro, sin bajar otro fondo provisional */ /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
+      if (!jh && !cj && !jardinHD.mal) { window.FONDO_FUERA = true; limpiaFrente(); return; } /* el HD está llegando: mientras, se queda lo último que se veía (antes, pantalla negra con los carteles flotando) */ /* las capas del jardín traen recortes estirados: hasta tenerlas limpias, imagen entera + suelo cercano delante */
       if (cj || pm || jh) { window.FONDO_FUERA = true; const s = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380), y0 = Math.round(geo.sueloY - 900 * s), ancho = 2880 * s, _p = pasoPano();
         const X = (f) => Math.round(-(ancho - W) / 2 - (panoV - 0.5) * (ancho - W) * f); // cada capa se desplaza según su distancia: el cielo casi nada, el camino entero
         window.panoPt = (px, py) => ({ x: X(1) + px * s, y: y0 + py * s, s }); // de un punto del panorama a la pantalla
-        g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H);
+        if (jarV !== S.jardEl) { jarV = S.jardEl; jarT = performance.now(); } const funde = jh ? Math.min(1, 0.1 + (performance.now() - jarT) / 280) : 1; /* un jardín entra fundiéndose con lo que había */
+        if (funde >= 1) { g.fillStyle = '#0e0a16'; g.fillRect(0, 0, W, H); }
         if (jh) { // jardín HD: el cielo va al contrario y se mueve solo; luego muy fondo, fondo (donde están las zonas) y suelo
-          const [cielo, muy, fondoJ, suelo] = jh; g.filter = 'brightness(.62) saturate(.85)';
+          const [cielo, muy, fondoJ, suelo] = jh; g.filter = LUZ_J; g.globalAlpha = funde;
           pintarCapaCombate(g, cielo, -X(0.25) * 0 + (panoV - 0.5) * (ancho - W) * -0.12 - performance.now() * 0.012 * s, s, dpr, W, y0);
           g.drawImage(muy, X(0.8), y0, ancho, 1280 * s); g.drawImage(fondoJ, X(1), y0, ancho, 1280 * s); g.drawImage(suelo, X(1), y0, ancho, 1280 * s);
-          g.filter = 'none'; window.jardinEsHD = true; cartelSuelo(g); huevosEnNidos(g, fondoJ); limpiaFrente(); return; }
-        if (!cj) { g.filter = 'brightness(.62) saturate(.85)'; window.jardinEsHD = false; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; huevosEnNidos(g); const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => { fg.filter = 'brightness(.62) saturate(.85)'; fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s); fg.filter = 'none'; }); else limpiaFrente(); return; }
+          g.filter = 'none'; g.globalAlpha = 1; window.jardinEsHD = true; cartelSuelo(g); huevosEnNidos(g, fondoJ); limpiaFrente(); return; }
+        if (!cj) { g.filter = LUZ_J; window.jardinEsHD = false; g.drawImage(pm, X(1), y0, ancho, 1280 * s); g.filter = 'none'; huevosEnNidos(g); const fr = frenteJ(S.jardEl); if (fr) pintaFrente((fg) => { fg.filter = LUZ_J; fg.drawImage(fr, X(1), y0 + 40 * s, ancho, 1280 * s); fg.filter = 'none'; }); else limpiaFrente(); return; }
         for (const [n, im, f] of cj) if (n !== 'frente') g.drawImage(im, X(f), y0, ancho, 1280 * s);
         pintaFrente((fg) => { const fr = cj.find(([n]) => n === 'frente'); fg.drawImage(fr[1], X(fr[2]), y0, ancho, 1280 * s); }); return; }
     }
-    const zi = S.verJardin && typeof TIPO_BIOMA !== 'undefined' ? TIPO_BIOMA.indexOf(S.jardEl) : -1;
+    jarV = null; const zi = S.verJardin && typeof TIPO_BIOMA !== 'undefined' ? TIPO_BIOMA.indexOf(S.jardEl) : -1;
     const capas = capasMovil(S.verJardin ? zi + 1 || 1 : 0);
     window.FONDO_FUERA = true;
     g.fillStyle = '#0e0a16';
     g.fillRect(0, 0, W, H);
-    if (!capas) { limpiaFrente(); return; }
+    const nBio = zi >= 0 ? zi : typeof fondo !== 'undefined' && fondo ? Math.max(0, ZONAS.indexOf(fondo.zona)) % 10 : -1;
+    if (!capas) { if (cieloLiso(g, nBio, W, H, 1)) { velar(g, 0.42); bioT = -1; } limpiaFrente(); return; }
+    if (bioT < 0) bioT = performance.now();
 
     const scale = Math.max(geo.u, geo.sueloY / 900, (H - geo.sueloY) / 380);
     const y0 = geo.sueloY - 900 * scale;
@@ -138,6 +144,7 @@
         velo = 1; pintarCapaCombate(g, im, offset, scale, dpr, W, nombre === 'suelo' && im._hd ? y0 - 6 * scale : y0); /* el camino HD solapa un poco el fondo: sin rendija entre capas */
       }
     }
+    if (bioT) { const q = 1 - (performance.now() - bioT) / 450; if (q > 0) cieloLiso(g, nBio, W, H, q); else bioT = 0; }
     if (velo) velar(g, 0.42); /* el fondo, más apagado (los Kizuna son los protagonistas): un velo oscuro en una pasada; antes un filtro por capa en cada fotograma, caro en el móvil */
     const cl = S.verJardin ? null : climaActual();
     if (cl) climaLejos(g, cl, W, H, cam);
@@ -166,20 +173,20 @@
   let bordes = { k: '' };
   function bordeNido(im, i, s, dpr) { const k = S.jardEl + '|' + s.toFixed(4) + '|' + dpr; if (bordes.k !== k) bordes = { k }; if (bordes[i]) return bordes[i];
     const [cx, cy, rx, ry] = nidosJ()[i], x0 = cx - rx - 4, an = 2 * rx + 8, al = ry + 26, f = im.naturalWidth / 2880, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = Math.ceil(an * s * dpr); c.height = Math.ceil(al * s * dpr); q.scale(s * dpr, s * dpr); q.imageSmoothingQuality = 'high';
-    q.beginPath(); q.moveTo(0, 0); q.lineTo(4, 0); q.ellipse(rx + 4, 0, rx, ry, 0, Math.PI, 0, true); q.lineTo(an, 0); q.lineTo(an, al); q.lineTo(0, al); q.closePath(); q.clip(); q.filter = 'brightness(.62) saturate(.85)'; q.drawImage(im, x0 * f, cy * f, an * f, al * f, 0, 0, an, al);
+    q.beginPath(); q.moveTo(0, 0); q.lineTo(4, 0); q.ellipse(rx + 4, 0, rx, ry, 0, Math.PI, 0, true); q.lineTo(an, 0); q.lineTo(an, al); q.lineTo(0, al); q.closePath(); q.clip(); q.filter = LUZ_J; q.drawImage(im, x0 * f, cy * f, an * f, al * f, 0, 0, an, al);
     return (bordes[i] = { c, x: x0, y: cy, an, al }); }
   const oscuros = {}, huevoOscuro = (im, k) => { let c = oscuros[k]; if (!c) { c = oscuros[k] = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, 256, 256); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(10,5,20,.36)'; q.fillRect(0, 0, 256, 256); } return c; }; /* los de detrás, en sombra */
   const huevosNidos = () => (S.eclosion ? [null, ...huevosOrden()] : huevosOrden()); /* mientras uno nace, su nido sigue siendo suyo */
   window.nidoEclosion = () => { const [cx, cy] = nidosJ()[0]; return { x: mundoJ(cx), y: SUELO - ((900 - cy - 4) * escJ()) / (window.innerWidth / 380) }; }; // de dónde sale el Kizuna, en la escena
   /* El huevo que se abre, dentro de su nido: tiembla, se agrieta, estalla en luz y queda la cáscara. Va en el lienzo del fondo (en el de la escena no cabía entero); el Kizuna que sale lo pinta dibujarEclosion. */
-  function huevoNaciendo(g, x, y, t) { const e = S.eclosion, el = LINEAS[e.linea].elem, col = ELEMENTOS[el].color, cy = y - t * 0.45, u = e.t / 1.3, tira = imagenArte(`efectos-movil/eclosion/${el}.png`), im = tira || imagenArte(`iconos/huevos/${el}.png`);
+  function huevoNaciendo(g, x, y, t) { const e = S.eclosion, el = LINEAS[e.linea].elem, col = ELEMENTOS[el].color, cy = y - t * 0.45, u = e.t / 1.3, tira = imagenArte(`efectos-movil/eclosion/${el}.webp`), im = tira || imagenArte(`iconos/huevos/${el}.webp`);
     const luz = (r, a, c) => { const q = g.createRadialGradient(x, cy, 2, x, cy, r); q.addColorStop(0, c); q.addColorStop(0.4, col + 'aa'); q.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = q; g.beginPath(); g.arc(x, cy, r, 0, 7); g.fill(); g.globalAlpha = 1; };
     if (u < 1) { luz(t * (0.55 + u * 0.45), 0.25 + u * 0.6, col); if (!im) return; const sz = im.naturalHeight; g.save(); g.translate(x, y); g.rotate(Math.sin(T * 26) * 0.1 * (0.5 + u)); g.drawImage(im, tira ? Math.min(6, Math.floor(u * 7)) * sz : 0, 0, sz, sz, -t / 2, -t * 0.953, t, t); g.restore(); return; }
-    const cas = imagenArte(`efectos-movil/eclosion/${el}-cascara.png`), v = (e.t - 1.3) / 1.1; if (v < 1) luz(t * (0.6 + v * 1.5), 1 - v, '#ffffff'); if (cas) { g.globalAlpha = lim((3.2 - e.t) / 0.6, 0, 1); g.drawImage(cas, x - t / 2, y - t * 0.953, t, t); g.globalAlpha = 1; } }
+    const cas = imagenArte(`efectos-movil/eclosion/${el}-cascara.webp`), v = (e.t - 1.3) / 1.1; if (v < 1) luz(t * (0.6 + v * 1.5), 1 - v, '#ffffff'); if (cas) { g.globalAlpha = lim((3.2 - e.t) / 0.6, 0, 1); g.drawImage(cas, x - t / 2, y - t * 0.953, t, t); g.globalAlpha = 1; } }
   function huevosEnNidos(g, fondo) { if (!window.panoPt || typeof huevosOrden !== 'function' || !(E.huevos.length || S.eclosion)) return; const L = huevosNidos(), dpr = Math.min(3, window.devicePixelRatio || 1); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     nidosJ().forEach(([cx, cy, rx, ry], i) => { const mios = L.filter((_, j) => j % 2 === i).slice(0, 3), abre = !i && S.eclosion; if (!abre && !mios.some(Boolean)) return; const p = panoPt(cx, cy), s = p.s; if (p.x < -90 || p.x > innerWidth + 90) return;
       g.fillStyle = 'rgba(12,6,16,.5)'; g.beginPath(); g.ellipse(p.x, p.y + 3 * s, rx * 0.9 * s, ry * 0.85 * s, 0, 0, 7); g.fill();
-      for (let j = mios.length - 1; j >= 0; j--) { const hv = mios[j]; if (!hv) continue; const qe = LINEAS[hv.linea].elem, im = imagenArte(`iconos/huevos/${qe}.png`); if (!im) continue; const t = rx * (j ? 1.95 : 2.35) * s, ag = hv.t < 10 ? Math.sin(T * 22) * 0.13 : Math.sin(T * 1.7 + i * 2 + j) * 0.025;
+      for (let j = mios.length - 1; j >= 0; j--) { const hv = mios[j]; if (!hv) continue; const qe = LINEAS[hv.linea].elem, im = imagenArte(`iconos/huevos/${qe}.webp`); if (!im) continue; const t = rx * (j ? 1.95 : 2.35) * s, ag = hv.t < 10 ? Math.sin(T * 22) * 0.13 : Math.sin(T * 1.7 + i * 2 + j) * 0.025;
         g.save(); g.translate(p.x + (j ? (j === 1 ? -1 : 1) * rx * 0.46 * s : 0), p.y + (j ? ry * 0.45 : ry + 7) * s); g.rotate(ag + (j ? (j === 1 ? -0.16 : 0.16) : 0)); g.drawImage(j ? huevoOscuro(im, qe) : im, -t / 2, -t * 0.953, t, t); g.restore(); } if (abre) huevoNaciendo(g, p.x, p.y + (ry + 7) * s, rx * 2.35 * s);
       if (fondo) { const b = bordeNido(fondo, i, s, dpr), q = panoPt(b.x, b.y); g.drawImage(b.c, q.x, q.y, b.an * s, b.al * s); } }); g.restore(); }
   // Botones de cada zona, encima de su sitio en el dibujo del jardín
@@ -188,14 +195,15 @@
   const zonasB = Object.keys(ZONA_P).map((k) => { const b = document.createElement('button'), im = document.createElement('img'); b.dataset.z = k; im.className = 'j-ico'; im.alt = ''; im.src = ICO_SVG[ZONA_P[k][3]]; b.append(im, ZONA_P[k][2]); zonasEsc.append(b); return b; });
   /* La chapa con la cuenta atrás de cada nido y, si hay más huevos, un «+3» que lleva al Criadero. */
   const nidosB = [0, 1].map((i) => { const b = document.createElement('button'); b.className = 'j-nido'; b.dataset.nido = i; b.innerHTML = '<span class="j-chapa"><b></b><i><u></u></i></span>'; b.style.display = 'none'; zonasEsc.append(b); return { b, ch: b.firstChild, t: b.querySelector('b'), u: b.querySelector('u') }; }), otrosB = document.createElement('button'); otrosB.className = 'j-otros'; otrosB.style.display = 'none'; zonasEsc.append(otrosB);
-  zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b === otrosB) return abrirCria(); if (b._hv) return fichaHuevo(b._hv); const k = b.dataset.z; if (k === 'cria') abrirCria(); else if (k) abrirZona(k); });
+  zonasEsc.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b === otrosB) return abrirCria(); if (b._hv) { const id = e.target.closest('.j-chapa') ? null : kizunaBajo(e.clientX, e.clientY); if (!id) return fichaHuevo(b._hv); /* hay un Kizuna justo ahí delante: el mimo es para él */ const en = { clientX: kizunaPt(id).x, clientY: e.clientY, bubbles: true }, es = document.getElementById('escena'); es.dispatchEvent(new MouseEvent('mousedown', en)); es.dispatchEvent(new MouseEvent('mouseup', en)); return; } const k = b.dataset.z; if (k === 'cria') abrirCria(); else if (k) abrirZona(k); });
+  /* El Kizuna del jardín que se ve en ese punto de la pantalla (su dibujo y el corazón de encima). */
+  const kizunaBajo = (x, y) => { const r = document.getElementById('escena').getBoundingClientRect(), u = r.width / AN; return [...E.equipo, ...E.caja].filter((id) => E.cr[id] && elemDe(E.cr[id]) === S.jardEl && jard[id]).find((id) => { const p = kizunaPt(id), al = [36, 50, 64][Math.min(2, etapaDe(E.cr[id]))] * u; return p && y < p.y + 8 && ((Math.abs(x - p.x) < al * 0.62 && y > p.y - al) || (Math.abs(x - p.x) < 14 && y > p.y - al - 24 * u)); }); };
   window.kizunaPt = (id) => { const j = jard[id], s = escJ(); return window.MOVIL && j && j.x > -900 && window.panoPt ? panoPt(((j.x - 190) * (window.innerWidth / 380)) / s, 900) : null; }; // dónde pisa un Kizuna del jardín, en la pantalla
   let nidoT = 0;
   function colocarHuevos() { const L = E.huevos && typeof huevosOrden === 'function' ? huevosNidos() : [], W = window.innerWidth, ahora = performance.now(), pon = ahora - nidoT > 240; if (pon) nidoT = ahora; const xs = [];
-    const ks = [...E.equipo, ...E.caja].filter((id) => E.cr[id] && elemDe(E.cr[id]) === S.jardEl).map((id) => kizunaPt(id)).filter(Boolean);
     nidosJ().forEach(([cx, cy, rx, ry], i) => { const n = nidosB[i], hv = L[i]; if (!hv) { if (n.b.style.display !== 'none') { n.b.style.display = 'none'; n.b._hv = null; } return; }
       if (n.b._hv !== hv || pon) { if (n.b.style.display === 'none') n.b.style.display = ''; n.b._hv = hv; const t0 = n.t._t; ponJ(n.t, tiempoDe(hv)); if (t0 !== n.t._t) n.an = n.ch.offsetWidth; n.u.style.width = (avanceDe(hv) * 100).toFixed(1) + '%'; n.b.classList.toggle('ya', hv.t < 60); }
-      const p = panoPt(cx, cy + ry + 2), an = Math.round(rx * 1.75 * p.s), al = Math.round(rx * 2.15 * p.s); xs[i] = { n, x: p.x, y: p.y, an, al }; n.b.classList.toggle('tras', ks.some((q) => Math.abs(q.x - p.x) < 44)); });
+      const p = panoPt(cx, cy + ry + 2), an = Math.round(rx * 1.75 * p.s), al = Math.round(rx * 2.15 * p.s); xs[i] = { n, x: p.x, y: p.y, an, al }; });
     if (xs[0] && xs[1]) { const falta = ((xs[0].n.an || 80) + (xs[1].n.an || 80)) / 2 + 5 - (xs[1].x - xs[0].x); if (falta > 0) { xs[0].d = -falta / 2; xs[1].d = falta / 2; } } /* en pantallas estrechas las dos chapas se apartan lo justo */
     for (const q of xs) if (q && q.x > -30 && q.x < W + 30) { const m = (q.n.an || 80) / 2 + 4; q.d = Math.max(m, Math.min(W - m, q.x + (q.d || 0))) - q.x; } /* y ninguna se corta en el borde */
     for (const q of xs) if (q) { const st = q.n.b.style; st.left = Math.round(q.x) + 'px'; st.top = Math.round(q.y) + 'px'; st.width = q.an + 'px'; st.height = q.al + 'px'; st.visibility = q.x < -60 || q.x > W + 60 ? 'hidden' : ''; q.n.ch.style.marginLeft = Math.round(q.d || 0) + 'px'; q.n.ch.style.setProperty('--d', Math.round(-q.d || 0) + 'px'); }
@@ -351,14 +359,16 @@
   // Cofres arriba, agrupados por grado: una casilla por tipo con su número; al tocarla se abre el más antiguo de ese tipo.
   const cofresM = document.createElement('div'); cofresM.id = 'cofresM'; barra.append(cofresM); let firmaC = '', bloqC = 0;
   function pintarCofresM() {
-    if (!vert || typeof E === 'undefined') return; const L = E.cofresP || [], g = {};
+    if (!vert || typeof E === 'undefined') return; const L = E.cofresP || [], g = {}, acto = (E.cofresE || []).length;
     for (const o of L) (g[o.r] = g[o.r] || []).push(o);
-    const rs = Object.keys(g).map(Number).sort((a, b) => b - a), firma = rs.map((r) => r + ':' + g[r].length).join(',');
+    const rs = Object.keys(g).map(Number).sort((a, b) => b - a), firma = acto + '|' + rs.map((r) => r + ':' + g[r].length).join(',');
     if (firma === firmaC) return; firmaC = firma;
     cofresM.querySelectorAll('.cm').forEach((x) => x.remove());
+    if (acto) { const d = document.createElement('div'), im = document.createElement('img'), n = document.createElement('b'); d.className = 'cm acto'; d.title = 'Cofre del acto'; d.style.setProperty('--c', '#9db8ff'); im.src = rutaCofre(10); n.textContent = acto; d.append(im, n);
+      d.onclick = () => { if (Date.now() < bloqC || !(E.cofresE || []).length) return; bloqC = Date.now() + 600; const rc = d.getBoundingClientRect(); abreActo(rc); pintarCofresM(); }; cofresM.append(d); } /* cofre del acto (novedades.js) */
     for (const r of rs) {
       const d = document.createElement('div'); d.className = 'cm' + (r === cofreNuevo.r && Date.now() < cofreNuevo.hasta ? ' nuevo' : ''); d.style.setProperty('--c', RAREZAS[r].color); d.title = 'Cofre ' + RAREZAS[r].nombre.toLowerCase();
-      const im = document.createElement('img'); im.src = 'iconos-movil/cofres/' + (r === 5 ? 'cofre-mitico' : ICONO_GRADO[r]) + '.png'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
+      const im = document.createElement('img'); im.src = 'iconos-movil/cofres/' + (r === 5 ? 'cofre-mitico' : ICONO_GRADO[r]) + '.webp'; im.onerror = () => { im.onerror = null; im.src = 'iconos/cofre-' + Math.min(4, r) + '.png'; };
       const n = document.createElement('b'); n.textContent = g[r].length; d.append(im, n);
       d.onclick = () => { // abre todos los cofres de ese grado a la vez; la animación, a pantalla completa, está en escenas.js
         if (Date.now() < bloqC) return; const mios = (E.cofresP || []).filter((o) => o.r === r); if (!mios.length) return;
@@ -382,10 +392,10 @@
   setInterval(() => { pintarCofresM(); ajustarCofres(); }, 300);
   // Cofre nuevo: en el móvil no sale el cartel de abajo; su casilla de la barra de arriba destella.
   let cofreNuevo = { r: -1, hasta: 0 };
-  { const avisoAntes = aviso; aviso = function (t, c, baja) { if (vert && typeof t === 'string' && t.startsWith('¡Cofre ')) { const o = (E.cofresP || [])[E.cofresP.length - 1]; if (o) { cofreNuevo = { r: o.r, hasta: Date.now() + 1300 }; firmaC = ''; pintarCofresM(); } return; } return avisoAntes(t, c, baja); }; }
+  { const avisoAntes = aviso; aviso = function (t, c, baja) { const cmb = vert && typeof t === 'string' && /cae agotado| cae por |se retira a|guarda la salida|sigue herido|^El combate no avanza|^La fuente|^Cofres llenos|^Runa del evento|^Fase \S+ superada|^Fase repetida/.test(t); if (cmb && (panelAbierto || S.verJardin)) return; /* con un menú abierto o en el jardín, lo del combate solo tapa */ if (vert && typeof t === 'string' && t.startsWith('¡Cofre ')) { const o = (E.cofresP || [])[E.cofresP.length - 1]; if (o) { cofreNuevo = { r: o.r, hasta: Date.now() + 1300 }; firmaC = ''; pintarCofresM(); } return; } const r = avisoAntes(t, c, baja); if (cmb) { const l = document.querySelectorAll('.linea-log'); if (l.length) l[l.length - 1].classList.add('cmb'); } return r; }; }
 
   // Al cambiar de pestaña o abrir el menú, se empieza por arriba (si no, se queda el desplazamiento de la anterior y no se ve la cabecera).
-  { let pv = null, ab = false; setInterval(() => { if (!vert) return; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) { panel.scrollTop = 0; const ct = document.getElementById('contenido'); if (ct) ct.scrollTop = 0; } pv = pest; ab = panelAbierto; } }, 100); }
+  { let pv = null, ab = false, vj = false; setInterval(() => { if (!vert) return; if ((panelAbierto && !ab) || (S.verJardin && !vj)) document.querySelectorAll('.linea-log.cmb, .linea-log.baja').forEach((x) => x.remove()); /* el aviso de la batalla no se queda encima del menú ni del jardín */ vj = !!S.verJardin; if (pest !== pv || panelAbierto !== ab) { if (panelAbierto) { panel.scrollTop = 0; const ct = document.getElementById('contenido'); if (ct) ct.scrollTop = 0; } pv = pest; ab = panelAbierto; } }, 100); }
 
   // Botón de sonido: la música arranca dentro del toque (lo que el navegador siempre permite) o se silencia.
   const bSon = document.createElement('button'); bSon.id = 'bSonido'; document.body.append(bSon); // abajo a la derecha, junto a Flotar
@@ -393,10 +403,11 @@
     bSon.setAttribute('aria-label', 'Sonido');
     bSon.setAttribute('aria-pressed', String(!E.mudo));
   };
-  bSon.onclick = () => { E.mudo = !E.mudo; const acs = window.__acs || [];
+  window.conmutaSonido = () => { E.mudo = !E.mudo; const acs = window.__acs || [];
     if (E.mudo) acs.forEach((c) => c.state === 'running' && c.suspend());
     else { acs.forEach((c) => c.state === 'suspended' && c.resume()); if (typeof musicaIntro === 'function' && (!musica || musica.parado)) { musica = null; musicaIntro(); } }
     pintarSon(); };
+  bSon.onclick = () => (window.abreSonido ? abreSonido() : conmutaSonido()); // la hoja de sonido (gramola.js): encender, volúmenes y canciones
   pintarSon(); setInterval(() => { if (E.mudo) (window.__acs || []).forEach((c) => c.state === 'running' && c.suspend()); }, 1000);
 
   // Arcón y jardín: al abrirse se ven debajo del menú; se desplaza la hoja hasta ellos.
@@ -435,7 +446,7 @@
   // El combate se dibuja a la resolución real de la pantalla (no a 760x96 ampliado): así se ven los Kizuna en HD
   { const esc = document.getElementById('escena'), cap = document.getElementById('capa'); let RES = 1, TEC = 0;
     const d0 = dibujar; dibujar = function () { const R = vert ? Math.max(2, Math.min(4, Math.round((geo.k || 1) * Math.min(3, window.devicePixelRatio || 1)))) : 1;
-      const X = vert && !S.verJardin && S.fase !== 'nacer' && S.fase !== 'elegir' ? 44 : 0, Rc = vert ? Math.min(3, R) : 2; // X: sitio libre por encima de la escena, para la barra de vida de los que van detrás
+      const X = vert && !S.verJardin && S.fase !== 'nacer' && S.fase !== 'elegir' ? 78 : 0, Rc = vert ? Math.min(3, R) : 2; // X: sitio libre por encima de la escena, para la barra de vida de los que van detrás
       if (R !== RES || X !== TEC || esc.width !== 760 * R || esc.height !== (96 + X) * R) { RES = window.FINO = R; TEC = X; esc.width = 760 * R; esc.height = (96 + X) * R; cap.width = 760 * Rc; cap.height = (96 + X) * Rc; esc.style.width = '760px';
         for (const c of [esc, cap]) { c.style.setProperty('height', 96 + X + 'px', 'important'); c.style.setProperty('top', -X + 'px', 'important'); } }
       g.setTransform(RES, 0, 0, RES, 0, X * RES); go.setTransform(Rc / 2, 0, 0, Rc / 2, 0, X * Rc); if (X) { g.clearRect(0, -X, 760, X); go.clearRect(0, -2 * X, 1520, 2 * X); } d0(); }; }
@@ -474,7 +485,7 @@
     // Solo lo que se ve al empezar: la portada, los marcos de la interfaz, el fondo de la zona en la que estás y, si ya tienes partida, las hojas de tu equipo. Lo demás se pide cuando hace falta.
     const zonaN = (() => { try { const i = E.equipo.length ? ZONAS.indexOf(zonaDe(E.prof)) : 0; return i < 0 ? 1 : (i % 10) + 1; } catch (e) { return 1; } })();
     capasMovil(zonaN); /* crea ya las capas HD de esa zona: son las mismas imágenes que luego pinta el juego */
-    const LISTA = [...['ui-movil/portada.jpg'].map((src) => /* los marcos ya son CSS: no hay más imágenes de interfaz que esperar */ { const im = new Image(); im.src = src; return im; }),
+    const LISTA = [...['ui-movil/portada.webp'].map((src) => /* los marcos ya son CSS: no hay más imágenes de interfaz que esperar */ { const im = new Image(); im.src = src; return im; }),
       ...(biomasHD.get(zonaN) || []).map(([, im]) => im), ...E.equipo.map((id) => E.cr[id]).filter((c) => c && LINEAS[c.linea]).map((c) => { const r = hojaHD(formaDe(c)); imagenArte(r); return ARTE[r]; })];
     let hechas = 0, listo = false; const t0 = Date.now(), barra = t.querySelector('.carga i'), txt = t.querySelector('.toque-txt');
     const avanza = () => { hechas++; barra.style.width = Math.round((hechas / LISTA.length) * 100) + '%'; if (hechas >= LISTA.length) setTimeout(() => { listo = true; t.classList.add('listo'); txt.textContent = 'Toca para empezar'; }, Math.max(0, 1200 - (Date.now() - t0))); };
@@ -488,12 +499,12 @@
   // Punto rojo en los botones del menú cuando hay algo que hacer dentro (objeto mejor o evolución, estrella pagable, habilidad que subir, misión que cobrar).
   window.avisosMenu = () => { if (!vert || typeof E === 'undefined' || !E.equipo || !E.equipo.length) return; const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean);
     const cuenta = {
-      equipo: () => E.inv.filter((it) => eq.some((c) => (it.nivel || 1) <= c.nivel && it.poder > ((c.eq[it.tipo] || {}).poder || 0))).length + eq.filter((c) => { const q = requisitosEvo(c); return q && q.okNivel && q.okAfin && q.okPiedra; }).length,
+      equipo: () => E.inv.filter((it) => eq.some((c) => (it.nivel || 1) <= c.nivel && gana(it, c) > 0)).length + eq.filter((c) => { const q = requisitosEvo(c); return q && q.okNivel && q.okAfin && q.okPiedra; }).length + (window.NOV && NOV.reliSube() ? 1 : 0),
       mejoras: () => (typeof NODOS !== 'undefined' && NODOS.some((n) => abiertoNodo(n) && nivelNodo(n) < n.max && E.oro >= costeNodo(n)) ? 1 : 0),
       hab: () => (E.autoHab ? 0 : eq.some((c) => (HABS[elemDe(c)] || []).some((d) => rangoHab(c, d.k) < RANGO_MAX && (E.runas[elemDe(c) + ':' + d.k] || 0) >= costeRuna(rangoHab(c, d.k)))) ? 1 : 0),
-      misiones: () => (E.mis ? [...(E.mis.diarias || []), ...(E.mis.semanales || [])].filter((m) => !m.hecha && (E.cuenta[m.k] || 0) - m.base >= m.meta).length : 0),
+      misiones: () => (E.mis ? [...(E.mis.diarias || []), ...(E.mis.semanales || [])].filter((m) => !m.hecha && (E.cuenta[m.k] || 0) - m.base >= m.meta).length : 0) + (window.NOV ? NOV.porCobrar() : 0),
       mapa: () => ((E.difMax || 0) > 0 && E.dif !== E.difMax && !E.profD[E.difMax] ? 1 : 0), /* dificultad nueva sin estrenar */
-      aldea: () => (E.aldea && E.aldea.mia && E.aldea.mia.prop ? 1 : 0), /* alguien responde a tu oferta de cambio */
+      aldea: () => (E.aldea && E.aldea.mia && E.aldea.mia.prop ? 1 : 0) + porCobrarG(), /* alguien responde a tu oferta de cambio, o hay premio del gremio */
     };
     for (const k in cuenta) { const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) continue; let n = 0; try { n = desbloqueada(k) && !(panelAbierto && pest === k) ? cuenta[k]() : 0; } catch (e) { n = 0; }
       let p = b.querySelector('.punto'); if (!n) { if (p) p.remove(); continue; } if (!p) { p = document.createElement('i'); p.className = 'punto'; b.append(p); } const t = n > 9 ? '9+' : k === 'equipo' || k === 'misiones' ? String(n) : '!'; if (p.textContent !== t) p.textContent = t; } };
@@ -506,8 +517,8 @@
       v.innerHTML = `<b class="vt-tit">¡Has vuelto!</b><small>Tu equipo ha seguido luchando ${tiempo}</small>
         <div class="vt-fila"><span>Oro</span><b class="vt-oro">+0</b></div>
         <div class="vt-fila"><span>Experiencia</span><b>+${fmt(q.exp)}${q.niveles > 0 ? ` <em>(+${q.niveles} nivel${q.niveles > 1 ? 'es' : ''})</em>` : ''}</b></div>
-        ${q.cofres ? `<div class="vt-fila"><span>Cofres</span><b>+${q.cofres}</b></div>` : ''}<button data-a="recoger">Recoger</button>`;
-      document.body.append(fondo, v); if (typeof sfx === 'function' && TURBO === 1) sfx('registro');
+        ${q.cofres ? `<div class="vt-fila"><span>Cofres</span><b>+${q.cofres}</b></div>` : ''}${window.NOV && NOV.vueltas() ? `<div class="vt-fila"><span>Expediciones</span><b>${NOV.vueltas()} de vuelta</b></div>` : ''}<button data-a="recoger">Recoger</button>`;
+      document.body.append(fondo, v); if (typeof sfx === 'function' && TURBO === 1) sfx(window.EFE ? 'vuelta' : 'registro');
       const oroEl = v.querySelector('.vt-oro'), t0 = performance.now(); const cuenta = (t) => { const u = Math.min(1, (t - t0) / 1200); oroEl.textContent = '+' + fmt(Math.round(q.oro * (1 - Math.pow(1 - u, 3)))); if (u < 1 && v.isConnected) requestAnimationFrame(cuenta); }; requestAnimationFrame(cuenta);
       const cerrar = () => { v.classList.add('fuera'); fondo.remove(); setTimeout(() => v.remove(), 250); sucio = true; };
       v.querySelector('[data-a=recoger]').onclick = cerrar; fondo.onclick = cerrar; };
@@ -519,7 +530,7 @@
     window._vuelaPend = () => !!(vert && pendientes().length);
     setInterval(() => { if (!vert || typeof E === 'undefined' || !E.desb) return; { const v = document.querySelector('.desb-vuela'); if (v) v.style.visibility = panelAbierto ? 'hidden' : ''; } /* si abres un menú mientras vuela, no lo tapa */
       if (!vistos) { vistos = new Set([...ICONOS_M].filter((k) => E.desb[k] || abierto(k))); return; } /* lo que ya estaba abierto al cargar no vuela */
-      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || window.vueltaPendiente || window.escenaViva || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo) || document.querySelector('.vuelta, .desb-vuela, .registro')) return; vistos.add(k); /* de uno en uno */ /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
+      const k = pendientes()[0]; if (!k || window.ESPERA_TOQUE || window.vueltaPendiente || window.escenaViva || panelAbierto || S.fase === 'nacer' || (window.tuto && window.tuto.activo) || document.querySelector('.vuelta, .desb-vuela, .registro, .fo-fondo')) return; vistos.add(k); /* de uno en uno */ /* nunca encima de un tutorial; lo que no tiene botón (runas) se da por visto */
       const b = document.querySelector(`#pestanas button[data-k="${k}"]`); if (!b) return; window._vuelaHasta = Date.now() + 2300; b.classList.add('espera-vuelo');
       const v = document.createElement('div'); v.className = 'desb-vuela'; v.innerHTML = `<img src="${ICO_SVG[k]}" alt=""><b>¡Nuevo!</b><small>${PEST[k]}</small>`; document.body.append(v);
       if (typeof sfx === 'function' && TURBO === 1) sfx('registro');
@@ -542,6 +553,6 @@
       aviso('Pulsa atrás otra vez para salir', '#ffd36b'); if (sitio()) { mio = true; history.go(-sitio()); } /* al principio del historial: el siguiente «Atrás» sale del juego; si en vez de eso se toca la pantalla, la guardia se vuelve a poner */ }); }
 
   // Sin pantalla completa forzada al tocar: Android muestra un aviso cada vez. Instalada como app ya se abre a pantalla completa.
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { const nueva = !navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((q) => { if (nueva) setTimeout(() => q.active.postMessage({ guarda: [...new Set(performance.getEntriesByType('resource').map((x) => x.name.split('#')[0]).filter((u) => u.startsWith(location.origin)))] }), 5000); }).catch(() => {}); } /* sw.js: abre sin conexión; en la primera visita se le pasa lo que se bajó antes de que arrancara */
 })();
 

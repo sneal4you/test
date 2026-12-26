@@ -109,7 +109,7 @@
       cubo.push(it); ult = null; pintarPanel();
     };
     const cz = (it) => casillaObj(it, { arcon: enArcon.has(it), sube: mejoraEquipo(it), cls: it.fijo || it.r >= max || lleno || (ref && claveO(ref) !== claveO(it)) ? 'gris' : ref ? 'vale' : '', al: () => mete(it) });
-    const fuera = new Set(cubo), libres = todos.filter((it) => !fuera.has(it)).sort(enOrden), listos = libres.filter((it) => !it.fijo && it.r < max && n[claveO(it)] >= CUBO_N), sueltos = libres.filter((it) => it.r < max && (it.fijo || !(n[claveO(it)] >= CUBO_N))), altos = libres.filter((it) => it.r >= max);
+    const fuera = new Set(cubo), libres = todos.filter((it) => !fuera.has(it)).sort(enOrden), listos = libres.filter((it) => !it.fijo && it.r < max && n[claveO(it)] >= CUBO_N), sueltos = libres.filter((it) => it.r < max && (it.fijo || !(n[claveO(it)] >= CUBO_N))), altos = libres.filter((it) => it.r >= max && it.r < RAREZAS.length - 1);
     const mej = cubo.find((it) => mejora(it));
     const pie = !ref ? '3 del mismo tipo y grado' : !lleno ? (cubo.length === 2 ? 'Falta 1 igual' : 'Faltan 2 iguales') : mej ? h('span', { class: 'kc-ojo' }, `Ojo: hay uno mejorado (+${mejora(mej)})`) : h('span', { class: 'kc-bien' }, '¡Todo a punto!');
     const metes = Array.from({ length: CUBO_N }, (_, i) => { const it = cubo[i]; return it ? casillaObj(it, { suelta: true, arcon: enArcon.has(it), al: () => { cubo.splice(i, 1); pintarPanel(); } }) : hueco(ref ? iconoObjeto(ref) : null); });
@@ -123,7 +123,7 @@
       !todos.length ? h('div', { class: 'kc-vacio' }, 'No tienes objetos. Los sueltan los enemigos en sus cofres.') : null,
       seccion('Listos para sintetizar', 'Tócalos para meterlos', listos, cz),
       seccion('Te faltan iguales', 'Hacen falta 3', sueltos, cz),
-      seccion('Piden un cubo de más nivel', altos.length && altos[0].r < RAREZAS.length - 1 ? `${RAREZAS[altos[0].r].nombre}: nivel ${nivelGrado(altos[0].r + 1)}` : null, altos, cz),
+      seccion('Piden un cubo de más nivel', altos.length ? `${RAREZAS[altos[0].r].nombre}: nivel ${nivelGrado(altos[0].r + 1)}` : null, altos, cz), seccion('Ya son del grado más alto', null, libres.filter((it) => it.r === RAREZAS.length - 1), cz), /* antes salían entre los que piden más nivel, también con el cubo al máximo */
       libres.some((it) => enArcon.has(it)) || libres.some(mejoraEquipo) ? leyenda([libres.some(mejoraEquipo) ? [h('i', { class: 'kc-sube' }), 'Mejor que lo que lleva tu equipo'] : null, libres.some((it) => enArcon.has(it)) ? [img(ICO.arcon), 'Está en el arcón'] : null]) : null];
   }
   const leyenda = (l) => h('div', { class: 'kc-ley' }, l.filter(Boolean).map(([ic, t]) => h('span', null, ic, t)));
@@ -161,6 +161,7 @@
     const el = cuboEl, T = ELEMENTOS[el], d = HABS[el].find((x) => x.k === runaMat) || HABS[el][0], kr = el + ':' + d.k;
     return {
       incubadora: { mat: 'polvo', n: 25, img: ICO.incubadora, col: '#7fd8ff', tit: 'Incubadora', para: 'Un huevo más a la vez en el Criadero', hay: E.incubadoras || 0, sitio: Math.max(0, capIncub() - (E.incubadoras || 0)), pon: () => { E.incubadoras = (E.incubadoras || 0) + 1; } },
+      esencia: { mat: 'escama', n: 5, img: ICO_SVG.esencia, col: '#9a4ae0', tit: 'Esencia', para: 'Para mejorar las reliquias', hay: E.esencia || 0, sitio: 999, pon: () => { E.esencia = (E.esencia || 0) + 1; } }, /* las escamas sobraban a cientos en cuanto no quedaba nadie por evolucionar */
       piedra: { mat: 'escama', n: 5, img: `iconos/piedras/${el}.png`, col: T.color, tit: 'Piedra de ' + T.nombre, para: 'Para evolucionar Kizuna de ' + T.nombre, hay: (E.piedras[el] || 0) + (E.arconM['piedra:' + el] || 0), sitio: sitioP(el), pon: () => ponPiedra(el) },
       runa: { mat: 'nucleo', n: 3, img: icoRuna(el, d.k), col: T.color, tit: d.nombre, para: 'Runa de ' + T.nombre, hay: hayR(kr), sitio: sitioR(), pon: () => ponRuna(kr) },
     };
@@ -170,7 +171,7 @@
   function creaMat(id, n) {
     if (yaVa() && creado === id) return;
     const q = RECETAS_M()[id], max = Math.min(Math.floor(hayM(q.mat) / q.n), q.sitio); if (max < 1) return aviso(q.sitio < 1 ? 'No te caben más: amplía el almacén en las Constelaciones' : teFalta(q.n - hayM(q.mat)) + deMat(q.mat, q.n - hayM(q.mat)), naranja);
-    n = Math.min(n, max); const fila = document.querySelector(`#contenido [data-receta="${id}"] .kc-rec-f`), pz = captura(`[data-receta="${id}"] .kc-ing`), nv0 = E.cubo.nv; for (let i = 0; i < n; i++) { gastaMat(q.mat, q.n); q.pon(); } cuboXp(3 * n); sucio = true; cuenta.mat += n; creado = id; hecho();
+    n = Math.min(n, max); const fila = document.querySelector(`#contenido [data-receta="${id}"] .kc-rec-f`), pz = captura(`[data-receta="${id}"] .kc-ing`), nv0 = E.cubo.nv; for (let i = 0; i < n; i++) { gastaMat(q.mat, q.n); q.pon(); } cuboXp(id === 'esencia' ? n : 3 * n); /* la Esencia no tiene tope: que no suba el cubo de golpe */ sucio = true; cuenta.mat += n; creado = id; hecho();
     aviso(`${n > 1 ? n + ' × ' : ''}${q.tit}: ${n > 1 ? 'creadas' : 'creada'}`, dorado); const en = fila && fila.getBoundingClientRect(); pintarPanel();
     efecto({ pz: pz.length ? [pz[0], pz[0], pz[0]] : [], en, col: q.col, sale: [h('div', { class: 'kc-cz rn', style: `--c:${q.col}` }, img(q.img), n > 1 ? h('b', { class: 'kc-nv' }, '×' + n) : null)], tit: q.tit, sub: n > 1 ? `Has creado ${n}` : '¡Creada!', colTit: '#ffe9b0', nv0 });
   }
@@ -185,7 +186,7 @@
   }
   function pMat() {
     const d = HABS[cuboEl].find((x) => x.k === runaMat) || HABS[cuboEl][0];
-    return [receta1('incubadora'),
+    return [receta1('incubadora'), window.NOV && nivDesb('grieta') ? receta1('esencia') : null,
       h('div', { class: 'kc-grupo' }, h('div', { class: 'kc-sec-t' }, h('b', null, 'Elige el tipo'), h('span', null, 'de la piedra y de la runa')), selTipo()),
       receta1('piedra'), receta1('runa'),
       h('div', { class: 'kc-grupo' }, h('div', { class: 'kc-sec-t' }, h('b', null, 'Runa a crear'), h('span', null, 'Toca la que quieras')),
@@ -228,7 +229,7 @@
   }
 
   // ---------- Romper: hasta 9 objetos a cambio de oro y polvo estelar ----------
-  const TOPE_R = 9, romperia = (it) => it.r === 0 && !it.fijo && !mejora(it) && !mejoraEquipo(it);
+  const TOPE_R = 9, romperia = (it) => it.r === 0 && !it.fijo && !enEquipoG(it) && !mejora(it) && !mejoraEquipo(it);
   function rompeYa() {
     if (!romperSel.length) return yaVa() ? undefined : aviso('Mete lo que no te sirva o toca Meter comunes', naranja);
     const pz = captura('.kc-in .kc-cz:not(.vacio)'), nv0 = E.cubo.nv, t = romperVarios(romperSel); romperSel = []; if (!t.n) return pintarPanel(); hecho(); cuenta.romper += t.n; ult = { m: 'romper', t };
@@ -243,7 +244,7 @@
     const comunes = () => { const l = [...E.inv, ...E.arcon].filter(romperia).sort((a, b) => enArcon.has(a) - enArcon.has(b) || a.poder - b.poder).slice(0, TOPE_R); if (!l.length) return aviso(todos.some((x) => x.r === 0) ? 'Los comunes que te quedan mejoran a tu equipo: póntelos o mételos a mano' : 'No te quedan objetos comunes', naranja); romperSel = l; ult = null; pintarPanel(); };
     const u = ult && ult.m === 'romper' && !n ? ult.t : null, usados = new Set(romperSel), libres = todos.filter((x) => !usados.has(x)).sort(enOrden);
     return [fijo(maquina('m-romper', metes, !n ? 'Hasta 9, los que quieras' : mej ? h('span', { class: 'kc-ojo' }, `Ojo: hay uno mejorado (+${mejora(mej)})`) : sirve ? h('span', { class: 'kc-ojo' }, `Ojo: ${sirve === 1 ? 'uno mejora' : sirve + ' mejoran'} a tu equipo`) : `${n} de 9`,
-        h('div', { class: 'kc-botin' + (n || u ? '' : ' nada') }, h('div', null, img(ICO_SVG.moneda), h('b', null, u ? '+' + fmt(u.oro) : n ? '+' + fmt(oro) : 'Oro')), h('div', null, img('iconos/materiales/polvo.png'), h('b', null, u ? '+' + u.polvo : !n ? 'Polvo' : pol >= 1 ? `unos ${Math.round(pol)}` : 'quizá 1'))),
+        h('div', { class: 'kc-botin' + (n || u ? '' : ' nada') }, h('div', null, img(ICO_SVG.moneda), h('b', null, u ? '+' + fmt(u.oro) : n ? '+' + fmt(oro) : 'Oro')), h('div', null, img('iconos/materiales/polvo.png'), h('b', null, u ? '+' + u.polvo : !n ? 'Polvo' : pol >= 1.5 ? `unos ${Math.round(pol)}` : 'quizá 1'))),
         u ? h('span', { class: 'kc-bien' }, '¡Conseguido!') : h('span', null, 'Más oro que al venderlos y, a veces, polvo estelar')),
       h('div', { class: 'kc-bots tres' }, boton('meter', 'Meter comunes', comunes, { no: !todos.some(romperia) }), boton('romper', n ? `Romper ${n}` : 'Romper', rompeYa, { cls: 'pri rojo', no: !n }), boton('vaciar', 'Vaciar', () => { romperSel = []; pintarPanel(); }, { no: !n }))),
       seccion('Tus objetos', 'Toca los que no te sirvan', libres, cz), !todos.length ? h('div', { class: 'kc-vacio' }, 'No tienes objetos. Los sueltan los enemigos en sus cofres.') : null,
@@ -272,7 +273,7 @@
     an(luz, [{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(1.1)', opacity: o.fallo ? 0.45 : 1, offset: 0.35 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: quieto ? 1 : 380, delay: Math.max(0, giro - 90) });
     an(sale, o.fallo ? [{ transform: 'translateX(0)', opacity: 0 }, { transform: 'translateX(-9px)', opacity: 1, offset: 0.08 }, { transform: 'translateX(8px)', opacity: 1, offset: 0.16 }, { transform: 'translateX(-5px)', opacity: 1, offset: 0.24 }, { transform: 'none', opacity: 1, offset: 0.32 }, { transform: 'none', opacity: 1, offset: 0.85 }, { transform: 'none', opacity: 0 }] : [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.13 }, { transform: 'scale(1)', opacity: 1, offset: 0.22 }, { transform: 'scale(1)', opacity: 1, offset: 0.85 }, { transform: 'scale(.94)', opacity: 0 }], { duration: dura - giro, delay: giro, easing: 'linear' });
     if (!quieto && !o.fallo) for (let i = 0; i < (o.fuerte ? 18 : 11); i++) { const c = h('i', { class: 'fx-chispa' }), a = Math.random() * 6.283, l = 70 + Math.random() * 90; d.append(c); an(c, [{ transform: 'translate(0,0) scale(1)', opacity: 0 }, { opacity: 1, offset: 0.05 }, { transform: `translate(${Math.cos(a) * l}px, ${Math.sin(a) * l * 0.8}px) scale(.2)`, opacity: 0 }], { duration: 520 + Math.random() * 360, delay: giro }); }
-    if (!seguido && giro) sfx('golpe'); const son = setTimeout(() => sfx(o.fallo ? 'crack' : o.rompe ? 'crack' : o.fuerte || sube ? 'registro' : 'nivel'), giro);
+    if (!seguido && giro) sfx('cubo', { d: giro / 1000 }); const son = setTimeout(() => sfx(o.fallo ? 'fallo' : o.rompe ? 'crack' : o.fuerte || sube ? 'registro' : 'fusion'), giro);
     fx = { d, s: son, t: setTimeout(quitaFx, dura + 60), v: setInterval(() => { if (!panelAbierto || pest !== 'cubo') quitaFx(); }, 100) };
   }
 

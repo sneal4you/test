@@ -25,8 +25,8 @@ function iconoObjeto(it) {
     if (carpeta && Number.isInteger(it.r) && it.r >= 0 && it.r < RAREZAS.length) {
       const im = h('img', { class: 'icono objeto-movil', width: 32, height: 32, alt: '', draggable: 'false' });
       const prov = { arma: 'gemas/norte', guantes: 'gemas/norte', armadura: 'gemas/sur', casco: 'gemas/sur', escudo: 'gemas/este', botas: 'gemas/oeste', anillo: 'pildoras', colgante: 'auras' }[it.tipo]; // provisional hasta tener el arte de las piezas
-      im.onerror = () => { if (prov && !im._prov) { im._prov = 1; im.src = `iconos-movil/${prov}/${it.r}.png`; } else im.replaceWith(iconoObjetoClasico(it)); };
-      im.src = `iconos-movil/${carpeta}/${it.r}.png`;
+      im.onerror = () => { if (prov && !im._prov) { im._prov = 1; im.src = `iconos-movil/${prov}/${it.r}.webp`; } else im.replaceWith(iconoObjetoClasico(it)); };
+      im.src = `iconos-movil/${carpeta}/${it.r}.webp`;
       return im;
     }
   }
@@ -65,7 +65,8 @@ function abrirPanel(b) {
 let pestVista = null; // la última pestaña que se vio abierta
 function pintarPanel() {
   if (pest === 'mejoras' && pestVista !== 'mejoras' && typeof arbolCam !== 'undefined') { arbolAjustar = true; nodoArbol = 'origen'; } /* las constelaciones se abren viendo el cielo entero */
-  if (pest === 'hab' && pestVista !== 'hab') S.visitaHab = (S.visitaHab || 0) + 1;
+  if (pest === 'mapa' && pestVista !== 'mapa') actoSel = mapaTop = null; /* el mapa se abre por donde vas: se quedaba en el último acto mirado */ if (pest === 'hab' && pestVista !== 'hab') S.visitaHab = (S.visitaHab || 0) + 1;
+  if (pest === 'equipo' && pestVista !== 'equipo' && panelAbierto) ordenaSolo();
   pestVista = panelAbierto ? pest : null; if (panelAbierto && E.desb && E.desb[pest] === 2) E.desb[pest] = 3;
   sucio = false; refGiro = refMapa = null; vivos = [];
   const cont = $('contenido'), sc = cont.scrollTop, dl0 = cont.querySelector('.dex-lista'), scDex = dl0 ? dl0.scrollTop : 0; /* la lista de la Kizunadex tiene su propio desplazamiento: se conserva al repintar */
@@ -120,7 +121,7 @@ function alCuadro(dt) {
   if (tHud <= 0) {
     tHud = 0.25;
     $('hOro').textContent = fmt(E.oro);
-    $('hZona').textContent = S.modoLiga ? 'Liga' : S.duelo && S.duelo.maz ? { oro: 'Fundición', rec: 'Santuario', jefe: 'Guarida' }[S.duelo.maz] : S.fase === 'elegir' || S.verJardin ? '' : `${Math.floor(E.prof / PLANTAS_POR_ZONA) + 1}-${(E.prof % PLANTAS_POR_ZONA) + 1}`;
+    $('hZona').textContent = S.modoLiga ? 'Liga' : S.duelo && S.duelo.maz ? { oro: 'Fundición', rec: 'Santuario', jefe: 'Guarida', grieta: 'Nivel ' + S.duelo.nivelMaz }[S.duelo.maz] : S.fase === 'elegir' || S.verJardin ? '' : `${Math.floor(E.prof / PLANTAS_POR_ZONA) + 1}-${(E.prof % PLANTAS_POR_ZONA) + 1}`;
     $('hModo').textContent = S.fase === 'elegir' ? '' : (E.repetir ? '↻ repitiendo' : '▲ avanzando') + (E.huevos.length ? ` · ${E.huevos.length} huevo${E.huevos.length > 1 ? 's' : ''}` : '');
     if (panelAbierto) { if (sucio && !inicio && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('input, textarea'))) pintarPanel(); for (const f of vivos) f(); } // mientras escribes (chat, gremio) no se repinta: borraba lo escrito
   }
@@ -163,7 +164,7 @@ function fichaGenes(c) {
     h('div', { class: 'fg-cab' }, h('b', null, `${nombreDe(c)} · ${el.nombre}`), h('small', null, `${c.sexo === 'H' ? '♀ hembra' : '♂ macho'} · etapa ${(c.etapa || 0) + 1} de ${L.formas.length}`)),
     h('h4', null, 'Genes'),
     gen('Vida', 'vida', '#7ee07a'), gen('Daño', 'atq', '#ff7a6a'), gen('Resist.', 'def', '#7ab8ff'), gen('Veloc.', 'vel', '#ffd84a'),
-    h('small', { class: 'tenue' }, 'Los salvajes nacen con 0 a 10; criando se heredan los mejores. ', h('em', { class: 'mas-comida' }, comida ? `En dorado, lo que ha ganado comiendo (+${comida}).` : 'Con la comida del jardín cada uno sube hasta +20 más.')),
+    h('small', { class: 'tenue' }, 'Los salvajes nacen con 0 a 10; criando se heredan los mejores. ', h('em', { class: 'mas-comida' }, comida ? `En dorado, lo que ha ganado comiendo (+${comida}).` : 'Con la comida del jardín cada uno sube hasta un 20 % más (la velocidad, un 10 %).')),
     h('small', { class: 'tenue linea-mut' }, `Mutaciones: ${c.mut || 0} (cada una suma +2 a un gen)`),
     h('h4', null, 'Amistad y nivel'),
     barra('Amistad', Math.floor(c.afinidad || 0), 100, '#ff8ab0'), barra('Exp.', Math.floor((c.exp / expNec(c.nivel)) * 100), 100, '#7fb4ff'),
@@ -171,7 +172,7 @@ function fichaGenes(c) {
     h('button', { onclick: () => { verGenes = false; pintarPanel(); } }, 'Cerrar'));
 }
 // Lleva a las constelaciones, centrado en la primera estrella de ese efecto que falte por encender
-function irAEstrella(ef) { const n = NODOS.find((q) => q.ef === ef && nivelNodo(q) < q.max) || NODOS.find((q) => q.ef === ef); if (!n) return; pest = 'mejoras'; pestVista = 'mejoras'; nodoArbol = n.id; arbolCam = { x: n.x, y: n.y }; arbolZoom = 1.4; arbolAjustar = false; aviso('Se desbloquea en esta estrella: dale dos toques para subirla', '#ffd36b'); if (!panelAbierto) abrirPanel(true); else pintarPanel(); }
+function irAEstrella(ef) { const S1 = NODOS.filter((q) => q.ef === ef), meta = S1.find((q) => nivelNodo(q) < q.max && abiertoNodo(q)) || S1.find((q) => nivelNodo(q) < q.max) || S1[0]; if (!meta) return; let n = meta; for (let p; !abiertoNodo(n) && (p = NODOS.find((q) => q.id === n.padre)); ) n = p; /* si aún está cerrada, lleva a la que hay que encender para llegar: decía «dale dos toques» y no se dejaba */ pest = 'mejoras'; pestVista = 'mejoras'; nodoArbol = n.id; arbolCam = { x: n.x, y: n.y }; arbolZoom = 1.4; arbolAjustar = false; aviso(n === meta ? 'Se desbloquea en esta estrella: dale dos toques para subirla' : 'Enciende esta primero: abre el camino a la que buscas', '#ffd36b'); if (!panelAbierto) abrirPanel(true); else pintarPanel(); }
 function pEquipo() {
   const todos = [...E.equipo, ...E.caja];
   if (!E.cr[selId]) selId = E.equipo[0];
@@ -181,13 +182,13 @@ function pEquipo() {
   const ranura = (t) => soltarEn(rawRanura(t), (a) => { if (a.it.tipo !== t) return; if (a.src === 'arcon') tomarArcon(a.it); if (E.inv.includes(a.it)) equipar(c, a.it); });
   const rawRanura = (t) => { const it = c.eq[t]; return it ? h('div', { class: 'obj', style: fondoR(it), title: `${it.nombre}\n${textoStats(it.s)}\nClic: quitar`, onclick: () => { if (window.MOVIL) return verObjeto(it, c, 'eq'); quitarPieza(c, t); pintarPanel(); }, ...arrastrable('eq', it) }, iconoObjeto(it)) : h('div', { class: 'obj vacio ranura-vacia', 'data-pieza': t, title: TIPOS_OBJ[t].nombre }, h('span', { class: 'nom-ranura' }, TIPOS_OBJ[t].nombre)); };
   const dato = (n, v) => h('div', { class: 'dato' }, h('small', null, n), h('b', null, v));
-  const hueco = (i) => { const id = E.equipo[i]; if (id) return h('div', { class: 'mini-ficha' + (id === selId ? ' sel' : ''), title: 'Toca otra vez para cambiarlo por uno del almacén', onclick: () => { if (id === selId && E.caja.length) cambioEquipo = cambioEquipo === i ? null : i; else { selId = id; cambioEquipo = null; } pintarPanel(); } }, retrato(formaDe(E.cr[id])));
+  const hueco = (i) => { const id = E.equipo[i]; if (id) return h('div', { class: 'mini-ficha' + (id === selId ? ' sel' : ''), title: 'Toca otra vez para cambiarlo por uno del almacén', onclick: () => { if (id === selId && E.caja.length) cambioEquipo = cambioEquipo === i ? null : i; else { selId = id; cambioEquipo = null; } pintarPanel(); } }, retrato(formaDe(E.cr[id])), window.MOVIL && pest === 'equipo' && mejorasMochila(E.cr[id]).length ? h('i', { class: 'mf-n' }, String(mejorasMochila(E.cr[id]).length)) : null);
     if (i < huecosEquipo()) return h('div', { class: 'mini-ficha', title: 'Hueco libre: toca para meter uno del almacén', onclick: () => { cambioEquipo = cambioEquipo === i ? null : i; pintarPanel(); } });
     return h('div', { class: 'mini-ficha cerrado', title: 'Se desbloquea en una estrella de las constelaciones', onclick: () => irAEstrella('vinculo') }, h('div', { class: 'candado-niv' }, '🔒', h('small', null, '★'))); };
   // elegir del almacén para el hueco tocado
-  const elegirAlmacen = cambioEquipo == null ? null : h('div', { class: 'cambio-eq' }, h('small', null, E.equipo[cambioEquipo] ? 'Cámbialo por:' : 'Mete en el equipo a:'), E.caja.map((id) => h('div', { class: 'mini-ficha', title: `${nombreDe(E.cr[id])} nv. ${E.cr[id].nivel}`, onclick: () => { const j = E.caja.indexOf(id), sale = E.equipo[cambioEquipo]; if (j < 0) { cambioEquipo = null; return pintarPanel(); } if (sale) saleDelEquipo(E.cr[sale]); E.caja.splice(j, 1); if (sale) { E.equipo[cambioEquipo] = id; E.caja.splice(j, 0, sale); } else if (E.equipo.length < huecosEquipo()) E.equipo.push(id); else { E.caja.splice(j, 0, id); cambioEquipo = null; return pintarPanel(); } verStats++; entraEnEquipo(E.cr[id]); selId = id; cambioEquipo = null; pintarPanel(); } }, retrato(formaDe(E.cr[id])), h('b', null, E.cr[id].nivel))));
+  const elegirAlmacen = cambioEquipo == null ? null : h('div', { class: 'cambio-eq' }, h('small', null, E.equipo[cambioEquipo] ? 'Cámbialo por:' : 'Mete en el equipo a:'), E.caja.map((id) => h('div', { class: 'mini-ficha' + (window.MOVIL && E.equipo[cambioEquipo] && rindeMas(E.cr[id], E.cr[E.equipo[cambioEquipo]]) ? ' mejor' : ''), title: `${nombreDe(E.cr[id])} nv. ${E.cr[id].nivel}`, onclick: () => { const j = E.caja.indexOf(id), sale = E.equipo[cambioEquipo]; if (j < 0) { cambioEquipo = null; return pintarPanel(); } if (sale) saleDelEquipo(E.cr[sale]); E.caja.splice(j, 1); if (sale) { E.equipo[cambioEquipo] = id; E.caja.splice(j, 0, sale); } else if (E.equipo.length < huecosEquipo()) E.equipo.push(id); else { E.caja.splice(j, 0, id); cambioEquipo = null; return pintarPanel(); } verStats++; entraEnEquipo(E.cr[id]); selId = id; cambioEquipo = null; pintarPanel(); if (sale) relevo(E.cr[sale], E.cr[id]); } }, retrato(formaDe(E.cr[id])), h('b', null, E.cr[id].nivel))));
   const lista = subTab === 'inv'
-    ? ordenar(E.inv, Math.max(huecosMochila(), E.inv.length)).map((it, i) => casilla(it, i, 'inv', it && { class: 'obj' + ((it.nivel || 1) > c.nivel ? ' pide-nivel' : it.poder > ((c.eq[it.tipo] || {}).poder || 0) ? ' sube' : ''), /* flecha verde: mejora lo que lleva puesto; en rojo, pide más nivel */ title: `${it.nombre}\n${textoStats(it.s)}\nArrastra para mover · Clic: equipar · Clic derecho: ${arconAbierto ? 'al arcón' : 'vender'}`, onclick: () => { if (window.MOVIL && moverVarios) { guardarArcon(it); return pintarPanel(); } if (window.MOVIL) return verObjeto(it, c, 'inv'); equipar(c, it); pintarPanel(); }, oncontextmenu: () => { if (arconAbierto) guardarArcon(it); else vender(it); pintarPanel(); } }))
+    ? ordenar(E.inv, Math.max(huecosMochila(), E.inv.length)).map((it, i) => casilla(it, i, 'inv', it && { class: 'obj' + ((it.nivel || 1) > c.nivel ? ' pide-nivel' : gana(it, c) > 0 ? ' sube' : ''), /* flecha verde: mejora lo que lleva puesto; en rojo, pide más nivel */ title: `${it.nombre}\n${textoStats(it.s)}\nArrastra para mover · Clic: equipar · Clic derecho: ${arconAbierto ? 'al arcón' : 'vender'}`, onclick: () => { if (window.MOVIL && moverVarios) { guardarArcon(it); return pintarPanel(); } if (window.MOVIL) return verObjeto(it, c, 'inv'); equipar(c, it); pintarPanel(); }, oncontextmenu: () => { if (arconAbierto) guardarArcon(it); else vender(it); pintarPanel(); } }))
     : [...E.caja.map((id) => h('div', { class: 'obj' + (id === selId ? ' sel' : ''), title: `${nombreDe(E.cr[id])} nv. ${E.cr[id].nivel}`, onclick: () => { selId = id; pintarPanel(); } }, retrato(formaDe(E.cr[id])))),
        ...Array.from({ length: Math.max(0, MAX_CAJA - E.caja.length) }, () => h('div', { class: 'obj vacio' }))];
   return [
@@ -196,7 +197,7 @@ function pEquipo() {
     h('div', { class: 'ficha-heroe' },
       h('div', { class: 'col-eq' }, h('div', { class: 'nv-eq', title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}` }, `Nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`, resonancia(c) ? h('div', { class: 'reson', title: 'Resonancia: 2 del mismo tipo en el equipo +6 % de daño y +3 % de vida; 3 del mismo tipo, +15 % y +7,5 %' }, `Resonancia +${Math.round(resonancia(c) * 100)} %`) : null, h('div', { class: 'adn', onclick: () => { if (window.MOVIL) return verGenesFicha(c); verGenes = !verGenes; pintarPanel(); }, title: `Genes: vida ${c.genes.vida} · daño ${c.genes.atq} · resist. ${c.genes.def} · veloc. ${c.genes.vel}\nSalvajes de 0 a 10; criando se juntan los mejores y las mutaciones suman +2.\nMutaciones: ${c.mut || 0}` }, `Genes ${c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel}` + ((n) => (n ? ` +${n}` : ''))(Object.values(c.nut || {}).reduce((a, b) => a + b, 0)) + (c.mut ? ` · ✦${c.mut}` : '') + ' ' + '★'.repeat(Math.min(5, Math.floor((c.genes.vida + c.genes.atq + c.genes.def + c.genes.vel) / 8))))), h('div', { class: 'eq2' }, ranura('arma'), ranura('escudo'), ranura('casco'), ranura('armadura'), ranura('guantes'), ranura('botas'), ranura('anillo'), ranura('colgante')), h('div', { class: 'oro' }, hojaIcono('varios', 0, 0, 14), fmt(E.oro))),
       h('div', { class: 'retrato' },
-        h('div', { class: 'nombre' }, h('button', { onclick: () => ir(-1) }, '◀'), h('b', { style: `color:${el.claro}` }, nombreDe(c)), h('button', { onclick: () => ir(1) }, '▶')),
+        h('div', { class: 'nombre' }, h('button', { onclick: () => ir(-1) }, '◀'), h('b', { style: `color:${el.claro}` }, c.brilla ? h('img', { class: 'n-brilla', src: ICO_SVG.brillo, alt: 'Brillante' }) : null, nombreDe(c)), h('button', { onclick: () => ir(1) }, '▶')),
         (() => { const f = formaDe(c), pf = window.MOVIL && imagenArte(`sprites-hd-w/perfil/${f._linea}-${(f._idx != null ? f._idx : f._fila || 0) + 1}.webp`); return pf && pf.naturalWidth ? h('img', { class: 'retrato-hd', src: pf.src, alt: '' }) : refGiro.lienzo; })(), botonEvo(c), // ilustración HD si está
 
         enEquipo ? h('button', { disabled: E.equipo.length < 2 || E.caja.length >= MAX_CAJA, title: E.caja.length >= MAX_CAJA ? 'El jardín está lleno' : '', onclick: () => { saleDelEquipo(c); E.equipo.splice(E.equipo.indexOf(c.id), 1); E.caja.push(c.id); pintarPanel(); } }, 'Al jardín')
@@ -230,7 +231,7 @@ function pMapa() {
   const maxActo = Math.min(ZONAS.length - 1, Math.floor(E.profMax / PLANTAS_POR_ZONA));
   if (actoSel == null || actoSel > maxActo) actoSel = Math.min(maxActo, Math.floor(E.prof / PLANTAS_POR_ZONA));
   const pt = parseFloat(document.body.style.getPropertyValue('--panTop')) || 160, VH = window.MOVIL ? Math.max(260, Math.min(600, Math.round((300 * (window.innerHeight - pt - 210)) / (window.innerWidth - 40)))) : 260;
-  const cv = lienzo(300, VH); cv.className = 'mapa-acto'; dibujarActo(cv, actoSel);
+  const K = window.MOVIL ? Math.min(3, Math.ceil(window.devicePixelRatio || 1)) : 1, cv = lienzo(300 * K, VH * K); cv._k = K; /* a la resolución de la pantalla: a 300 px salía borroso */ cv.className = 'mapa-acto'; dibujarActo(cv, actoSel);
   cv.onclick = (ev) => { const b = cv.getBoundingClientRect(), x = ((ev.clientX - b.left) * 300) / b.width, y = ((ev.clientY - b.top) * 260) / b.height;
     nodosActo(actoSel).forEach((n, j) => { const d = actoSel * PLANTAS_POR_ZONA + j; if (Math.hypot(n[0] - x, n[1] - y) < 14 && d <= E.profMax) { if (S.duelo || S.modoLiga) return aviso('Termina antes el combate de la Liga o de la mazmorra', '#ff8a7a'); /* antes, cambiar de fase en pleno duelo lo dejaba colgado y se ganaba contra los salvajes */ nuevaPlanta(d); pintarPanel(); } }); };
   const conm = (txt, k) => h('button', { class: E[k] ? 'activo' : '', onclick: () => { E[k] = !E[k]; pintarPanel(); } }, `${txt}: ${E[k] ? 'sí' : 'no'}`);
@@ -290,12 +291,33 @@ function ordenar(lista, n) {
   for (const it of lista) if (!c.includes(it)) { const i = c.indexOf(null); if (i >= 0) { c[i] = it; it.pos = i; } }
   return c;
 }
-/* Lo que mejora a un Kizuna en la mochila: por cada hueco, la pieza de más poder que puede llevar y supera a la puesta. */
-function mejorasMochila(c) { const m = {}; for (const it of E.inv) { if ((it.nivel || 1) > c.nivel) continue; const p = ((c.eq[it.tipo] || {}).poder || 0), y = m[it.tipo]; if (it.poder > p && (!y || it.poder > y.poder)) m[it.tipo] = it; } return Object.values(m); }
+/* Lo que mejora a un Kizuna en la mochila: por cada hueco, la pieza que puede llevar con la que más gana (gana, en juego.js). */
+function mejorasMochila(c) { const m = {}; for (const it of E.inv) { if ((it.nivel || 1) > c.nivel) continue; const p = gana(it, c), y = m[it.tipo]; if (p > 0 && (!y || p > y.p)) m[it.tipo] = { it, p }; } return Object.values(m).map((x) => x.it); }
+/* ¿Es de un equipo guardado (Equipos)? No se vende de golpe ni lo gasta el Cubo por su cuenta: al recuperar ese equipo faltaría. */
+function enEquipoG(it) { return (E.equiposG || []).some((q) => q && Object.values(q.eq || {}).some((m) => Object.values(m).includes(it.id))); }
 /* Lo que sobra en la mochila: comunes e inusuales que no mejoran a nadie del equipo (lo raro y mejor se queda, para el cubo). */
-function sobrantesMochila() { const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean); return E.inv.filter((it) => it.r <= 1 && !it.fijo && !eq.some((c) => it.poder > ((c.eq[it.tipo] || {}).poder || 0))); }
-function venderSobrantes() { const l = sobrantesMochila(); let oro = 0; for (const it of l) { oro += valorVenta(it); vender(it); } if (l.length) aviso(`${l.length} objeto${l.length > 1 ? 's' : ''} vendido${l.length > 1 ? 's' : ''}: +${fmt(oro)} oro`, '#ffd36b'); }
-function ponerLoMejor(c) { const l = mejorasMochila(c), s0 = st(c); for (const it of l) equipar(c, it); const s1 = st(c), d = [['Daño', s1.atq - s0.atq], ['Vida', s1.vida - s0.vida], ['Resist.', s1.def - s0.def]].filter((x) => Math.round(x[1])).map((x) => `${x[1] > 0 ? '+' : ''}${Math.round(x[1])} ${x[0]}`); aviso(`${nombreDe(c)} se pone ${l.length} pieza${l.length > 1 ? 's' : ''}` + (d.length ? ': ' + d.join(', ') : ''), '#5fe07a'); }
+function sobrantesMochila() { const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean); return E.inv.filter((it) => it.r <= 1 && !it.fijo && !enEquipoG(it) && !eq.some((c) => gana(it, c) > 0)); }
+function venderSobrantes() { const l = sobrantesMochila(); let oro = 0; for (const it of l) { oro += valorVenta(it); vender(it); } if (l.length) aviso(`${l.length} objeto${l.length > 1 ? 's' : ''} vendido${l.length > 1 ? 's' : ''}: +${fmt(oro)} oro`, '#ffd36b'); ordenaSolo(); }
+function ponerLoMejor(c) { const s0 = st(c), l = mejorasMochila(c).filter((it) => gana(it, c) > 0 && (equipar(c, it), true)) /* de una en una: cada pieza puesta cambia lo que aporta la siguiente */, s1 = st(c), d = [['Daño', s1.atq - s0.atq], ['Vida', s1.vida - s0.vida], ['Resist.', s1.def - s0.def], ['Veloc.', 100 * (s0.cad / s1.cad - 1), '%'], ['Crítico', s1.crit - s0.crit, '%'], ['vida por s', 100 * (s1.regen - s0.regen), '%']].filter((x) => Math.round(x[1])).sort((a, b) => (b[1] > 0) - (a[1] > 0)).slice(0, 4).map((x) => `${x[1] > 0 ? '+' : ''}${Math.round(x[1])}${x[2] ? ' ' + x[2] : ''} ${x[0]}`); if (!l.length) return; aviso(`${nombreDe(c)} se pone ${l.length} pieza${l.length > 1 ? 's' : ''}` + (d.length ? ': ' + d.join(', ') : ''), '#5fe07a'); }
+/* Relevo: al cambiar a uno del equipo por otro, se le ofrece lo que llevaba el que sale: sus piezas (las que mejoran y su nivel permite) y, si son del mismo tipo, sus habilidades. */
+const potencia = (x, c, nv) => { const s = stats({ ...x, id: c.id, nivel: nv, hab: c.hab, eq: {} }); return s.atq / s.cad * s.vida * (300 + s.def); }; /* lo que valdría x en el sitio de c, a nivel nv y con sus habilidades */
+function rindeMas(x, c) { if (elemDe(x) !== elemDe(c)) return 0; const v = potencia(c, c, c.nivel), r = potencia(x, c, c.nivel) / v; return r > 1.08 && potencia(x, c, x.nivel) > 0.98 * v ? r : 0; } /* los guardados van unos niveles por detrás: cuenta si ya rinde como el que está y, al igualarse, lo hará mejor */
+function relevo(sale, entra) {
+  if (!window.MOVIL || !sale || !entra || TURBO > 1 || (window.tuto && window.tuto.activo)) return;
+  const P = Object.keys(TIPOS_OBJ).filter((t) => { const a = sale.eq[t]; return a && (a.nivel || 1) <= entra.nivel && gana(a, entra) > 0; }), alto = Object.values(sale.eq).filter((a) => a && (a.nivel || 1) > entra.nivel).length, polvo = window.UNI ? UNI.costeT(sale, entra) : 0, r = elemDe(sale) === elemDe(entra) || (polvo && UNI.puedeT(sale, entra)) ? runasEn(sale) : 0, hab = r > runasEn(entra) && (!polvo || UNI.polvoHay() >= polvo); /* a otro tipo cuesta polvo (Traspaso, unicos.js) */ if (!P.length && !hab) return;
+  document.querySelectorAll('.ficha-obj, .fo-fondo').forEach((x) => x.remove()); const cerrar = () => { caja.remove(); fondo.remove(); }, fila = (im, t) => h('div', { class: 'rv-fila' }, h('img', { src: im, alt: '' }), h('span', null, t));
+  const dar = () => { cerrar(); const v = entra.vida / (st(entra).vida || 1); for (const t of P) { const a = sale.eq[t]; sale.eq[t] = entra.eq[t]; entra.eq[t] = a; } verStats++; if (hab) { if (polvo) UNI.traspasa(sale, entra); else cambiaHab(sale, entra); } entra.vida = v * st(entra).vida; sale.vida = Math.min(sale.vida, st(sale).vida); sfx('traspaso'); aviso(`${nombreDe(entra)} se queda con lo de ${nombreDe(sale)}`, '#8fffb0'); S.visitaHab = (S.visitaHab || 0) + 1; if (panelAbierto) pintarPanel(); };
+  const fondo = h('div', { class: 'fo-fondo', onclick: () => cerrar() }), caja = h('div', { class: 'ficha-obj relevo' }, h('div', { class: 'rv-caras' }, retrato(formaDe(sale)), h('img', { src: ICO_SVG.der, alt: 'por' }), retrato(formaDe(entra))), h('b', { class: 'rv-tit' }, `¿${nombreDe(entra)} se queda con lo de ${nombreDe(sale)}?`),
+    P.length ? fila(ICO_SVG.equipo, `${P.length} ${P.length === 1 ? 'pieza' : 'piezas'} de equipo` + (alto ? ` (${alto} más ${alto === 1 ? 'pide' : 'piden'} otro nivel)` : '')) : null, hab ? fila(ICO_SVG.hab, `Sus habilidades: ${fmt(r)} ${r === 1 ? 'runa' : 'runas'}${polvo ? `, por ${polvo} de polvo` : ''}`) : null,
+    h('div', { class: 'fo-bot' }, h('button', { 'data-a': 'cerrar', onclick: () => cerrar() }, 'No'), h('button', { class: 'principal', 'data-a': 'si', onclick: dar }, P.length && hab ? 'Sí, todo' : 'Sí')));
+  document.body.append(fondo, caja);
+}
+/* En Habilidades: si hay guardado uno del mismo tipo con más runas gastadas, se pueden traer las suyas (se intercambian: nada se pierde). */
+let confHab = 0;
+function traerHab(c) {
+  const U = window.UNI, q = E.caja.map((id) => E.cr[id]).filter((x) => x && (elemDe(x) === elemDe(c) || (U && U.puedeT(x, c)))).map((x) => ({ x, r: runasEn(x), n: U ? U.costeT(x, c) : 0 })).sort((a, b) => b.r * (b.n ? 1 : 1.25) - a.r * (a.n ? 1 : 1.25))[0]; if (!q || q.r <= runasEn(c)) return null; const seg = Date.now() < confHab, falta = q.n && U.polvoHay() < q.n; /* n: polvo que cuesta si es de otro tipo; a igualdad, antes el gratis */
+  return h('button', { class: 'traer-runas' + (q.n ? ' otro' : ''), onclick: () => { if (falta) return aviso(`Cuesta ${q.n} de polvo estelar y tienes ${U.polvoHay()}. Sale al romper piezas en el Cubo`, '#ffd36b'); if (!seg) { confHab = Date.now() + 4000; setTimeout(() => { if (panelAbierto && pest === 'hab') pintarPanel(); }, 4100); return pintarPanel(); } confHab = 0; if (q.n) U.traspasa(q.x, c); else cambiaHab(c, q.x); S.visitaHab = (S.visitaHab || 0) + 1; sfx('traspaso'); aviso(`${nombreDe(c)} se queda con las habilidades de ${nombreDe(q.x)}`, '#8fffb0'); pintarPanel(); } }, seg ? '¿Seguro? Se intercambian' : `Traer las habilidades de ${nombreDe(q.x)} (${fmt(q.r)} ${q.r === 1 ? 'runa' : 'runas'})`, q.n ? h('span', { class: 'tr-polvo' + (falta ? ' falta' : '') }, h('img', { src: 'iconos/materiales/polvo.png', alt: 'polvo estelar' }), String(q.n)) : null);
+}
 /* Ficha de información (runas, materiales, piedras) en el móvil: el título de la casilla en grande, con su icono. */
 /* En el móvil los genes salen en una ficha encima: dentro del menú no cabían y todo el menú se encogía. */
 function verGenesFicha(c) {
@@ -316,7 +338,9 @@ function verObjeto(it, c, donde) {
   const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
   const ks = [...new Set([...Object.keys(it.s), ...Object.keys(ps)])].filter((k) => NOMBRE_STAT[k]);
   const ETQ = { atq: ['Daño', ''], vida: ['Vida', ''], def: ['Resistencia', ''], regen: ['Regeneración', ' % vida/s'], crit: ['Crítico', ' %'], vel: ['Velocidad', ' %'], oro: ['Oro', ' %'], exp: ['Experiencia', ' %'] };
-  const filas = ks.map((k) => { const v = it.s[k] || 0, d = v - (ps[k] || 0), [et, u] = ETQ[k] || [NOMBRE_STAT[k], '']; return h('div', { class: 'fo-stat' }, h('span', null, et), h('b', null, v ? '+' + num(v) + u : '—'), donde !== 'eq' && Math.abs(d) > 0.001 ? h('i', { class: d > 0 ? 'mas' : 'menos' }, (d > 0 ? '▲ +' : '▼ ') + num(d)) : h('i')); });
+  /* Las flechas dicen lo que cambia de verdad en su ficha, con sus estrellas, genes y amistad: la resta de los dos objetos se quedaba en la mitad, y al final del juego en la séptima parte. */
+  const real = {}; if (donde !== 'eq') { const lleva = c.eq[it.tipo], con = (o) => { c.eq[it.tipo] = o; return { ...stats(c) }; }, a = con(puesto), b = con(it); c.eq[it.tipo] = lleva; for (const k of ['atq', 'vida', 'def']) real[k] = b[k] - a[k]; }
+  const filas = ks.map((k) => { const v = it.s[k] || 0, d = real[k] != null ? real[k] : v - (ps[k] || 0), [et, u] = ETQ[k] || [NOMBRE_STAT[k], '']; return h('div', { class: 'fo-stat' }, h('span', null, et), h('b', null, v ? '+' + num(v) + u : '—'), donde !== 'eq' && Math.abs(d) >= 0.05 ? h('i', { class: d > 0 ? 'mas' : 'menos' }, (d > 0 ? '▲ +' : '▼ -') + (Math.abs(d) >= 100 ? fmt(Math.abs(d)) : num(Math.abs(d))) + (u.includes('%') ? ' %' : '')) : h('i')); });
   const fondo = h('div', { class: 'fo-fondo', onclick: () => cerrar() }), cerrar = () => { caja.remove(); fondo.remove(); };
   const acc = (t, f, a, cls) => h('button', { 'data-a': a, class: cls || '', onclick: () => { cerrar(); f(); pintarPanel(); } }, t);
   const pideNv = (it.nivel || 1) > c.nivel;
@@ -327,7 +351,7 @@ function verObjeto(it, c, donde) {
   const cand = donde === 'eq' ? null : h('button', { class: 'fo-cand' + (it.fijo ? ' on' : ''), 'data-a': 'candado', 'aria-pressed': it.fijo ? 'true' : 'false', onclick: () => { if (it.fijo) delete it.fijo; else it.fijo = 1; sucio = true; pintarPanel(); verObjeto(it, c, donde); } }, h('img', { src: ICO_SVG.candado, alt: '' }), h('span', null, it.fijo ? 'Protegido' : 'Proteger'));
   const caja = h('div', { class: 'ficha-obj', style: `--c:${R.color}` },
     h('div', { class: 'fo-cab' }, h('div', { class: 'obj fo-ico', style: fondoR(it) }, iconoObjeto(it)), h('div', null, h('b', { style: `color:${R.color}` }, it.nombre), h('small', null, `${R.nombre} · ${TIPOS_OBJ[it.tipo].nombre} · `, h('span', { class: pideNv ? 'fo-rojo' : '' }, `nivel ${it.nivel || 1}`))), cand),
-    h('small', { class: 'fo-vs' }, donde === 'eq' ? `Lo lleva puesto ${nombreDe(c)}` : puesto ? `Frente a lo que lleva ${nombreDe(c)}: ${puesto.nombre}` : `${nombreDe(c)} no lleva nada en este hueco`),
+    h('small', { class: 'fo-vs' }, donde === 'eq' ? `Lo lleva puesto ${nombreDe(c)}` : puesto ? `▲▼ lo que cambia en ${nombreDe(c)} frente a ${puesto.nombre}` : `▲ lo que gana ${nombreDe(c)}: no lleva nada en este hueco`),
     ...filas, it.s.txt ? h('p', { class: 'fo-txt' }, it.s.txt) : null,
     h('div', { class: 'fo-bot' }, ...botones, h('button', { 'data-a': 'cerrar', onclick: () => cerrar() }, 'Cerrar')));
   document.body.append(fondo, caja);
@@ -341,7 +365,7 @@ function moverA(a, dest, i) {
   if (a.src === 'eq') { if (!quitarPieza(E.cr[selId], a.it.tipo)) return; a = { src: 'inv', it: a.it }; }
   const ocup = ordenar(L[dest], n)[i];
   if (ocup === a.it) return;
-  if (a.src === dest) { if (ocup) ocup.pos = a.it.pos; a.it.pos = i; return; }
+  if (a.src === dest) { if (ocup) ocup.pos = a.it.pos; a.it.pos = i; if (window.MOVIL) E.ordenInv = 'mano'; /* colocado a mano: se respeta hasta elegir otro orden */ return; }
   const src = L[a.src]; if (!src) return; const k = src.indexOf(a.it); if (k < 0) return; // ya no está ahí: antes splice(-1) borraba el último objeto
   src.splice(k, 1); L[dest].push(a.it);
   if (ocup) { L[dest].splice(L[dest].indexOf(ocup), 1); src.push(ocup); ocup.pos = a.it.pos; }
@@ -359,6 +383,9 @@ function copiaIcono(n) {
 const ORDEN_TIPO = Object.keys(TIPOS_OBJ);
 const ORDENES = { r: 'Grado', tipo: 'Tipo', poder: 'Poder', nivel: 'Nivel' };
 function ordenarLista(l, por) { const T = (a, b) => ORDEN_TIPO.indexOf(a.tipo) - ORDEN_TIPO.indexOf(b.tipo), f = { r: (a, b) => b.r - a.r || T(a, b) || b.poder - a.poder, tipo: (a, b) => T(a, b) || b.r - a.r || b.poder - a.poder, poder: (a, b) => b.poder - a.poder, nivel: (a, b) => (b.nivel || 1) - (a.nivel || 1) || b.r - a.r || b.poder - a.poder }[por] || ((a, b) => b.r - a.r || T(a, b) || b.poder - a.poder); l.sort(f); l.forEach((it, i) => (it.pos = i)); }
+
+/* En el móvil el orden elegido (Grado si no se ha tocado) se mantiene solo: al abrir la ficha no quedan huecos ni lo nuevo por en medio. */
+function ordenaSolo() { if (!window.MOVIL || E.ordenInv === 'mano') return; for (const l of [E.inv, E.arcon]) ordenarLista(l, E.ordenInv || 'r'); }
 
 // ---------- Habilidades (10 por tipo) y runas ----------
 let runaEl = null;
@@ -378,66 +405,74 @@ $('botones').prepend(h('button', { id: 'bTipoJ', style: 'display:none', title: '
 $('botones').prepend(h('button', { id: 'bJardin', style: 'display:none', onclick: () => { S.verJardin = !S.verJardin; $('bJardin').classList.toggle('activo', S.verJardin); $('bTipoJ').style.display = S.verJardin ? '' : 'none'; } }, 'Jardín'));
 function botonEvo(c) {
   const q = requisitosEvo(c); if (!q) return null; const ok = q.okNivel && q.okAfin && q.okPiedra, el = elemDe(c);
-  return h('button', { class: 'evo' + (ok ? ' activo' : ' off'), title: `Evoluciona a ${q.forma.nombre}\n${q.okNivel ? '✓' : '✗'} Nivel ${q.nivel}${q.nivel < q.nivelBase ? ` (era ${q.nivelBase}: la amistad lo adelanta)` : ''}\n${q.okAfin ? '✓' : '✗'} Amistad ${q.afinidad} (tiene ${Math.floor(c.afinidad || 0)}) · con 60 evoluciona antes y con 100, mucho antes\n${q.okPiedra ? '✓' : '✗'} ${PIEDRA} de ${ELEMENTOS[el].nombre} (tienes ${E.piedras[el] || 0})`, onclick: (e) => { if (ok) { evolucionar(c); pintarPanel(); } else if (window.MOVIL && typeof retrato === 'function') verInfo(retrato(q.forma), e.currentTarget.title); } }, 'Evolucionar'); /* en el móvil, si aún no puede, enseña qué le falta */
+  return h('button', { class: 'evo' + (ok ? ' activo' : ' off'), title: `Evoluciona a ${q.forma.nombre}\n${q.okNivel ? '✓' : '✗'} Nivel ${q.nivel}${q.nivel < q.nivelBase ? ` (era ${q.nivelBase}: la amistad lo adelanta)` : ''}\n${q.okAfin ? '✓' : '✗'} Amistad ${q.afinidad} (tiene ${Math.floor(c.afinidad || 0)}) · con 60 evoluciona antes y con 100, mucho antes\n${q.okPiedra ? '✓' : '✗'} ${PIEDRA} de ${ELEMENTOS[el].nombre} (tienes ${E.piedras[el] || 0})`, onclick: (e) => { if (ok) { evolucionar(c); pintarPanel(); } else if (window.MOVIL && window.verEvo) verEvo(c); else if (window.MOVIL && typeof retrato === 'function') verInfo(retrato(q.forma), e.currentTarget.title); } }, 'Evolucionar', window.MOVIL && !ok ? h('small', null, !q.okNivel ? `a nv. ${q.nivel}` : !q.okAfin ? `♥ ${Math.floor(c.afinidad || 0)}/${q.afinidad}` : 'falta la piedra') : null); /* en el móvil, si aún no puede, enseña qué le falta */
 }
 // Mantener pulsado el + sigue subiendo la misma runa, cada vez más deprisa, hasta soltar o quedarse sin runas.
 let _mantiene = null;
 function sueltaRuna() { clearTimeout(_mantiene); _mantiene = null; }
 function mantenRuna(c, k) { sueltaRuna(); let n = 0; const sube = () => { const antes = rangoHab(c, k); subirHabilidad(c, k); if (rangoHab(c, k) === antes) return sueltaRuna(); pintarPanel(); _mantiene = setTimeout(sube, Math.max(60, 190 - 12 * n++)); }; _mantiene = setTimeout(sube, 420); }
 for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, sueltaRuna, true);
-// Qué cambia al subir un nivel, en corto: la cifra nueva y, si toca mejora grande, cuál.
-function subeHabTxt(d, rg, el) { const de = (q) => { const t = efectoHab(d, q, el).match(/\d+ %/); return t ? t[0] : ''; }, n = rg + 1; return `${de(rg)} → ${de(n)}` + (HITOS_HAB.includes(n) ? ' y ' + textoHito(d, n) : ''); }
-/* Orden de la lista: las que lleva puestas primero y, dentro de cada grupo, de más a menos nivel. Solo se recoloca al entrar, al cambiar de Kizuna o al poner y quitar una: si se moviera con cada runa, el botón + se iría de debajo del dedo. */
+// La cifra de una habilidad a un nivel y qué cambia entre dos: la cifra nueva y, si por el camino toca mejora grande, cuál.
+const cifraHab = (d, q, el) => +(efectoHab(d, q, el).match(/(\d+) %/) || [0, 0])[1], porc = (n) => fmt(n) + ' %';
+const cambioHab = (d, a, b, el) => { const x = HITOS_HAB.filter((n) => n > a && n <= b).pop(), u = cifraHab(d, a, el), v = cifraHab(d, b, el), t = x ? textoHito(d, x) : ''; return u === v ? (t ? t[0].toUpperCase() + t.slice(1) : `${porc(v)}, su máximo`) : `${porc(u)} → ${porc(v)}` + (t ? ' y ' + t : ''); }; /* la de Poder tiene tope: «30 % → 30 %» no decía nada */
+/* Habilidades era el menú con más texto del juego (unas 220 palabras a la vista). Ahora cada fila dice en una línea lo que hace; lo que gana al subir y la próxima mejora grande salen al tocarla (una a la vez), y la explicación del rasgo y de las runas, al tocar el rasgo. */
+let habVer = '', habInfo = 0, habRacha = null; // fila desplegada, explicación abierta y desde qué nivel se está subiendo la que se sube ahora
+const habCorto = (d, rg, el) => { const v = porc(cifraHab(d, rg, el)), z = d.zona ? ' a todos' : '', g = (efectoHab(d, rg, el).match(/en \d+ golpes/) || [])[0]; return d.cura ? `Cura ${v}${z}` : d.esc ? `Escudo ${v}${z}` : d.buff ? `+${v} de daño al equipo` : d.dot ? `${v} y ${d.cond}${z}` : v + (z || ' ' + (g || 'de daño')); };
+const RASGO_CORTO = { fuego: 'quemaduras +60 %', agua: 'enfrían y curan más', planta: 'al atacar, curan al equipo', tierra: 'más fuertes, pero más lentas', rayo: 'un golpe más y aturden', aire: 'vuelven un 28 % antes', fisico: 'más daño y más críticos', oscuro: 'roban vida al enemigo', psiquico: 'debilitan al enemigo', sagrado: 'curan más y dejan escudo' };
+/* Orden de la lista: las que lleva puestas primero, luego las que puedes subir o aprender ya y, dentro de cada grupo, de más a menos nivel. Solo se recoloca al entrar, al cambiar de Kizuna o al poner y quitar una: si se moviera con cada runa, el botón + se iría de debajo del dedo. */
 let ordHab = { f: '', l: [] };
 function ordenHab(c, el) {
-  const act = activasDe(c), f = [c.id, el, S.visitaHab, ...act.slice().sort()].join('|');
-  if (f !== ordHab.f) { const p = (d) => (act.includes(d.k) ? 2 : rangoHab(c, d.k) ? 1 : 0); ordHab = { f, l: HABS[el].slice().sort((a, b) => p(b) - p(a) || rangoHab(c, b.k) - rangoHab(c, a.k) || HABS[el].indexOf(a) - HABS[el].indexOf(b)) }; }
+  const act = activasDe(c), f = [c.id, el, S.visitaHab, ...(c.activas ? act : act.slice().sort())].join('|');
+  if (f !== ordHab.f) { const p = (d) => { const rg = rangoHab(c, d.k); return act.includes(d.k) ? 9 - act.indexOf(d.k) /* en el orden en que las usa */ : rg < RANGO_MAX && (E.runas[el + ':' + d.k] || 0) >= costeRuna(rg) ? 2 : rg ? 1 : 0; }; ordHab = { f, l: HABS[el].slice().sort((a, b) => p(b) - p(a) || rangoHab(c, b.k) - rangoHab(c, a.k) || HABS[el].indexOf(a) - HABS[el].indexOf(b)) }; }
   return ordHab.l;
 }
 // Al abrir su ficha o Habilidades desde la barra: si el Kizuna que tocaba no tiene nada que hacer y otro del equipo sí, se abre por ese (el aviso rojo no dice de quién es).
 function elegirPorTarea(k) {
   const f = k === 'hab' ? (c) => (HABS[elemDe(c)] || []).some((d) => rangoHab(c, d.k) < RANGO_MAX && (E.runas[elemDe(c) + ':' + d.k] || 0) >= costeRuna(rangoHab(c, d.k)))
-    : k === 'equipo' ? (c) => evoLista(c) || E.inv.some((it) => (it.nivel || 1) <= c.nivel && it.poder > (c.eq[it.tipo] || { poder: 0 }).poder) : null; if (!f) return;
+    : k === 'equipo' ? (c) => evoLista(c) || E.inv.some((it) => (it.nivel || 1) <= c.nivel && gana(it, c) > 0) : null; if (!f) return;
   const eq = E.equipo.map((id) => E.cr[id]).filter(Boolean), c = eq.find((x) => x.id === selId); if (c && f(c)) return; const q = eq.find(f); if (q) selId = q.id; }
 function pHab() {
   if (!E.equipo.includes(selId)) selId = E.equipo[0]; // solo los del equipo: los del jardín no luchan
   const c = E.cr[selId], el = elemDe(c), todos = E.equipo, i = todos.indexOf(c.id), varios = todos.length > 1;
-  const ir = (d) => { selId = todos[(i + d + todos.length) % todos.length]; pintarPanel(); };
+  const ir = (d) => { selId = todos[(i + d + todos.length) % todos.length]; pintarPanel(); }, corto = window.MOVIL && habInfo !== S.visitaHab, nota = h('div', { class: 'nota-runas' }, 'Cada runa sube la habilidad y, además, ', h('b', null, '+0,5 % de daño'), ' (ataques) o ', h('b', null, 'de vida'), ' (curas y escudos), la lleves puesta o no.');
   return [
-    RASGO_TIPO[el] ? h('div', { class: 'rasgo-tipo', style: `border-color:${ELEMENTOS[el].color}` }, h('b', { style: `color:${ELEMENTOS[el].claro}` }, `Rasgo ${ELEMENTOS[el].nombre}: `), RASGO_TIPO[el].txt) : null, // lo que hace distinto a este tipo
-    h('div', { class: 'cab-hab' }, varios ? h('button', { class: 'flecha-hab', onclick: () => ir(-1) }, window.MOVIL ? h('img', { class: 'ico-btn', src: ICO_SVG.izq, alt: 'Kizuna anterior' }) : '◀') : null, retrato(formaDe(c)), h('div', { style: 'flex:1' }, h('b', null, nombreDe(c)), h('small', null, `${ELEMENTOS[el].nombre} · nv. ${c.nivel} · ♥ ${Math.floor(c.afinidad || 0)}`)), varios ? h('button', { class: 'flecha-hab', onclick: () => ir(1) }, window.MOVIL ? h('img', { class: 'ico-btn', src: ICO_SVG.der, alt: 'Kizuna siguiente' }) : '▶') : null),
+    RASGO_TIPO[el] ? h('div', { class: 'rasgo-tipo' + (window.MOVIL ? ' toca' : '') + (corto ? '' : ' ver'), style: `border-color:${ELEMENTOS[el].color}`, onclick: () => { habInfo = corto ? S.visitaHab : 0; pintarPanel(); } }, h('b', { style: `color:${ELEMENTOS[el].claro}` }, corto ? 'Rasgo: ' : `Rasgo ${ELEMENTOS[el].nombre}: `), corto ? RASGO_CORTO[el] : RASGO_TIPO[el].txt, window.MOVIL && !corto ? nota : null) : null, // lo que hace distinto a este tipo; en el móvil, entero (y con lo de las runas) al tocarlo
+    h('div', { class: 'cab-hab' }, varios ? h('button', { class: 'flecha-hab', onclick: () => ir(-1) }, window.MOVIL ? h('img', { class: 'ico-btn', src: ICO_SVG.izq, alt: 'Kizuna anterior' }) : '◀') : null, retrato(formaDe(c), 1), h('div', { style: 'flex:1' }, h('b', null, nombreDe(c)), h('small', null, `${ELEMENTOS[el].nombre} · nv. ${c.nivel}` + (window.MOVIL ? '' : ` · ♥ ${Math.floor(c.afinidad || 0)}`))), varios ? h('button', { class: 'flecha-hab', onclick: () => ir(1) }, window.MOVIL ? h('img', { class: 'ico-btn', src: ICO_SVG.der, alt: 'Kizuna siguiente' }) : '▶') : null),
     window.MOVIL ? medidorDano() : null,
-    h('div', { class: 'nota-runas' }, 'Cada runa sube la habilidad y, además, ', h('b', null, '+0,5 % de daño'), ' (ataques) o ', h('b', null, 'de vida'), ' (curas y escudos), la lleves puesta o no.'),
-    window.MOVIL ? traerRunas(el) : null,
+    window.MOVIL ? null : nota,
+    window.MOVIL ? traerHab(c) : null, window.MOVIL ? traerRunas(el) : null,
     filasHab(c)
   ]; // sin la rejilla de dibujos de runas: cuántas tienes se ve en cada fila
 }
 // Cuánto daño hace el equipo por segundo y qué parte pone cada uno (repartoDano, en juego.js)
 function medidorDano() {
   const r = repartoDano(); if (!r) return null; let resto = 100; const l = r.l.map((x, i) => { const n = i === r.l.length - 1 ? resto : Math.min(resto, Math.round(x.p * 100)); resto -= n; return { ...x, n }; });
-  return h('div', { class: 'med-dano' }, h('div', { class: 'md-cab' }, h('span', null, 'Daño del equipo'), h('b', null, `${fmt(Math.round(r.seg))} por segundo`)),
-    l.length > 1 ? h('div', { class: 'md-barra' }, l.map((x) => { const c = E.cr[x.id], q = ELEMENTOS[elemDe(c)]; return h('div', { class: x.id === selId ? 'este' : '', style: `flex-grow:${Math.max(9, x.n)};--c:${q.color};--cl:${q.claro}` }, x.n >= 34 ? h('span', null, nombreDe(c)) : null, h('b', null, `${x.n}\u00a0%`)); })) : null);
+  return h('div', { class: 'med-dano' }, h('div', { class: 'md-cab' }, h('span', null, 'Daño del equipo'), h('b', null, `${fmt(Math.round(r.seg))}/s`)),
+    l.length > 1 ? h('div', { class: 'md-barra' }, l.map((x) => { const c = E.cr[x.id], q = ELEMENTOS[elemDe(c)]; const cn = parseInt(q.color.slice(1), 16), clara = (cn >> 16) * 0.3 + ((cn >> 8) & 255) * 0.59 + (cn & 255) * 0.11 > 165; return h('div', { class: (x.id === selId ? 'este' : '') + (clara ? ' clara' : ''), style: `flex-grow:${Math.max(9, x.n)};--c:${q.color};--cl:${q.claro}` }, x.n >= 34 ? h('span', null, nombreDe(c)) : null, h('b', null, `${x.n}\u00a0%`)); })) : null);
 }
 function filasHab(c) {
-  const el = elemDe(c);
+  const el = elemDe(c), hs = S.habSube, pasa = hs ? Date.now() - hs.t : 1e9;
+  if (hs && !(habRacha && habRacha.hs === hs)) { const q = habRacha; habRacha = { hs, de: q && q.hs.c === hs.c && q.hs.k === hs.k && hs.t - q.hs.t < 1400 ? q.de : rangoHab(E.cr[hs.c] || c, hs.k) - 1 }; } /* con el + mantenido, lo ganado se cuenta desde la primera */
+  if (pasa < 1400) { clearTimeout(filasHab._t); filasHab._t = setTimeout(() => { if (panelAbierto && document.querySelector('#contenido .fila-hab.sube')) pintarPanel(); }, 1450 - pasa); } /* y la fila vuelve a lo suyo, aunque el combate esté parado */
   return h('div', { class: 'lista-hab' }, ordenHab(c, el).map((d) => {
-      const rg = rangoHab(c, d.k), n = E.runas[el + ':' + d.k] || 0, coste = costeRuna(rg), seg = (q) => String(Math.round(recargaHab(d, q, el) * 10) / 10).replace('.', ','), tope = rg >= RANGO_MAX, puede = n >= coste && !tope, on = activasDe(c).includes(d.k);
-      const hito = HITOS_HAB.find((q) => q > rg), recien = S.habSube && S.habSube.c === c.id && S.habSube.k === d.k && Date.now() - S.habSube.t < 1400;
-      return h('div', { class: 'fila-hab' + (rg ? '' : ' apagada') + (on ? ' activa' : '') + (recien ? ' sube' : ''), title: `${d.nombre}\n${efectoHab(d, rg, el)}, cada ${seg(Math.max(1, rg))} s\nSubir cuesta ${coste} ${coste === 1 ? 'runa' : 'runas'}\nClic en la casilla: activar o desactivar (máximo 4)` },
-        h('span', { class: 'check' + (on ? ' on' : ''), onclick: () => { alternarActiva(c, d.k); pintarPanel(); } }, on ? '✔' : ''),
+      const rg = rangoHab(c, d.k), n = E.runas[el + ':' + d.k] || 0, coste = costeRuna(rg), seg = String(Math.round(recargaHab(d, Math.max(1, rg), el) * 10) / 10).replace('.', ',') + ' s', tope = rg >= RANGO_MAX, puede = n >= coste && !tope, on = activasDe(c).includes(d.k);
+      const hito = HITOS_HAB.find((q) => q > rg), recien = !!hs && hs.c === c.id && hs.k === d.k && pasa < 1400, de = recien ? habRacha.de : rg, q = `${S.visitaHab}|${c.id}|${d.k}`, ver = habVer === q, dato = (a, b) => h('div', null, h('i', null, a), h('span', null, b));
+      return h('div', { class: 'fila-hab' + (rg ? '' : ' apagada') + (on ? ' activa' : '') + (ver ? ' ver' : '') + (recien ? ' sube' : ''), style: (ver ? 'flex-wrap:wrap;' : '') + (recien ? `--ya:-${pasa}ms` : ''), title: `${d.nombre}\n${efectoHab(d, rg, el)}, cada ${seg}\nSubir cuesta ${coste} ${coste === 1 ? 'runa' : 'runas'}\nClic en la casilla: activar o desactivar (máximo 4)`,
+        onclick: (e) => { if (e.target.closest('.check, .mas')) return; habVer = ver ? '' : q; pintarPanel(); const f = document.querySelector('#contenido .fila-hab.ver'); if (f) f.scrollIntoView({ block: 'nearest' }); } },
+        h('span', { class: 'check' + (on ? ' on' : ''), 'data-n': on ? activasDe(c).indexOf(d.k) + 1 : null, onclick: () => { alternarActiva(c, d.k); pintarPanel(); } }, on && !window.MOVIL ? '✔' : ''), /* en el móvil la marca la pone guia.css */
         h('img', { class: 'icono', src: icoHab(el, d.k), alt: '' }),
         h('div', { class: 'fh-txt' },
-          h('div', { class: 'fh-cab' }, h('b', null, d.nombre), h('span', { class: 'fh-niv' }, rg ? 'nv. ' + rg : 'sin aprender')),
-          h('div', { class: 'fh-hace' }, `${efectoHab(d, rg, el)} · cada ${seg(Math.max(1, rg))} s`.replace(/(\d) (s|%)/g, '$1\u00a0$2')), // la cifra y su unidad, siempre en la misma línea
-          tope ? h('div', { class: 'fh-sig' }, 'Al máximo') : h('div', { class: 'fh-sig' }, rg ? [h('i', null, `Nv. ${rg + 1}: `), subeHabTxt(d, rg, el)] : 'Apréndela con una runa', rg && hito && hito !== rg + 1 ? h('span', { class: 'fh-hito' }, ` · nv. ${hito}: ${textoHito(d, hito)}`) : null)),
-        recien ? h('span', { class: 'fh-mas' }, S.habSube.txt) : null,
-        h('button', { class: 'mas' + (puede ? ' puede' : ''), disabled: !puede, onpointerdown: () => mantenRuna(c, d.k), onclick: () => { subirHabilidad(c, d.k); pintarPanel(); } }, h('b', null, tope ? '✔' : '+'), h('small', { class: 'n-runas' }, tope ? '' : `${n}/${coste}`)));
+          h('div', { class: 'fh-cab' }, h('b', null, d.nombre), h('span', { class: 'fh-niv' }, rg || window.MOVIL ? 'nv. ' + rg : 'sin aprender')),
+          recien && de > 0 ? h('div', { class: 'fh-hace gana' }, cambioHab(d, de, rg, el)) : h('div', { class: 'fh-hace' }, h('span', null, habCorto(d, rg, el)), h('span', { class: 'fh-cd' }, (window.MOVIL ? '' : ' · ') + seg))),
+        recien ? h('span', { class: 'fh-mas' }, rg - de > 1 && cifraHab(d, rg, el) > cifraHab(d, de, el) ? `+${porc(cifraHab(d, rg, el) - cifraHab(d, de, el))}` : hs.txt) : null,
+        h('button', { class: 'mas' + (puede ? ' puede' : ''), disabled: !puede, onpointerdown: () => mantenRuna(c, d.k), onclick: () => { subirHabilidad(c, d.k); pintarPanel(); } }, h('b', null, tope ? '✔' : '+'), h('small', { class: 'n-runas' }, tope ? '' : `${n}/${coste}`)),
+        ver ? h('div', { class: 'fh-det', style: 'flex:1 0 100%' }, dato(rg ? 'Ahora' : 'Al aprenderla', `${efectoHab(d, rg, el)}, cada ${seg}`), tope ? dato(`Nivel ${rg}`, 'Al máximo') : rg ? dato(`Nivel ${rg + 1}`, cambioHab(d, rg, rg + 1, el)) : null, rg && hito && hito !== rg + 1 ? dato(`Nivel ${hito}`, textoHito(d, hito)) : null, dato('Cada nivel', `+0,5 % de ${d.cura || d.esc ? 'vida' : 'daño'}, la lleves puesta o no`)) : null);
     }));
 }
 // Para qué sirve hoy: 2, la usa tu equipo; 1, uno del jardín; 0, nadie. El cubo y el almacén lleno gastan antes lo que no usa nadie.
 const sobraRuna = (k) => { const [el, hk] = k.split(':'), n = E.runas[k] || 0; let falta = 0; for (const id of [...E.equipo, ...E.caja]) { const c = E.cr[id]; if (c && elemDe(c) === el && rangoHab(c, hk) < RANGO_MAX) falta = Math.max(falta, costeRuna(rangoHab(c, hk))); } return n - falta; }; /* cuántas pasan de las que pide la próxima subida */
 const utilRuna = (k) => { const [el, hk] = k.split(':'), le = (id) => { const c = E.cr[id]; return c && elemDe(c) === el && rangoHab(c, hk) < RANGO_MAX; }; return E.equipo.some(le) ? 2 : E.caja.some(le) ? 1 : 0; };
-const mejoraEquipo = (it) => E.equipo.some((id) => { const c = E.cr[id]; return c && it.poder > ((c.eq[it.tipo] || {}).poder || 0); }); // mejor que lo que lleva alguno de tu equipo
+const mejoraEquipo = (it) => E.equipo.some((id) => { const c = E.cr[id]; return c && gana(it, c) > 0; }); // mejor que lo que lleva alguno de tu equipo
 let cuboModo = 'obj', cuboRunas = [], cuboEl = 'fuego'; const RUNAS_FUSION = 5; // runas que se fusionan en el cubo para sacar 1 del tipo elegido
 // 9 objetos del mismo tipo y grado, los más flojos primero (del grado más bajo que lo permita).
 // Grado máximo que el cubo puede sintetizar según su nivel (como en TBH): nivel 1 hasta Épico, +1 grado cada 5 niveles.
@@ -448,7 +483,7 @@ const granExito = () => 0.08 + 0.003 * ((E.cubo && E.cubo.nv) || 1);
 function guardarDelCubo(it) { if (E.inv.length >= huecosMochila() && nivDesb('arcon') && E.arcon.length < capArcon()) { E.arcon.push(it); sucio = true; } else aMochila(it); }
 function sintesisUna(cubo, quitar) { cubo.forEach(quitar); const nv = Math.max(...cubo.map((x) => x.nivel || 1)), r = cubo[0].r + 1, tipo = cubo[0].tipo, it = forzarRareza(nv, r, tipo), otro = Math.random() < granExito() ? forzarRareza(nv, r, tipo) : null; guardarDelCubo(it); if (otro) guardarDelCubo(otro); cuboXp(5 + 3 * it.r); return { it, doble: !!otro, otro }; }
 const sinMejorar = (it) => (it.nv || 1) < 2; // con mejoras (+1 a +9) ya lleva oro y polvo gastados: el cubo lo coge el último y nunca por su cuenta
-function grupoSintesis(todos, soloSinMejorar) { const g = {}; for (const x of todos) if (!x.fijo && x.r < gradoMaxCubo() && (!soloSinMejorar || sinMejorar(x))) (g[x.tipo + ':' + x.r] = g[x.tipo + ':' + x.r] || []).push(x); const tres = (l) => l.sort((p, q) => sinMejorar(q) - sinMejorar(p) || p.poder - q.poder).slice(0, CUBO_N), ks = Object.keys(g).filter((q) => g[q].length >= CUBO_N).sort((a, b) => +a.split(':')[1] - +b.split(':')[1]), k = ks.find((q) => tres(g[q]).every(sinMejorar)) || ks[0]; return k ? tres(g[k]) : null; }
+function grupoSintesis(todos, soloSinMejorar) { const g = {}; for (const x of todos) if (!x.fijo && !enEquipoG(x) && x.r < gradoMaxCubo() && (!soloSinMejorar || sinMejorar(x))) (g[x.tipo + ':' + x.r] = g[x.tipo + ':' + x.r] || []).push(x); const tres = (l) => l.sort((p, q) => sinMejorar(q) - sinMejorar(p) || p.poder - q.poder).slice(0, CUBO_N), ks = Object.keys(g).filter((q) => g[q].length >= CUBO_N).sort((a, b) => +a.split(':')[1] - +b.split(':')[1]), k = ks.find((q) => tres(g[q]).every(sinMejorar)) || ks[0]; return k ? tres(g[k]) : null; }
 // Sintetizar todo: solo lo que llevas en la mochila (el arcón no se toca) y sin gastar nada mejorado.
 function sintesisTodo(quitar) { const t = { n: 0, g: 0, mejor: null }; for (let k = 0; k < 200; k++) { const grupo = grupoSintesis(E.inv.filter((x) => x.tipo && !x.equipado), true); if (!grupo) break; const r = sintesisUna(grupo, quitar); t.n++; if (r.doble) t.g++; if (!t.mejor || r.it.r > t.mejor.r || (r.it.r === t.mejor.r && r.it.poder > t.mejor.poder)) t.mejor = r.it; } return t; }
 const CUBO_N = 3; // 3 objetos iguales dan 1 del grado superior
@@ -499,7 +534,8 @@ function pCubo() {
 // ---------- Mapa con zoom que sigue al grupo; solo se ve lo ya alcanzado ----------
 function dibujarActo(cv, a) {
   const g = cv.getContext('2d'), ns = nodosActo(a), hasta = E.profMax - a * PLANTAS_POR_ZONA, aqui = Math.min(PLANTAS_POR_ZONA - 1, Math.max(0, (E.prof >= a * PLANTAS_POR_ZONA && E.prof < (a + 1) * PLANTAS_POR_ZONA ? E.prof - a * PLANTAS_POR_ZONA : Math.min(hasta, PLANTAS_POR_ZONA - 1))));
-  const VH = cv.height, top = mapaTop != null ? Math.max(0, Math.min(600 - VH, mapaTop)) : Math.max(0, Math.min(600 - VH, ns[aqui][1] - VH / 2)); cv._top = top; // el alto visible lo pone el lienzo
+  const K = cv._k || 1; g.setTransform(K, 0, 0, K, 0, 0); if (window.MOVIL) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
+  const VH = cv.height / K, top = mapaTop != null ? Math.max(0, Math.min(600 - VH, mapaTop)) : Math.max(0, Math.min(600 - VH, ns[aqui][1] - VH / 2)); cv._top = top; // el alto visible lo pone el lienzo
   g.clearRect(0, 0, 300, VH); g.save(); g.translate(0, -top);
   const rMW = `ui-movil/acto-${a + 1}.webp`, rMP = `ui-movil/acto-${a + 1}.png`, mapaMovil = window.MOVIL && (imagenArte(rMW) || ((ARTE[rMW] || {})._mal && imagenArte(rMP))); /* el mapa en WebP (0,3 MB en vez de 1,5); el PNG solo si no hay copia */
   const MA = mapaMovil || ((!window.MOVIL || (ARTE[rMP] || {})._mal) && imagenArte(`ui/acto-${a + 1}.png`)); /* en el móvil el mapa pequeño solo se pide si el suyo no existe */ if (MA) g.drawImage(MA, 0, 0, 300, 600); else if (PERG.complete && PERG.naturalWidth) { g.drawImage(PERG, 0, 0, 300, 300); g.drawImage(PERG, 0, 300, 300, 300); } else { g.fillStyle = '#e6d2a2'; g.fillRect(0, 0, 300, 600); }
@@ -507,6 +543,8 @@ function dibujarActo(cv, a) {
   // pueblo de salida
   const p0 = ns[0]; g.fillStyle = '#8a5a3a'; [[-26, 8], [-14, 14], [16, 10], [28, 4]].forEach(([dx, dy]) => { g.fillRect(p0[0] + dx - 5, p0[1] + dy - 5, 10, 8); g.fillStyle = '#b8402a'; g.beginPath(); g.moveTo(p0[0] + dx - 7, p0[1] + dy - 5); g.lineTo(p0[0] + dx, p0[1] + dy - 11); g.lineTo(p0[0] + dx + 7, p0[1] + dy - 5); g.fill(); g.fillStyle = '#8a5a3a'; });
   const vis = ns.filter((_, j) => j <= hasta);
+  if (window.MOVIL) { const nuevas = window.NOV && NOV.abreEn ? NOV.abreEn(a) : {}; /* las fases que faltan, en pequeño, y el dibujo de lo que se abre en cada una: antes el camino se veía vacío */
+    ns.forEach((n, j) => { if (j <= hasta) return; const q = nuevas[j], im = q && imagenArte(ICO_SVG[q[2]]); g.fillStyle = '#2a1a0ecc'; g.beginPath(); g.arc(n[0], n[1], q ? 13 : 5.5, 0, 7); g.fill(); if (!q) { g.fillStyle = '#d9c7a0'; g.beginPath(); g.arc(n[0], n[1], 3.4, 0, 7); g.fill(); return; } g.strokeStyle = '#ffd36b'; g.lineWidth = 1.8; g.stroke(); if (im) g.drawImage(im, n[0] - 9, n[1] - 9, 18, 18); g.font = 'bold 9px Segoe UI'; g.strokeStyle = '#211627'; g.lineWidth = 3; const an = g.measureText(q[1]).width, tx = n[0] + 16 + an > 292 ? n[0] - 16 - an : n[0] + 16; g.strokeText(q[1], tx, n[1] + 3); g.fillStyle = '#ffe9a8'; g.fillText(q[1], tx, n[1] + 3); }); }
   g.setLineDash([3, 4]); g.strokeStyle = '#5a3a18'; g.lineWidth = 2; g.beginPath(); vis.forEach((n, i) => g[i ? 'lineTo' : 'moveTo'](n[0], n[1])); g.stroke(); g.setLineDash([]);
   vis.forEach((n, j) => { const d = a * PLANTAS_POR_ZONA + j;
     g.fillStyle = '#3a2410'; g.beginPath(); g.arc(n[0], n[1], 9, 0, 7); g.fill();
@@ -517,8 +555,9 @@ function dibujarActo(cv, a) {
 const _pMapa = pMapa;
 pMapa = function () {
   const r = _pMapa(), cv = r[1].querySelector('canvas');
-  cv.onclick = (ev) => { const b = cv.getBoundingClientRect(), x = ((ev.clientX - b.left) * 300) / b.width, y = ((ev.clientY - b.top) * cv.height) / b.height + (cv._top || 0);
-    nodosActo(actoSel).forEach((n, j) => { const d = actoSel * PLANTAS_POR_ZONA + j; if (Math.hypot(n[0] - x, n[1] - y) < 12 && d <= E.profMax) { if (S.duelo || S.modoLiga) return aviso('Termina antes el combate de la Liga o de la mazmorra', '#ff8a7a'); /* antes, cambiar de fase en pleno duelo lo dejaba colgado y se ganaba contra los salvajes */ nuevaPlanta(d); pintarPanel(); } }); };
+  cv.onclick = (ev) => { const b = cv.getBoundingClientRect(), x = ((ev.clientX - b.left) * 300) / b.width, y = ((ev.clientY - b.top) * cv.height) / (cv._k || 1) / b.height + (cv._top || 0), L = nodosActo(actoSel), lejos = (n) => Math.hypot(n[0] - x, n[1] - y), cerca = L.reduce((m, n, i) => (lejos(n) < lejos(L[m]) ? i : m), 0);
+    if (window.MOVIL && window.NOV && NOV.abreEn && actoSel * PLANTAS_POR_ZONA + cerca > E.profMax && lejos(L[cerca]) < 22) { const q = NOV.abreEn(actoSel)[cerca]; if (q) aviso(`En la ${actoSel + 1}-${cerca + 1} se abre: ${q[1]}`, '#ffd36b'); }
+    [L[cerca]].forEach((n) => { const d = actoSel * PLANTAS_POR_ZONA + cerca; if (lejos(n) < (window.MOVIL ? 22 : 12) /* con el dedo vale la fase más cercana */ && d <= E.profMax) { if (S.duelo || S.modoLiga) return aviso('Termina antes el combate de la Liga o de la mazmorra', '#ff8a7a'); /* antes, cambiar de fase en pleno duelo lo dejaba colgado y se ganaba contra los salvajes */ nuevaPlanta(d); pintarPanel(); } }); };
   return r;
 };
 // ---------- Retratos: recorta el dibujo real y lo ajusta a la casilla ----------
@@ -531,8 +570,10 @@ function cajaForma(f) {
   return (f._caja = x1 >= x0 ? { img: im, cel, x: cel + x0, y: f._fila * cel + y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } : null);
 }
 const _perfil128 = {};
-function retrato(forma) {
-  if (window.MOVIL && forma._linea != null) { const pf = imagenArte(`sprites-hd-w/perfil/${forma._linea}-${(forma._idx != null ? forma._idx : forma._fila || 0) + 1}.webp`); if (pf && pf.naturalWidth) { let m = _perfil128[pf.src]; if (!m) { m = _perfil128[pf.src] = document.createElement('canvas'); m.width = m.height = 128; const y = m.getContext('2d'); y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high'; y.drawImage(pf, 0, 0, 128, 128); } /* el reescalado se hace una vez por retrato, no en cada repintado del menú */ const c = lienzo(128, 128); c.getContext('2d').drawImage(m, 0, 0); c.classList.add('perfil-hd'); return c; } } // retrato HD (si aún no ha cargado, el de siempre)
+function retrato(forma, grande) { /* grande: los que se ven a más de 64 puntos */
+  if (window.MOVIL && forma._linea != null) { const ruta = `sprites-hd-w/perfil/${forma._linea}-${(forma._idx != null ? forma._idx : forma._fila || 0) + 1}.webp`, R = Math.max(128, Math.min(grande ? 256 : 160, Math.round((grande ? 104 : 64) * (window.devicePixelRatio || 1)))), c = lienzo(R, R); c.classList.add('perfil-hd');
+    const pon = (pf) => { const kq = ruta + R; let m = _perfil128[kq]; if (!m) { m = _perfil128[kq] = document.createElement('canvas'); m.width = m.height = R; const y = m.getContext('2d'); y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high'; y.drawImage(pf, 0, 0, R, R); } /* el reescalado se hace una vez por retrato, no en cada repintado del menú */ c.getContext('2d').drawImage(m, 0, 0); return c; };
+    const pf = imagenArte(ruta); if (pf && pf.naturalWidth) return pon(pf); const im = ARTE[ruta]; if (im && !im._mal) { im.addEventListener('load', () => pon(im), { once: true }); im.addEventListener('error', () => { sucio = true; }, { once: true }); return c; } } /* retrato HD: si aún no ha llegado, vacío, y se rellena solo (antes salía otro Kizuna, y mal recortado) */
   const c = lienzo(64, 64), x = c.getContext('2d');
   if (forma._img && forma._img.complete && forma._img.naturalWidth) {
     const b = cajaForma(forma);
@@ -574,7 +615,7 @@ function pDex() {
 E.desb = E.desb || { equipo: 1 };
 function desbloqueada(k) { return { equipo: true, dex: E.profMax >= 1, mejoras: E.profMax >= 2, hab: E.profMax >= 3 || Object.values(E.runas).some((x) => x > 0), mapa: E.profMax >= 5, cubo: E.profMax >= 10 }[k]; }
 setInterval(() => {
-  for (const k in PEST) if (desbloqueada(k) && !E.desb[k]) { E.desb[k] = 2; /* 2 = recién abierta: su botón late hasta que se entra */ const j = (window.SOLO_JARDIN || []).indexOf(k); if (j < 1 && !(window.tuto && window.tuto.activo)) aviso('Nueva sección desbloqueada: ' + (j ? PEST[k] : 'Jardín'), '#ffd36b'); /* las del jardín se abren a la vez: un solo aviso */ /* en pleno tutorial no: ya lo enseñará el suyo */ if (panelAbierto) pintarPanel(); }
+  for (const k in PEST) if (desbloqueada(k) && !E.desb[k]) { E.desb[k] = 2; /* 2 = recién abierta: su botón late hasta que se entra */ const j = (window.SOLO_JARDIN || []).indexOf(k); if (j < 1 && !window.MOVIL && !(window.tuto && window.tuto.activo)) /* en el móvil ya lo enseñan el icono que vuela a la barra y su tutorial */ aviso('Nueva sección desbloqueada: ' + (j ? PEST[k] : 'Jardín'), '#ffd36b'); /* las del jardín se abren a la vez: un solo aviso */ /* en pleno tutorial no: ya lo enseñará el suyo */ if (panelAbierto) pintarPanel(); }
   const j = $('bJardin'); if (j) j.style.display = S.verJardin || nivDesb('jardin') ? '' : 'none';
 }, 1000);
 
@@ -594,7 +635,7 @@ pMapa = function () {
   const r = _pMapa2(), cv = r[1].querySelector('canvas'), clic = cv.onclick; let arr = null, movido = false;
   cv.style.cursor = 'grab'; cv.onclick = null;
   cv.onmousedown = (e) => { arr = { y: e.clientY, top: cv._top }; movido = false; cv.style.cursor = 'grabbing'; };
-  cv.onmousemove = (e) => { if (!arr) return; const dy = e.clientY - arr.y; if (Math.abs(dy) > 3) movido = true; mapaTop = arr.top - dy * (cv.height / cv.getBoundingClientRect().height); dibujarActo(cv, actoSel); };
+  cv.onmousemove = (e) => { if (!arr) return; const dy = e.clientY - arr.y; if (Math.abs(dy) > 3) movido = true; mapaTop = arr.top - dy * (cv.height / (cv._k || 1) / cv.getBoundingClientRect().height); dibujarActo(cv, actoSel); };
   const soltar = (e) => { if (!arr) return; arr = null; cv.style.cursor = 'grab'; if (!movido && clic) clic(e); };
   cv.onmouseup = soltar; cv.onmouseleave = () => { arr = null; cv.style.cursor = 'grab'; };
   cv.onwheel = (e) => { mapaTop = cv._top + e.deltaY * 0.4; dibujarActo(cv, actoSel); };
@@ -727,7 +768,8 @@ pMejoras = function () {
       const [x, y] = aPant(n); if (x < -50 || y < -40 || x > W + 50 || y > H + 20) continue;
       const lv = nivelNodo(n), ab = abiertoNodo(n), col = n.rama < 0 ? '#ffffff' : RAMAS[n.rama].col, rad = (n.rama < 0 ? 7 : 4 + Math.min(4, lv * 0.9)) * Math.max(0.95, Math.min(1.3, z)); /* con el cielo entero a la vista las estrellas siguen viéndose */
       const pul = 0.75 + 0.25 * Math.sin(Date.now() / 350 + x), gr = rad * (lv ? 6 : 4.5); const gl = g.createRadialGradient(x, y, 0, x, y, gr); gl.addColorStop(0, lv ? col : ab ? 'rgba(220,230,255,' + 0.75 * pul + ')' : col + '77'); gl.addColorStop(0.35, lv ? col + '66' : ab ? 'rgba(200,215,255,' + 0.25 * pul + ')' : col + '22'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y, gr, 0, 7); g.fill();
-      if (ab && !lv) { g.strokeStyle = 'rgba(255,230,160,' + (0.55 + 0.35 * Math.sin(Date.now() / 300)) + ')'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, rad + 3, 0, 7); g.stroke(); }
+      const pag = ab && n.rama >= 0 && lv < n.max && E.oro >= costeNodo(n); /* aro dorado: la puedes pagar ya (también si le quedan niveles); gris: abierta, pero falta oro */
+      if (pag) { g.strokeStyle = 'rgba(255,214,92,' + (0.78 + 0.22 * Math.sin(Date.now() / 300)) + ')'; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, rad + 4.5, 0, 7); g.stroke(); } else if (ab && !lv) { g.strokeStyle = 'rgba(176,186,226,.5)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, rad + 3, 0, 7); g.stroke(); }
       g.fillStyle = lv ? '#ffffff' : ab ? '#e8eeff' : col + 'aa'; g.beginPath();
       for (let k = 0; k < 8; k++) { const an = (k * Math.PI) / 4, rr = k % 2 ? rad * 0.32 : rad * (k % 4 ? 1 : 1.7); g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
       g.closePath(); g.fill();
@@ -765,7 +807,7 @@ pDex = function () {
   return [h('button', { onclick: () => { dexSel = null; pintarPanel(); } }, '◀ Volver'),
     h('div', { class: 'dex-hoja' }, h('div', { class: 'dex-arriba' }, cv, h('div', null, h('small', { class: 'tenue' }, '#' + String(num + i).padStart(3, '0')), h('h2', null, f.nombre), h('span', { class: 'tipo', style: `background:${ELEMENTOS[L.elem].color}` }, ELEMENTOS[L.elem].nombre), L.bioma ? h('div', { class: 'mini tenue' }, 'Hábitat: ' + L.bioma) : null)),
       h('h3', null, 'Historia'), h('p', null, hist), L.rasgo ? h('p', { class: 'tenue mini' }, 'Rasgo: ' + L.rasgo) : null,
-      h('h3', null, 'Evoluciones'), h('div', { class: 'evos' }, L.formas.map((x, k) => !vistas[k] ? null : [k ? h('span', { class: 'flecha' }, `→ nv. ${x.nivel || EVO[k - 1]} (antes con amistad) · ♥ ${AFIN_EVO[k]} · piedra`) : null, h('div', { class: 'evo-f' }, retrato(x), h('small', null, x.nombre))])), L.formas.length === 1 ? h('p', { class: 'tenue mini' }, 'Esta especie no evoluciona: es única tal como es.') : L.formas.some((x, k) => !vistas[k]) ? h('p', { class: 'tenue mini' }, 'Hay evoluciones que aún no has visto.') : null, h('p', { class: 'tenue mini' }, 'Para evolucionar hace falta nivel, amistad (♥) y una piedra de su tipo. La amistad solo sube en el jardín: jugando, dándoles de comer o criando.'))];
+      h('h3', null, 'Evoluciones'), h('div', { class: 'evos' }, L.formas.map((x, k) => !vistas[k] ? null : [k ? h('span', { class: 'flecha' }, `→ nv. ${x.nivel || EVO[k - 1]} (antes con amistad) · ♥ ${afinEvo(k)} · piedra`) : null, h('div', { class: 'evo-f' }, retrato(x), h('small', null, x.nombre))])), L.formas.length === 1 ? h('p', { class: 'tenue mini' }, 'Esta especie no evoluciona: es única tal como es.') : L.formas.some((x, k) => !vistas[k]) ? h('p', { class: 'tenue mini' }, 'Hay evoluciones que aún no has visto.') : null, h('p', { class: 'tenue mini' }, 'Para evolucionar hace falta nivel, amistad (♥) y una piedra de su tipo. La amistad solo sube en el jardín: jugando, dándoles de comer o criando.'))];
 };
 const _pCuboBase = pCubo;
 let receta = 'incubadora', runaMat = 'golpe';
@@ -803,7 +845,7 @@ pCria = function () {
 
 // Repinta los huevos de la elección cuando ya han cargado sus imágenes.
 // Cada uno se pinta una sola vez, en cuanto llega su imagen (en el móvil tarda): borrar y repintar sin parar los hacía parpadear en Firefox.
-setInterval(() => { const el = document.getElementById('elegir'); if (!el || el.style.display === 'none') return; el.querySelectorAll('canvas').forEach((c, i) => { const elem = LINEAS[INICIALES[i]].elem; if (c._hecho || !imagenArte(`iconos/huevos/${elem}.png`)) return; c._hecho = true; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); pintarHuevo(x, elem, c.width / 2, c.height, 0, { k: c.width / 26 }); }); }, 400);
+setInterval(() => { const el = document.getElementById('elegir'); if (!el || el.style.display === 'none') return; el.querySelectorAll('canvas').forEach((c, i) => { const elem = LINEAS[INICIALES[i]].elem; if (c._hecho || !imagenArte(`iconos/huevos/${elem}.webp`)) return; c._hecho = true; const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); pintarHuevo(x, elem, c.width / 2, c.height, 0, { k: c.width / 26 }); }); }, 400);
 // En el móvil el juego espera al primer toque (pantalla «Toca para empezar»): así la intro y la música arrancan juntas.
 function esperarToque(f) { if (!window.ESPERA_TOQUE) return f(); (window._colaToque = window._colaToque || []).push(f); }
 // ---------- Intro antes de elegir el primer huevo (en dos tiempos: historia y luego huevos) ----------
@@ -868,7 +910,7 @@ if (E.grande) aplicarTamano();
 const REQ_TXT = { dex: 'en la fase 1-2', mejoras: 'en la fase 1-3', misiones: 'en la fase 1-3', hab: 'en la fase 1-4 o con tu primera runa', mapa: 'en la fase 1-6', cubo: 'en la fase 1-11', aldea: 'en la fase 2-1' };
 
 // ---------- Desbloqueos por fase alcanzada ----------
-const NIV_DESB = { mejoras: 2, hab: 4, mapa: 5, dex: 6, jardin: 7, arcon: 8, misiones: 9, cubo: 11, aldea: 21, maz: 999 }; /* medido jugando: con esto sale una cosa nueva más o menos cada minuto (con fases seguidas se amontonaban tres tutoriales en 20 s) */ /* fase que hay que alcanzar para abrir cada cosa (antes era la suma de niveles: un Kizuna capturado a nivel 5 abría tres menús de golpe y al principio salían tres en un minuto). Uno nuevo cada fase o dos al principio, como en TBH: primero lo que da poder (estrellas, habilidades), luego colección y cuidados, y lo de gestión al final */
+const NIV_DESB = { mejoras: 2, hab: 4, mapa: 5, dex: 6, jardin: 7, arcon: 8, misiones: 9, cubo: 11, cria: 12, casa: 16, aldea: 21, maz: 999 }; /* Criadero: justo después del primer huevo (lo da el jefe de la 1-10) y sin coincidir con el Cubo. Casa: a mitad del hueco que quedaba hasta la Aldea */ /* medido jugando: con esto sale una cosa nueva más o menos cada minuto (con fases seguidas se amontonaban tres tutoriales en 20 s) */ /* fase que hay que alcanzar para abrir cada cosa (antes era la suma de niveles: un Kizuna capturado a nivel 5 abría tres menús de golpe y al principio salían tres en un minuto). Uno nuevo cada fase o dos al principio, como en TBH: primero lo que da poder (estrellas, habilidades), luego colección y cuidados, y lo de gestión al final */
 const faseHist = () => (E.faseHist = Math.max(E.faseHist || 0, (E.profMax || 0) + 1, (E.difMax || 0) >= 1 ? 999 : 0)); /* la fase más alta alcanzada (en otra dificultad, todo abierto) */
 const nivDesb = (k) => k === 'maz' ? (E.difMax || 0) >= 1 : faseHist() >= (NIV_DESB[k] || 999) || !!(E.desb && E.desb[k]) || !!(E.tutos && E.tutos[k]); /* lo ya abierto en partidas de antes sigue abierto */
 const nivelHist = () => (E.nivHist = Math.max(E.nivHist || 0, nivelMax())); // lo más alto que ha llegado a sumar el equipo: cambiar un Kizuna por una cría no vuelve a cerrar los menús
